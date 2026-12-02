@@ -11,6 +11,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.functions.cloudflare.createR
 import com.thekeeperofpie.artistalleydatabase.alley.functions.cloudflare.crypto
 import com.thekeeperofpie.artistalleydatabase.alley.functions.discord.DiscordAuthApi
 import com.thekeeperofpie.artistalleydatabase.alley.models.AlleyAuthorization
+import com.thekeeperofpie.artistalleydatabase.alley.models.AlleyCryptography
 import com.thekeeperofpie.artistalleydatabase.alley.models.network.BackendUserRequest
 import com.thekeeperofpie.artistalleydatabase.alley.user.AuthCode
 import com.thekeeperofpie.artistalleydatabase.alley.user.User
@@ -64,7 +65,9 @@ internal object AlleyUserBackend {
         val authResponse = DiscordAuthApi.getAuth(context.env, code)
 
         val userId = try {
-            DiscordAuthApi.getUserId(authResponse.accessToken)
+            DiscordAuthApi.getUserId(authResponse.accessToken)?.let {
+                UserId(AlleyCryptography.hashUserId(context.env.USER_ID_PEPPER, it))
+            }
         } finally {
             try {
                 DiscordAuthApi.revokeToken(
@@ -82,12 +85,8 @@ internal object AlleyUserBackend {
         } ?: return Response("", ResponseInit(status = 404))
 
         // TODO: Hash user ID
-        BackendDatabases.userDatabase(context).authCodeQueries.insertCode(
-            AuthCode(
-                state,
-                UserId(userId)
-            )
-        )
+        BackendDatabases.userDatabase(context).authCodeQueries
+            .insertCode(AuthCode(state, userId))
 
         return Response("", ResponseInit(status = 302, headers = Headers().apply {
             // TODO: Redirect back to exact caller page?

@@ -4,13 +4,17 @@ import dev.whyoleg.cryptography.CryptographyProvider
 import dev.whyoleg.cryptography.algorithms.AES
 import dev.whyoleg.cryptography.algorithms.EC
 import dev.whyoleg.cryptography.algorithms.ECDSA
+import dev.whyoleg.cryptography.algorithms.HMAC
 import dev.whyoleg.cryptography.algorithms.RSA
+import dev.whyoleg.cryptography.algorithms.SHA256
 import dev.whyoleg.cryptography.algorithms.SHA384
 import kotlinx.io.bytestring.decodeToString
+import kotlinx.io.bytestring.encode
 import kotlinx.io.bytestring.encodeToByteString
 import kotlinx.io.bytestring.hexToByteString
 import kotlinx.io.bytestring.toHexString
 import kotlinx.serialization.json.Json
+import kotlin.io.encoding.Base64
 import kotlin.uuid.Uuid
 
 object AlleyCryptography {
@@ -126,4 +130,14 @@ object AlleyCryptography {
             .cipher()
             .decrypt(payload.hexToByteString())
             .decodeToString()
+
+    suspend fun hashUserId(pepper: String, userId: String): String {
+        val hmac = CryptographyProvider.Default.get(HMAC)
+        // TODO: Finalize algorithm
+        val key = hmac.keyDecoder(SHA256)
+            .decodeFromByteString(HMAC.Key.Format.RAW, pepper.hexToByteString())
+        return key.signatureGenerator()
+            .generateSignature(userId.encodeToByteString())
+            .let(Base64::encode)
+    }
 }

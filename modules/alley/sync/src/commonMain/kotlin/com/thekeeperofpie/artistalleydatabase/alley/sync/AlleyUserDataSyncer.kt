@@ -105,7 +105,7 @@ class AlleyUserDataSyncer(
     suspend fun getPayload(): UserDataSyncPayload {
         val lastSyncGeneration = settings.lastSyncGeneration ?: 0L
         val payload = userDataSyncDao.getPayload(lastSyncGeneration)
-            ?: return UserDataSyncPayload() // If nothing changed, return empty
+            ?: return UserDataSyncPayload(generation = lastSyncGeneration)
         return UserDataSyncPayload(
             generation = lastSyncGeneration,
             artists = payload.artistChangesSince.map {

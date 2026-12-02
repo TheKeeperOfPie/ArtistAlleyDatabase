@@ -70,6 +70,7 @@ class UserDataSyncTest {
 
     private val timeSource = TestTimeSource()
     private val clock = timeSource.asClock(ORIGIN)
+    private val settings = Settings()
 
     private val artistData = ArtistWithUserDataProvider.values
         .mapIndexed { index, data ->
@@ -583,7 +584,7 @@ class UserDataSyncTest {
 
         // Client outpaces server
         settings.lastSyncGeneration = 10L
-        artistDataClient.forEach { userEntryDao.insertArtistUserEntry(it.source.userEntry) }
+        artistDataClient.forEach { userEntryDao.insertArtistUserEntry(it.toUserEntry(ORIGIN, 10L)) }
 
         syncer.sendClientPayloadToServerAndSync(
             serverDatabase = serverDatabase,
@@ -599,14 +600,14 @@ class UserDataSyncTest {
         clientDatabase.testQueries.getArtistUserEntries().awaitAsList()
             .shouldContainExactlyInAnyOrder(
                 artistDataClient.map {
-                    it.source.userEntry.copy(
-                        generation = 2L,
+                    it.toUserEntry(
                         updatedAt = ORIGIN + 3.seconds,
+                        generation = 2L,
                     )
                 } + artistDataServer.map {
-                    it.source.userEntry.copy(
-                        generation = 1L,
+                    it.toUserEntry(
                         updatedAt = ORIGIN - 3.seconds,
+                        generation = 1L,
                     )
                 }
             )
@@ -697,7 +698,6 @@ class UserDataSyncTest {
     ): TestData<ArtistData> {
         val clientDriver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         val clientDatabase = createClientDatabase(clientDriver, artistData)
-        val settings = Settings()
         val userEntryDao = UserEntryDao(
             driver = { clientDriver },
             database = { clientDatabase },
@@ -828,6 +828,7 @@ class UserDataSyncTest {
         serverPayload.artists.shouldContainExactlyInAnyOrder(expectedServerPayloadArtists)
 
         syncFromServer(httpStatus, serverPayload)
+        settings.lastSyncGeneration.shouldBe(expectedServerGeneration)
     }
 
     private suspend fun <Payload> AlleyUserDataSyncer.sendClientPayloadToServerAndSync2(

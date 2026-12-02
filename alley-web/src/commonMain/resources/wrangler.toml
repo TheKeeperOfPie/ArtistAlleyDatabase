@@ -50,6 +50,15 @@ IMAGES_ACCESS_KEY_ID = "imagesAccessKeyId"
 IMAGES_SECRET_ACCESS_KEY_ID = "imagesSecretAccessKeyId"
 IMAGES_CLOUDFLARE_URL = "imagesCloudflareUrl"
 
+[secrets]
+required = [
+    "USER_ID_PEPPER",
+    "DISCORD_APP_ID",
+    "DISCORD_CLIENT_SECRET",
+    "DISCORD_REDIRECT_URL",
+    "DISCORD_TOKEN"
+]
+
 [[durable_objects.bindings]]
 name = "LAST_VIEWED_SERVER"
 class_name = "LastViewedServer"

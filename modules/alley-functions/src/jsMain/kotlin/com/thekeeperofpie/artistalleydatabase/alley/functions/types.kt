@@ -33,4 +33,6 @@ external interface Env {
     val DISCORD_CLIENT_SECRET: String
     val DISCORD_TOKEN: String
     val DISCORD_REDIRECT_URL: String
+
+    val USER_ID_PEPPER: String
 }

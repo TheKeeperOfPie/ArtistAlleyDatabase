@@ -10,21 +10,21 @@ SELECT MAX(
 
 rebaseGeneration {
     UPDATE artistUserEntry
-    SET generation = generation + (:serverGeneration - :lastSyncGeneration)
+    SET generation = :serverGeneration + 1
     WHERE generation > :lastSyncGeneration;
     UPDATE stampRallyUserEntry
-    SET generation = generation + (:serverGeneration - :lastSyncGeneration)
+    SET generation = :serverGeneration + 1
     WHERE generation > :lastSyncGeneration;
     UPDATE seriesUserEntry
-    SET generation = generation + (:serverGeneration - :lastSyncGeneration)
+    SET generation = :serverGeneration + 1
     WHERE generation > :lastSyncGeneration;
     UPDATE merchUserEntry
-    SET generation = generation + (:serverGeneration - :lastSyncGeneration)
+    SET generation = :serverGeneration + 1
     WHERE generation > :lastSyncGeneration;
     UPDATE artistNotes
-    SET generation = generation + (:serverGeneration - :lastSyncGeneration)
+    SET generation = :serverGeneration + 1
     WHERE generation > :lastSyncGeneration;
     UPDATE stampRallyNotes
-    SET generation = generation + (:serverGeneration - :lastSyncGeneration)
+    SET generation = :serverGeneration + 1
     WHERE generation > :lastSyncGeneration;
 }
