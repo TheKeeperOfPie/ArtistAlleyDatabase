@@ -182,49 +182,6 @@
     <string name="alley_stamp_rally_column_booth">Booth</string>
     <string name="alley_stamp_rally_column_fandom">Fandom</string>
 
-    <string name="alley_link_label_ao3">AO3</string>
-    <string name="alley_link_label_art_station">ArtStation</string>
-    <string name="alley_link_label_big_cartel">Big Cartel</string>
-    <string name="alley_link_label_bluesky">Bluesky</string>
-    <string name="alley_link_label_cara">Cara</string>
-    <string name="alley_link_label_carrd">Carrd</string>
-    <string name="alley_link_label_deviant_art">DeviantArt</string>
-    <string name="alley_link_label_discord">Discord</string>
-    <string name="alley_link_label_etsy">Etsy</string>
-    <string name="alley_link_label_facebook">Facebook</string>
-    <string name="alley_link_label_faire">Faire</string>
-    <string name="alley_link_label_gallery_nucleus">Gallery Nucleus</string>
-    <string name="alley_link_label_game_jolt">Game Jolt</string>
-    <string name="alley_link_label_github">GitHub</string>
-    <string name="alley_link_label_gumroad">Gumroad</string>
-    <string name="alley_link_label_inprnt">INPRNT</string>
-    <string name="alley_link_label_instagram">Instagram</string>
-    <string name="alley_link_label_itch_io">itch.io</string>
-    <string name="alley_link_label_kickstarter">Kickstarter</string>
-    <string name="alley_link_label_ko_fi">Ko-fi</string>
-    <string name="alley_link_label_linktree">Linktree</string>
-    <string name="alley_link_label_patreon">Patreon</string>
-    <string name="alley_link_label_picarto">Picarto</string>
-    <string name="alley_link_label_pixiv">Pixiv</string>
-    <string name="alley_link_label_redbubble">Redbubble</string>
-    <string name="alley_link_label_shopify">Shopify</string>
-    <string name="alley_link_label_storenvy">Storenvy</string>
-    <string name="alley_link_label_substack">Substack</string>
-    <string name="alley_link_label_threadless">Threadless</string>
-    <string name="alley_link_label_threads">Threads</string>
-    <string name="alley_link_label_tik_tok">TikTok</string>
-    <string name="alley_link_label_tmdb">TMDB</string>
-    <string name="alley_link_label_toyhouse">Toyhouse</string>
-    <string name="alley_link_label_tumblr">Tumblr</string>
-    <string name="alley_link_label_twitch">Twitch</string>
-    <string name="alley_link_label_unvale">Unvale</string>
-    <string name="alley_link_label_vgen">VGen</string>
-    <string name="alley_link_label_weebly">Weebly</string>
-    <string name="alley_link_label_x">X</string>
-    <string name="alley_link_label_you_tube">YouTube</string>
-    <string name="alley_link_label_other_non_store">Other</string>
-    <string name="alley_link_label_other_store">Other store</string>
-
     <string name="alley_display_type_card">Card</string>
     <string name="alley_display_type_image">Image</string>
     <string name="alley_display_type_list">List</string>
@@ -468,7 +425,4 @@
     <string name="alley_metrics_popular_series">Popular series</string>
     <string name="alley_metrics_popular_merch">Popular merch</string>
     <string name="alley_metrics_no_data">No data</string>
-
-    <string name="alley_user_login_prompt">Log in with Discord to save your favorites across devices</string>
-    <string name="alley_user_login_action">Login</string>
 </resources>

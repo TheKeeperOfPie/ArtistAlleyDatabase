@@ -8,6 +8,7 @@ import artistalleydatabase.modules.alley.generated.resources.alley_artist_commis
 import artistalleydatabase.modules.alley.generated.resources.alley_artist_commission_online
 import artistalleydatabase.modules.alley.generated.resources.alley_artist_commission_online_tooltip
 import com.eygraber.uri.Uri
+import com.thekeeperofpie.artistalleydatabase.alley.models.Logo
 import com.thekeeperofpie.artistalleydatabase.icons.Icons
 import com.thekeeperofpie.artistalleydatabase.icons.filled.FormatPaint
 import com.thekeeperofpie.artistalleydatabase.icons.filled.Info

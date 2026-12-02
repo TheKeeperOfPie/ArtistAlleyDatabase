@@ -1,5 +1,6 @@
 plugins {
     id("library-android")
+    id("library-compose")
     id("library-desktop")
     id("library-web")
 }
@@ -16,7 +17,12 @@ kotlin {
             implementation(libs.kotlinx.serialization.json)
             implementation(libs.whyoleg.cryptography.core)
             implementation(libs.whyoleg.cryptography.provider.optimal)
+            implementation(projects.modules.icons)
             implementation(projects.modules.utilsBuildConfig)
         }
     }
+}
+
+compose {
+    resources.publicResClass = true
 }

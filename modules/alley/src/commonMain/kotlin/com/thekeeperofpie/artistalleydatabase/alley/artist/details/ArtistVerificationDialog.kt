@@ -53,8 +53,8 @@ import artistalleydatabase.modules.alley.generated.resources.alley_artist_verifi
 import artistalleydatabase.modules.alley.generated.resources.alley_artist_verification_prompt_option_login_discord_button
 import com.thekeeperofpie.artistalleydatabase.alley.artist.ArtistEntry
 import com.thekeeperofpie.artistalleydatabase.alley.links.LinkModel
-import com.thekeeperofpie.artistalleydatabase.alley.links.Logo
 import com.thekeeperofpie.artistalleydatabase.alley.models.Booth
+import com.thekeeperofpie.artistalleydatabase.alley.models.Logo
 import com.thekeeperofpie.artistalleydatabase.alley.secrets.BuildKonfig
 import com.thekeeperofpie.artistalleydatabase.alley.utils.AlleyUtils
 import com.thekeeperofpie.artistalleydatabase.entry.form.EntryForm2

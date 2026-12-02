@@ -29,7 +29,6 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.remember
@@ -59,8 +58,6 @@ import artistalleydatabase.modules.alley.generated.resources.alley_favorites_mer
 import artistalleydatabase.modules.alley.generated.resources.alley_favorites_rallies
 import artistalleydatabase.modules.alley.generated.resources.alley_favorites_search
 import artistalleydatabase.modules.alley.generated.resources.alley_favorites_series
-import artistalleydatabase.modules.alley.generated.resources.alley_user_login_action
-import artistalleydatabase.modules.alley.generated.resources.alley_user_login_prompt
 import com.composeunstyled.rememberScrollbarState
 import com.thekeeperofpie.artistalleydatabase.alley.LocalStableRandomSeed
 import com.thekeeperofpie.artistalleydatabase.alley.artist.ArtistEntryGridModel
@@ -69,7 +66,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.artist.search.ArtistSearchSc
 import com.thekeeperofpie.artistalleydatabase.alley.artist.search.ArtistSortFilterSheetContent
 import com.thekeeperofpie.artistalleydatabase.alley.artist.search.ArtistSortFilterState
 import com.thekeeperofpie.artistalleydatabase.alley.database.GetSeriesTitles
-import com.thekeeperofpie.artistalleydatabase.alley.links.Logo
+import com.thekeeperofpie.artistalleydatabase.alley.models.Logo
 import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchWithUserData
 import com.thekeeperofpie.artistalleydatabase.alley.rallies.StampRallyWithUserData
 import com.thekeeperofpie.artistalleydatabase.alley.rallies.search.StampRallySearchScreen
@@ -87,6 +84,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.ui.DataYearHeader
 import com.thekeeperofpie.artistalleydatabase.alley.ui.DataYearHeaderState
 import com.thekeeperofpie.artistalleydatabase.alley.ui.InfiniteProgressIndicator
 import com.thekeeperofpie.artistalleydatabase.alley.ui.rememberDataYearHeaderState
+import com.thekeeperofpie.artistalleydatabase.alley.user.ui.AlleyUserDiscordLoginHeader
 import com.thekeeperofpie.artistalleydatabase.icons.Icons
 import com.thekeeperofpie.artistalleydatabase.icons.filled.QrCode2
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
@@ -477,23 +475,7 @@ object FavoritesScreen {
 
             if (!isLoggedIn()) {
                 Spacer(Modifier.height(4.dp))
-                OutlinedCard {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-                    ) {
-                        Text(
-                            stringResource(Res.string.alley_user_login_prompt),
-                            modifier = Modifier.weight(1f)
-                        )
-                        FilledTonalButton(
-                            icon = Logo.DISCORD.icon,
-                            text = stringResource(Res.string.alley_user_login_action),
-                            onClick = { onEvent(Event.Login) },
-                        )
-                    }
-                }
+                AlleyUserDiscordLoginHeader(onClick = { onEvent(Event.Login) })
             }
         }
     }

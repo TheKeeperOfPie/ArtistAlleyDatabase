@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="alley_user_login_prompt">Log in with Discord to save your favorites across devices</string>
+    <string name="alley_user_login_action">Login</string>
+</resources>
