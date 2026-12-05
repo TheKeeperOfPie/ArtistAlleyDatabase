@@ -16,23 +16,27 @@ CREATE TABLE IF NOT EXISTS authCode (
 
 CREATE TABLE IF NOT EXISTS user (
     userId TEXT AS UserId NOT NULL,
+    createdAt INTEGER AS Instant NOT NULL,
+    salt TEXT NOT NULL,
+    generation INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (userId)
+);
+
+CREATE TABLE IF NOT EXISTS userRefreshToken (
+    userId TEXT AS UserId NOT NULL,
     refreshToken TEXT AS RefreshToken NOT NULL,
     createdAt INTEGER AS Instant NOT NULL,
     deviceIdentifier TEXT,
-    PRIMARY KEY (userId, refreshToken)
-);
-
-CREATE TABLE IF NOT EXISTS userGeneration (
-    userId TEXT AS UserId NOT NULL,
-    generation INTEGER NOT NULL DEFAULT 0,
-    PRIMARY KEY (userId)
+    PRIMARY KEY (userId, refreshToken),
+    FOREIGN KEY (userId) REFERENCES user(userId) ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS userSession (
     userId TEXT AS UserId NOT NULL,
     authToken TEXT AS AuthToken NOT NULL,
     createdAt INTEGER AS Instant NOT NULL,
-    PRIMARY KEY (userId, authToken)
+    PRIMARY KEY (userId, authToken),
+    FOREIGN KEY (userId) REFERENCES user(userId) ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS userArtist (
@@ -43,7 +47,8 @@ CREATE TABLE IF NOT EXISTS userArtist (
     ignored INTEGER AS Boolean,
     generation INTEGER NOT NULL,
     updatedAt INTEGER AS Instant NOT NULL,
-    PRIMARY KEY (userId, dataYear, artistId)
+    PRIMARY KEY (userId, dataYear, artistId),
+    FOREIGN KEY (userId) REFERENCES user(userId) ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS userArtistNotes (
@@ -53,7 +58,8 @@ CREATE TABLE IF NOT EXISTS userArtistNotes (
     notes TEXT,
     generation INTEGER NOT NULL,
     updatedAt INTEGER AS Instant NOT NULL,
-    PRIMARY KEY (userId, dataYear, artistId)
+    PRIMARY KEY (userId, dataYear, artistId),
+    FOREIGN KEY (userId) REFERENCES user(userId) ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS userStampRally (
@@ -63,7 +69,8 @@ CREATE TABLE IF NOT EXISTS userStampRally (
     ignored INTEGER AS Boolean,
     generation INTEGER NOT NULL,
     updatedAt INTEGER AS Instant NOT NULL,
-    PRIMARY KEY (userId, stampRallyId)
+    PRIMARY KEY (userId, stampRallyId),
+    FOREIGN KEY (userId) REFERENCES user(userId) ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS userStampRallyNotes (
@@ -72,7 +79,8 @@ CREATE TABLE IF NOT EXISTS userStampRallyNotes (
     notes TEXT,
     generation INTEGER NOT NULL,
     updatedAt INTEGER AS Instant NOT NULL,
-    PRIMARY KEY (userId, stampRallyId)
+    PRIMARY KEY (userId, stampRallyId),
+    FOREIGN KEY (userId) REFERENCES user(userId) ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS userSeries (
@@ -81,7 +89,8 @@ CREATE TABLE IF NOT EXISTS userSeries (
     favorite INTEGER AS Boolean,
     generation INTEGER NOT NULL,
     updatedAt INTEGER AS Instant NOT NULL,
-    PRIMARY KEY (userId, seriesId)
+    PRIMARY KEY (userId, seriesId),
+    FOREIGN KEY (userId) REFERENCES user(userId) ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS userMerch (
@@ -90,5 +99,6 @@ CREATE TABLE IF NOT EXISTS userMerch (
     favorite INTEGER AS Boolean,
     generation INTEGER NOT NULL,
     updatedAt INTEGER AS Instant NOT NULL,
-    PRIMARY KEY (userId, merchId)
+    PRIMARY KEY (userId, merchId),
+    FOREIGN KEY (userId) REFERENCES user(userId) ON DELETE CASCADE
 );

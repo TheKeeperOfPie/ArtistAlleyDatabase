@@ -37,11 +37,10 @@ import com.thekeeperofpie.artistalleydatabase.alley.user.ArtistUserEntry
 import com.thekeeperofpie.artistalleydatabase.alley.user.MerchUserEntry
 import com.thekeeperofpie.artistalleydatabase.alley.user.StampRallyNotes
 import com.thekeeperofpie.artistalleydatabase.alley.user.StampRallyUserEntry
-import com.thekeeperofpie.artistalleydatabase.alley.user.User
 import com.thekeeperofpie.artistalleydatabase.alley.user.UserArtist
 import com.thekeeperofpie.artistalleydatabase.alley.user.UserArtistNotes
-import com.thekeeperofpie.artistalleydatabase.alley.user.UserGeneration
 import com.thekeeperofpie.artistalleydatabase.alley.user.UserMerch
+import com.thekeeperofpie.artistalleydatabase.alley.user.UserRefreshToken
 import com.thekeeperofpie.artistalleydatabase.alley.user.UserSeries
 import com.thekeeperofpie.artistalleydatabase.alley.user.UserStampRally
 import com.thekeeperofpie.artistalleydatabase.alley.user.UserStampRallyNotes
@@ -49,6 +48,7 @@ import com.thekeeperofpie.artistalleydatabase.shared.alley.data.EncryptedArtistI
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.EncryptedStampRallyId
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.UserDataSyncPayload
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
+import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -284,7 +284,7 @@ class UserDataSyncTest {
                 data.map { it.toServerModel(ORIGIN + 3.seconds, 1) }
                     .forEach { serverDatabase.insertServerEntry(it) }
             }
-            serverDatabase.generationQueries.incrementUserGeneration(USER_ID).awaitAsOne()
+            serverDatabase.userQueries.incrementUserGeneration(USER_ID).awaitAsOne()
 
             val expectedGeneration = 1L
 
@@ -325,7 +325,7 @@ class UserDataSyncTest {
                 it.toServerModel(ORIGIN - 3.seconds, 1L)
             )
         }
-        serverDatabase.generationQueries.incrementUserGeneration(USER_ID).awaitAsOne()
+        serverDatabase.userQueries.incrementUserGeneration(USER_ID).awaitAsOne()
             .shouldBe(1L)
 
         syncer.sendClientPayloadToServerAndSync(
@@ -402,8 +402,8 @@ class UserDataSyncTest {
             artist.toEdited(favorite = true, ignored = false)
                 .toServerModel(ORIGIN + 3.seconds, 2L)
         )
-        serverDatabase.generationQueries.incrementUserGeneration(USER_ID).awaitAsOne()
-        serverDatabase.generationQueries.incrementUserGeneration(USER_ID).awaitAsOne()
+        serverDatabase.userQueries.incrementUserGeneration(USER_ID).awaitAsOne()
+        serverDatabase.userQueries.incrementUserGeneration(USER_ID).awaitAsOne()
             .shouldBe(2L)
 
         timeSource += 3.seconds
@@ -485,8 +485,8 @@ class UserDataSyncTest {
             )
         }
 
-        serverDatabase.generationQueries.incrementUserGeneration(USER_ID).awaitAsOne()
-        serverDatabase.generationQueries.incrementUserGeneration(USER_ID).awaitAsOne()
+        serverDatabase.userQueries.incrementUserGeneration(USER_ID).awaitAsOne()
+        serverDatabase.userQueries.incrementUserGeneration(USER_ID).awaitAsOne()
             .shouldBe(2L)
 
         timeSource += 3.seconds
@@ -577,7 +577,7 @@ class UserDataSyncTest {
                 it.toServerModel(ORIGIN - 3.seconds, 1L)
             )
         }
-        serverDatabase.generationQueries.incrementUserGeneration(USER_ID).awaitAsOne()
+        serverDatabase.userQueries.incrementUserGeneration(USER_ID).awaitAsOne()
             .shouldBe(1L)
 
         timeSource += 3.seconds
@@ -653,7 +653,7 @@ class UserDataSyncTest {
             artist.toEdited(favorite = false, ignored = true)
                 .toServerModel(ORIGIN + 3.seconds, 1L)
         )
-        serverDatabase.generationQueries.incrementUserGeneration(USER_ID).awaitAsOne()
+        serverDatabase.userQueries.incrementUserGeneration(USER_ID).awaitAsOne()
             .shouldBe(1L)
 
         // Create a client conflict
@@ -797,15 +797,15 @@ class UserDataSyncTest {
         val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         AlleyUserDatabase.Schema.create(driver).await()
         return BackendDatabases.userDatabase(driver).apply {
-            userQueries.provisionUser(
-                User(
+            userQueries.provisionUser(USER_ID)
+            userQueries.provisionRefreshToken(
+                UserRefreshToken(
                     userId = USER_ID,
                     refreshToken = RefreshToken("testRefreshToken"),
                     createdAt = ORIGIN,
                     deviceIdentifier = null,
                 )
             )
-            generationQueries.provisionGeneration(UserGeneration(USER_ID, 0))
         }
     }
 
@@ -841,6 +841,7 @@ class UserDataSyncTest {
         expectedServerPayload: List<Payload>,
     ) {
         val clientPayload = getPayload()
+        clientPayload.userSalt.shouldBeNull()
         clientPayload.generation.shouldBe(expectedClientGeneration)
         parameters.field(clientPayload).shouldContainExactlyInAnyOrder(expectedPayload)
 
@@ -851,6 +852,11 @@ class UserDataSyncTest {
         parameters.field(serverPayload).shouldContainExactlyInAnyOrder(expectedServerPayload)
 
         syncFromServer(httpStatus, serverPayload)
+        settings.userSalt
+            .shouldBe(serverPayload.userSalt)
+            .shouldBe(
+                serverDatabase.userQueries.getUserSaltAndGeneration(USER_ID).awaitAsOne().salt
+            )
     }
 
     private val ParametersArtists = Parameters(
@@ -1138,5 +1144,6 @@ class UserDataSyncTest {
     private class Settings : AlleyUserSettings {
         override var pendingUserAuthCode: String? by mutableStateOf(null)
         override var lastSyncGeneration: Long? by mutableStateOf(null)
+        override var userSalt: String? by mutableStateOf(null)
     }
 }

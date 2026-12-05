@@ -14,8 +14,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.models.AlleyAuthorization
 import com.thekeeperofpie.artistalleydatabase.alley.models.AlleyCryptography
 import com.thekeeperofpie.artistalleydatabase.alley.models.network.BackendUserRequest
 import com.thekeeperofpie.artistalleydatabase.alley.user.AuthCode
-import com.thekeeperofpie.artistalleydatabase.alley.user.User
-import com.thekeeperofpie.artistalleydatabase.alley.user.UserGeneration
+import com.thekeeperofpie.artistalleydatabase.alley.user.UserRefreshToken
 import com.thekeeperofpie.artistalleydatabase.alley.user.UserSession
 import kotlinx.coroutines.await
 import kotlinx.serialization.json.Json
@@ -84,7 +83,6 @@ internal object AlleyUserBackend {
             }
         } ?: return Response("", ResponseInit(status = 404))
 
-        // TODO: Hash user ID
         BackendDatabases.userDatabase(context).authCodeQueries
             .insertCode(AuthCode(state, userId))
 
@@ -98,12 +96,15 @@ internal object AlleyUserBackend {
         val authCode = request.text().await()
         val database = BackendDatabases.userDatabase(context)
 
-        // TODO: Hash
         val userId = database.authCodeQueries.consumeCode(authCode).awaitAsOneOrNull()
             ?: return Response("", ResponseInit(status = 403, headers = Headers()))
+
+        database.userQueries.provisionUser(userId)
+
+        // TODO: Only store token hashes rather than raw token
         val refreshToken = crypto.createRefreshToken()
-        database.userQueries.provisionUser(
-            User(
+        database.userQueries.provisionRefreshToken(
+            UserRefreshToken(
                 userId = userId,
                 refreshToken = refreshToken,
                 createdAt = Clock.System.now(),
@@ -119,8 +120,6 @@ internal object AlleyUserBackend {
                 createdAt = Clock.System.now(),
             )
         )
-
-        database.generationQueries.provisionGeneration(UserGeneration(userId, 0))
 
         return Response("", ResponseInit(status = 200, headers = Headers().apply {
             attachRefreshToken(refreshToken)

@@ -19,8 +19,8 @@ object UserDataHandler {
         payload: UserDataSyncPayload,
         database: AlleyUserDatabase,
     ): Pair<Short, UserDataSyncPayload> {
-        val currentGeneration =
-            database.generationQueries.getUserGeneration(userId).awaitAsOne()
+        (val userSalt = salt, val currentGeneration = generation) =
+            database.userQueries.getUserSaltAndGeneration(userId).awaitAsOne()
         val httpStatus = when {
             // Server was reset, rebase everything
             currentGeneration < (payload.generation ?: 0) -> 409
@@ -45,6 +45,7 @@ object UserDataHandler {
         return httpStatus.toShort() to getChangesBetween(
             database = database,
             userId = userId,
+            userSalt = userSalt,
             lowerGeneration = lowerGeneration,
             upperGeneration = upperGeneration,
         )
@@ -53,6 +54,7 @@ object UserDataHandler {
     private suspend fun getChangesBetween(
         database: AlleyUserDatabase,
         userId: UserId,
+        userSalt: String,
         lowerGeneration: Long,
         upperGeneration: Long,
     ): UserDataSyncPayload {
@@ -95,6 +97,7 @@ object UserDataHandler {
         // TODO: Remove the client's own uploaded changes so only the diff is passed back
         return UserDataSyncPayload(
             generation = upperGeneration,
+            userSalt = userSalt,
             artists = artistChanges.map {
                 UserDataSyncPayload.Artist(
                     generation = it.generation,
@@ -158,7 +161,7 @@ object UserDataHandler {
     ): Long {
         // Must be queried outside transaction because Cloudflare D1 cannot return results in batch
         val nextGeneration =
-            database.generationQueries.incrementUserGeneration(userId).awaitAsOne()
+            database.userQueries.incrementUserGeneration(userId).awaitAsOne()
         return database.transactionWithResult {
             val now = clock.now()
             // TODO: Handle deletions

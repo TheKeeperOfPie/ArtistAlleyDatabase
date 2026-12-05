@@ -21,8 +21,8 @@ import com.thekeeperofpie.artistalleydatabase.alley.user.AuthCode
 import com.thekeeperofpie.artistalleydatabase.alley.user.User
 import com.thekeeperofpie.artistalleydatabase.alley.user.UserArtist
 import com.thekeeperofpie.artistalleydatabase.alley.user.UserArtistNotes
-import com.thekeeperofpie.artistalleydatabase.alley.user.UserGeneration
 import com.thekeeperofpie.artistalleydatabase.alley.user.UserMerch
+import com.thekeeperofpie.artistalleydatabase.alley.user.UserRefreshToken
 import com.thekeeperofpie.artistalleydatabase.alley.user.UserSeries
 import com.thekeeperofpie.artistalleydatabase.alley.user.UserSession
 import com.thekeeperofpie.artistalleydatabase.alley.user.UserStampRally
@@ -172,10 +172,6 @@ object BackendDatabases {
         userAdapter = User.Adapter(
             userIdAdapter = userIdAdapter,
             createdAtAdapter = ColumnAdapters.instantEpochSecondsAdapter,
-            refreshTokenAdapter = object : ColumnAdapter<RefreshToken, String> {
-                override fun decode(databaseValue: String) = RefreshToken(databaseValue)
-                override fun encode(value: RefreshToken) = value.token
-            },
         ),
         userArtistAdapter = UserArtist.Adapter(
             userIdAdapter = userIdAdapter,
@@ -191,12 +187,17 @@ object BackendDatabases {
             },
             updatedAtAdapter = ColumnAdapters.instantEpochSecondsAdapter,
         ),
-        userGenerationAdapter = UserGeneration.Adapter(
-            userIdAdapter = userIdAdapter,
-        ),
         userMerchAdapter = UserMerch.Adapter(
             userIdAdapter = userIdAdapter,
             updatedAtAdapter = ColumnAdapters.instantEpochSecondsAdapter,
+        ),
+        userRefreshTokenAdapter = UserRefreshToken.Adapter(
+            userIdAdapter = userIdAdapter,
+            refreshTokenAdapter = object : ColumnAdapter<RefreshToken, String> {
+                override fun decode(databaseValue: String) = RefreshToken(databaseValue)
+                override fun encode(value: RefreshToken) = value.token
+            },
+            createdAtAdapter = ColumnAdapters.instantEpochSecondsAdapter,
         ),
         userSeriesAdapter = UserSeries.Adapter(
             userIdAdapter = userIdAdapter,

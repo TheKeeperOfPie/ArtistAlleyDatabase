@@ -165,6 +165,8 @@ class AlleyUserDataSyncer(
 
     @VisibleForTesting
     suspend fun syncFromServer(status: Short, syncPayload: UserDataSyncPayload) {
+        settings.userSalt = syncPayload.userSalt
+
         // On a 409 Conflict, the server rejected client changes, preserve them by
         // rebasing them, incrementing their generation above the server one. Further down,
         // any values inside the payload which are higher generation than the local copy
@@ -175,7 +177,7 @@ class AlleyUserDataSyncer(
                 lastSyncGeneration = settings.lastSyncGeneration ?: 0
             ).await()
         }
-        database().transactionWithResult {
+        database().transaction {
             userEntryDao.insertSyncPayload(syncPayload)
             userNotesDao.insertSyncPayload(syncPayload)
 

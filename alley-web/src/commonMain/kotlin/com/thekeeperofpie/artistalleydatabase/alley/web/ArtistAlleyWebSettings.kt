@@ -170,42 +170,13 @@ class ArtistAlleyWebSettings(
 
     override var pendingUserAuthCode by registerString(null)
     override var lastSyncGeneration: Long? by registerLong(null)
+    override var userSalt: String? by registerString(null)
 
     private fun <T> register(serialize: (T) -> String?, deserialize: (String?) -> T) =
         object : ReadWriteProperty<Any?, T> {
             private lateinit var state: MutableState<T>
             override fun getValue(thisRef: Any?, property: KProperty<*>): T {
-                if (!::state.isInitialized) {
-                    val key = property.name
-                    val value = try {
-                        localStorage.getItem(key)
-                    } catch (t: Throwable) {
-                        ConsoleLogger.log("Failed to read $key from localStorage: ${t.message}")
-                        null
-                    }
-                    state = mutableStateOf(deserialize(value))
-                    applicationScope.launch {
-                        listener {
-                            val value = state.value
-                            OnChangeEffect(value) {
-                                val serialized = serialize(value)
-                                try {
-                                    if (serialized == null) {
-                                        localStorage.removeItem(key)
-                                    } else {
-                                        localStorage.setItem(key, serialized)
-                                    }
-                                } catch (t: Throwable) {
-                                    ConsoleLogger.log("Failed to write $key = $value to localStorage: ${t.message}")
-                                }
-                            }
-                        }
-                    }
-                    applicationScope.launch {
-                        updates.filter { it.first == key }
-                            .collectLatest { state.value = deserialize(it.second) }
-                    }
-                }
+                initializeState(property)
                 return state.value
             }
 
@@ -214,7 +185,42 @@ class ArtistAlleyWebSettings(
                 property: KProperty<*>,
                 value: T,
             ) {
+                initializeState(property)
                 state.value = value
+            }
+
+            private fun initializeState(property: KProperty<*>) {
+                if (::state.isInitialized) return
+                val key = property.name
+                val value = try {
+                    localStorage.getItem(key)
+                } catch (t: Throwable) {
+                    ConsoleLogger.log("Failed to read $key from localStorage: ${t.message}")
+                    null
+                }
+                if (::state.isInitialized) return
+                state = mutableStateOf(deserialize(value))
+                applicationScope.launch {
+                    listener {
+                        val value = state.value
+                        OnChangeEffect(value) {
+                            val serialized = serialize(value)
+                            try {
+                                if (serialized == null) {
+                                    localStorage.removeItem(key)
+                                } else {
+                                    localStorage.setItem(key, serialized)
+                                }
+                            } catch (t: Throwable) {
+                                ConsoleLogger.log("Failed to write $key = $value to localStorage: ${t.message}")
+                            }
+                        }
+                    }
+                }
+                applicationScope.launch {
+                    updates.filter { it.first == key }
+                        .collectLatest { state.value = deserialize(it.second) }
+                }
             }
         }
 

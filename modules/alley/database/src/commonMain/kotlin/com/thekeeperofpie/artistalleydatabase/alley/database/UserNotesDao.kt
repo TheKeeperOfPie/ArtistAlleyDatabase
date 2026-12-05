@@ -1,6 +1,6 @@
 package com.thekeeperofpie.artistalleydatabase.alley.database
 
-import app.cash.sqldelight.SuspendingTransactionWithReturn
+import app.cash.sqldelight.SuspendingTransactionWithoutReturn
 import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToOneOrNull
@@ -82,7 +82,7 @@ class UserNotesDao(
         }
     }
 
-    context(_: SuspendingTransactionWithReturn<Unit>)
+    context(_: SuspendingTransactionWithoutReturn)
     suspend fun insertSyncPayload(payload: UserDataSyncPayload) {
         val notesDao = notesDao()
         payload.artistNotes?.forEach {

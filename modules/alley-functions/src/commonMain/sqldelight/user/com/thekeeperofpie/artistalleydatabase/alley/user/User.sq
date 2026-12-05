@@ -1,7 +1,21 @@
 provisionUser:
-INSERT INTO user
+INSERT OR IGNORE INTO user (userId, createdAt, salt, generation)
+VALUES (:userId, unixepoch(), hex(randomblob(16)), 0);
+
+provisionRefreshToken:
+INSERT INTO userRefreshToken
 VALUES ?;
 
 checkRefreshToken:
-SELECT userId FROM user
+SELECT userId FROM userRefreshToken
 WHERE refreshToken = :refreshToken;
+
+incrementUserGeneration:
+UPDATE user
+SET generation = generation + 1
+WHERE userId = :userId
+RETURNING generation;
+
+getUserSaltAndGeneration:
+SELECT salt, generation FROM user
+WHERE userId = :userId;
