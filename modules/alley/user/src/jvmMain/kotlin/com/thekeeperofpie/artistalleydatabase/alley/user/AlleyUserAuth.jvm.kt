@@ -15,8 +15,16 @@ actual class AlleyUserAuth {
     actual var isLoggedIn: Boolean by mutableStateOf(false)
         private set
 
+    actual var passwordState: AlleyUserPasswordState? by mutableStateOf(null)
+        private set
+
     actual fun startAuth(uriHandler: UriHandler, url: String) {
-        uriHandler.openUri(url)
+        isLoggedIn = true
+        passwordState = AlleyUserPasswordState.MISSING
+    }
+
+    actual fun submitPassword(password: String) {
+        passwordState = AlleyUserPasswordState.CORRECT
     }
 
     actual suspend fun sync(payload: UserDataSyncPayload): Pair<HttpStatusCode, BackendUserRequest.Sync.Response>? = null

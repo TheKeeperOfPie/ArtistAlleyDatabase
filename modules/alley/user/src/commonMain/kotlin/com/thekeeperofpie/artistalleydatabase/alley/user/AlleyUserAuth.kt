@@ -10,9 +10,18 @@ expect class AlleyUserAuth {
     var isLoggedIn: Boolean
         private set
 
+    var passwordState: AlleyUserPasswordState?
+        private set
+
     fun startAuth(uriHandler: UriHandler, url: String)
 
+    fun submitPassword(password: String)
+
     suspend fun sync(payload: UserDataSyncPayload): Pair<HttpStatusCode, BackendUserRequest.Sync.Response>?
+}
+
+enum class AlleyUserPasswordState {
+    NOT_NEEDED, MISSING, CORRECT, MISMATCH
 }
 
 @Suppress("UnusedReceiverParameter")

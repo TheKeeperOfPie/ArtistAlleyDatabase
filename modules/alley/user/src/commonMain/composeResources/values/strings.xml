@@ -2,4 +2,12 @@
 <resources>
     <string name="alley_user_login_prompt">Log in with Discord to save your favorites across devices</string>
     <string name="alley_user_login_action">Login</string>
+
+    <string name="alley_user_password_prompt">Syncing artist notes requires a password</string>
+    <string name="alley_user_password_action">Enter password</string>
+    <string name="alley_user_password_explanation_title">Notes password</string>
+    <string name="alley_user_password_explanation_text">This password stays on device and is used to encrypt your artist/rally notes. If you lose this password it is impossible to recover your notes and your account must be deleted. Keep it in a password manager or some other secure place.</string>
+    <string name="alley_user_password_placeholder">Password</string>
+    <string name="alley_user_password_action_submit">Submit</string>
+    <string name="alley_user_password_action_cancel">Cancel</string>
 </resources>

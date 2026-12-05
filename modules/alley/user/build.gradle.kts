@@ -1,3 +1,6 @@
+import org.gradle.declarative.dsl.schema.FqName.Empty.packageName
+import java.lang.module.ModuleFinder.compose
+
 plugins {
     id("library-android")
     id("library-compose")
@@ -19,6 +22,7 @@ kotlin {
             implementation(libs.ktor.client.core)
             implementation(projects.modules.utils)
             implementation(projects.modules.utilsCompose)
+            implementation(projects.modules.utilsScrollbars)
         }
         androidMain{
             dependsOn(jvmMain)

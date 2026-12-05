@@ -84,6 +84,8 @@ import com.thekeeperofpie.artistalleydatabase.alley.ui.DataYearHeader
 import com.thekeeperofpie.artistalleydatabase.alley.ui.DataYearHeaderState
 import com.thekeeperofpie.artistalleydatabase.alley.ui.InfiniteProgressIndicator
 import com.thekeeperofpie.artistalleydatabase.alley.ui.rememberDataYearHeaderState
+import com.thekeeperofpie.artistalleydatabase.alley.user.AlleyAuthUseCase
+import com.thekeeperofpie.artistalleydatabase.alley.user.ui.AlleyAuthHeader
 import com.thekeeperofpie.artistalleydatabase.alley.user.ui.AlleyUserDiscordLoginHeader
 import com.thekeeperofpie.artistalleydatabase.icons.Icons
 import com.thekeeperofpie.artistalleydatabase.icons.filled.QrCode2
@@ -98,7 +100,6 @@ import kotlinx.serialization.Serializable
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-@OptIn(ExperimentalMaterial3Api::class)
 object FavoritesScreen {
 
     @Composable
@@ -174,7 +175,7 @@ object FavoritesScreen {
                             Header(
                                 tab = state.tab,
                                 onTabChange = state.onTabChange,
-                                isLoggedIn = state.isLoggedIn,
+                                authState = state.authState,
                                 dataYearHeaderState = dataYearHeaderState,
                                 onEvent = eventSink,
                             )
@@ -446,7 +447,7 @@ object FavoritesScreen {
         tab: () -> EntryTab,
         onTabChange: (EntryTab) -> Unit,
         dataYearHeaderState: DataYearHeaderState,
-        isLoggedIn: () -> Boolean,
+        authState: () -> AlleyAuthUseCase.State,
         onEvent: (Event) -> Unit,
     ) {
         Column {
@@ -473,9 +474,10 @@ object FavoritesScreen {
                 }
             }
 
-            if (!isLoggedIn()) {
+            val authState = authState()
+            if (authState.showHeader) {
                 Spacer(Modifier.height(4.dp))
-                AlleyUserDiscordLoginHeader(onClick = { onEvent(Event.Login) })
+                AlleyAuthHeader(authState, onEvent = { onEvent(Event.Auth(it))})
             }
         }
     }
@@ -535,7 +537,7 @@ object FavoritesScreen {
         val displayType: () -> SearchDisplayType,
         val year: () -> DataYear,
         val onYearChange: (DataYear) -> Unit,
-        val isLoggedIn: () -> Boolean,
+        val authState: () -> AlleyAuthUseCase.State,
         val artistsEntries: Flow<PagingData<ArtistEntryGridModel>>,
         val artistsSortFilterState: ArtistSortFilterState,
         val artistsUnfilteredCount: () -> Int,
@@ -569,6 +571,6 @@ object FavoritesScreen {
             val favorite: Boolean,
         ) : Event
 
-        data object Login : Event
+        data class Auth(val event: AlleyAuthUseCase.Event) : Event
     }
 }

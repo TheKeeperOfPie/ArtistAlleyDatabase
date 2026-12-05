@@ -56,4 +56,7 @@
     <string name="tag_expand_content_description">Expand/collapse %1$s tag</string>
     <string name="tag_search_placeholder">Search tag…</string>
     <string name="tag_search_clear_content_description">Clear query</string>
+
+    <string name="show_password">Show password</string>
+    <string name="hide_password">Hide password</string>
 </resources>

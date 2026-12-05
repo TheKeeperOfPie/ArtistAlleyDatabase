@@ -44,7 +44,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesEntryCache
 import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesEntryDao
 import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesSortFilterController
 import com.thekeeperofpie.artistalleydatabase.alley.settings.ArtistAlleySettings
-import com.thekeeperofpie.artistalleydatabase.alley.user.AlleyUserAuth
+import com.thekeeperofpie.artistalleydatabase.alley.user.AlleyAuthUseCase
 import com.thekeeperofpie.artistalleydatabase.alley.user.ArtistUserEntry
 import com.thekeeperofpie.artistalleydatabase.alley.user.MerchUserEntry
 import com.thekeeperofpie.artistalleydatabase.alley.user.SeriesUserEntry
@@ -91,7 +91,7 @@ class FavoritesViewModel(
     artistSortFilterControllerFactory: ArtistSortFilterController.Factory,
     stampRallySortFilterControllerFactory: StampRallySortFilterController.Factory,
     private val navigator: AlleyNavigator,
-    private val userAuth: AlleyUserAuth,
+    authUseCaseFactory: AlleyAuthUseCase.Factory,
     @Assisted savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
@@ -254,6 +254,8 @@ class FavoritesViewModel(
     private val seriesMutationUpdates = MutableSharedFlow<SeriesUserEntry>(5, 5)
     private val merchMutationUpdates = MutableSharedFlow<MerchUserEntry>(5, 5)
 
+    private val authUseCase = authUseCaseFactory.create(viewModelScope)
+
     val state = State(
         randomSeed = randomSeed,
         tab = ::tab,
@@ -262,7 +264,7 @@ class FavoritesViewModel(
         displayType = { settings.displayType },
         year = ::year,
         onYearChange = { year = it },
-        isLoggedIn = userAuth::isLoggedIn,
+        authState = authUseCase::state,
         artistsEntries = artistEntries,
         artistsSortFilterState = artistSortFilterController.state,
         artistsUnfilteredCount = ::artistsUnfilteredCount,
@@ -349,8 +351,13 @@ class FavoritesViewModel(
             onMutationUpdate = rallyMutationUpdates::tryEmit,
             event = event.event,
         )
-        FavoritesScreen.Event.Login ->
-            userAuth.startAuth(uriHandler, AlleyUtils.discordLoginUrl(buildConfig.isDebug))
+        is FavoritesScreen.Event.Auth -> authUseCase.onEvent(
+            uriHandler = uriHandler,
+            loginUrl = {
+                AlleyUtils.discordLoginUrl(buildConfig.isDebug)
+            },
+            event = event.event,
+        )
     }
 
     @AssistedFactory

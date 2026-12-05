@@ -34,6 +34,9 @@ actual class AlleyUserAuth(
     actual var isLoggedIn: Boolean by mutableStateOf(false)
         private set
 
+    actual var passwordState: AlleyUserPasswordState? by mutableStateOf(null)
+        private set
+
     // Block other requests until the auth code is checked,
     // otherwise a parallel request could clear the token
     private var checkedAuthCode = CompletableDeferred<Unit>()
@@ -110,6 +113,10 @@ actual class AlleyUserAuth(
                 currentCoroutineContext().ensureActive()
             }
         }
+    }
+
+    actual fun submitPassword(password: String) {
+        TODO()
     }
 
     actual suspend fun sync(payload: UserDataSyncPayload): Pair<HttpStatusCode, BackendUserRequest.Sync.Response>? =
