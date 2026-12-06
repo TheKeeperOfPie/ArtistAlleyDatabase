@@ -45,11 +45,13 @@ import com.thekeeperofpie.artistalleydatabase.alley.user.UserSeries
 import com.thekeeperofpie.artistalleydatabase.alley.user.UserStampRally
 import com.thekeeperofpie.artistalleydatabase.alley.user.UserStampRallyNotes
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.EncryptedArtistId
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.EncryptedNotes
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.EncryptedStampRallyId
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.UserDataSyncPayload
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
+import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
@@ -519,7 +521,7 @@ class UserDataSyncTest {
         )
 
         // Assert the client ignored the artist2 update from the server
-        syncer.syncFromServer(httpStatus1, reconcilePayload1)
+        syncer.syncFromServer(HttpStatusCode.fromValue(httpStatus1.toInt()), reconcilePayload1)
         settings.lastSyncGeneration.shouldBe(2L)
         clientDatabase.testQueries.getArtistUserEntries().awaitAsList()
             .shouldContainExactlyInAnyOrder(
@@ -735,7 +737,6 @@ class UserDataSyncTest {
     ): TestData<Source> {
         val clientDriver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         val clientDatabase = createClientDatabase(clientDriver, parameters)
-        val settings = Settings()
         val userEntryDao = UserEntryDao(
             driver = { clientDriver },
             database = { clientDatabase },
@@ -827,7 +828,7 @@ class UserDataSyncTest {
         serverPayload.generation.shouldBe(expectedServerGeneration)
         serverPayload.artists.shouldContainExactlyInAnyOrder(expectedServerPayloadArtists)
 
-        syncFromServer(httpStatus, serverPayload)
+        syncFromServer(HttpStatusCode.fromValue(httpStatus.toInt()), serverPayload)
         settings.lastSyncGeneration.shouldBe(expectedServerGeneration)
     }
 
@@ -851,11 +852,11 @@ class UserDataSyncTest {
         serverPayload.generation.shouldBe(expectedServerGeneration)
         parameters.field(serverPayload).shouldContainExactlyInAnyOrder(expectedServerPayload)
 
-        syncFromServer(httpStatus, serverPayload)
+        syncFromServer(HttpStatusCode.fromValue(httpStatus.toInt()), serverPayload)
         settings.userSalt
             .shouldBe(serverPayload.userSalt)
             .shouldBe(
-                serverDatabase.userQueries.getUserSaltAndGeneration(USER_ID).awaitAsOne().salt
+                serverDatabase.userQueries.getUserMetadata(USER_ID).awaitAsOne().salt
             )
     }
 
@@ -895,6 +896,21 @@ class UserDataSyncTest {
         toServerModel = ArtistNotesData::toServerModel,
     )
 
+    private val ParametersStampRallies = Parameters(
+        data = { stampRallyData.take(3).toList() },
+        field = { it.rallies },
+        insertBaseEntry = {
+            insertStampRally(it.source.stampRally.toStampRallyEntry(it.source.stampRally.year))
+        },
+        insertUserEntry = { entryDao, _, data -> entryDao.insertStampRallyUserEntry(data.source.userEntry) },
+        insertServerEntry = { userStampRallyQueries.insertUserStampRally(it) },
+        getClientEntries = { testQueries.getStampRallyUserEntries().awaitAsList() },
+        getServerEntries = { testQueries.getAllUserStampRallies(USER_ID).awaitAsList() },
+        toUserEntry = StampRallyData::toUserEntry,
+        toPayload = StampRallyData::toPayload,
+        toServerModel = StampRallyData::toServerModel,
+    )
+
     private val ParametersStampRallyNotes = Parameters(
         data = { stampRallyNotesData.take(3).toList() },
         field = { it.rallyNotes },
@@ -911,21 +927,6 @@ class UserDataSyncTest {
         toUserEntry = StampRallyNotesData::toUserEntry,
         toPayload = StampRallyNotesData::toPayload,
         toServerModel = StampRallyNotesData::toServerModel,
-    )
-
-    private val ParametersStampRallies = Parameters(
-        data = { stampRallyData.take(3).toList() },
-        field = { it.rallies },
-        insertBaseEntry = {
-            insertStampRally(it.source.stampRally.toStampRallyEntry(it.source.stampRally.year))
-        },
-        insertUserEntry = { entryDao, _, data -> entryDao.insertStampRallyUserEntry(data.source.userEntry) },
-        insertServerEntry = { userStampRallyQueries.insertUserStampRally(it) },
-        getClientEntries = { testQueries.getStampRallyUserEntries().awaitAsList() },
-        getServerEntries = { testQueries.getAllUserStampRallies(USER_ID).awaitAsList() },
-        toUserEntry = StampRallyData::toUserEntry,
-        toPayload = StampRallyData::toPayload,
-        toServerModel = StampRallyData::toServerModel,
     )
 
     private val ParametersSeries = Parameters(
@@ -963,8 +964,8 @@ class UserDataSyncTest {
         val getClientEntries: suspend AlleySqlDatabase.() -> List<UserEntry>,
         val getServerEntries: suspend AlleyUserDatabase.() -> List<ServerModel>,
         val toUserEntry: Source.(updatedAt: Instant, generation: Long) -> UserEntry,
-        val toPayload: Source.(updatedAt: Instant, generation: Long) -> Payload,
-        val toServerModel: Source.(updatedAt: Instant, generation: Long) -> ServerModel,
+        val toPayload: suspend Source.(updatedAt: Instant, generation: Long) -> Payload,
+        val toServerModel: suspend Source.(updatedAt: Instant, generation: Long) -> ServerModel,
     )
 
     private data class TestData<Source>(
@@ -1016,19 +1017,20 @@ class UserDataSyncTest {
         fun toUserEntry(updatedAt: Instant, generation: Long) =
             source.third.copy(updatedAt = updatedAt, generation = generation)
 
-        fun toPayload(updatedAt: Instant, generation: Long) = UserDataSyncPayload.ArtistNotes(
-            generation = generation,
-            dataYear = source.third.dataYear,
-            artistId = EncryptedArtistId(source.third.artistId),
-            notes = source.third.notes,
-            updatedAt = updatedAt,
-        )
+        suspend fun toPayload(updatedAt: Instant, generation: Long) =
+            UserDataSyncPayload.ArtistNotes(
+                generation = generation,
+                dataYear = source.third.dataYear,
+                artistId = EncryptedArtistId(encryptedText(source.third.artistId)),
+                notes = source.third.notes?.let { encryptedText(it) }?.let(::EncryptedNotes),
+                updatedAt = updatedAt,
+            )
 
-        fun toServerModel(updatedAt: Instant, generation: Long) = UserArtistNotes(
+        suspend fun toServerModel(updatedAt: Instant, generation: Long) = UserArtistNotes(
             userId = USER_ID,
             dataYear = source.third.dataYear,
-            artistId = EncryptedArtistId(source.third.artistId),
-            notes = source.third.notes,
+            artistId = EncryptedArtistId(encryptedText(source.third.artistId)),
+            notes = source.third.notes?.let { encryptedText(it) },
             updatedAt = updatedAt,
             generation = generation,
         )
@@ -1071,17 +1073,18 @@ class UserDataSyncTest {
         fun toUserEntry(updatedAt: Instant, generation: Long) =
             source.third.copy(updatedAt = updatedAt, generation = generation)
 
-        fun toPayload(updatedAt: Instant, generation: Long) = UserDataSyncPayload.StampRallyNotes(
-            generation = generation,
-            stampRallyId = EncryptedStampRallyId(source.third.stampRallyId),
-            notes = source.third.notes,
-            updatedAt = updatedAt,
-        )
+        suspend fun toPayload(updatedAt: Instant, generation: Long) =
+            UserDataSyncPayload.StampRallyNotes(
+                generation = generation,
+                stampRallyId = EncryptedStampRallyId(encryptedText(source.third.stampRallyId)),
+                notes = source.third.notes?.let { encryptedText(it) }?.let(::EncryptedNotes),
+                updatedAt = updatedAt,
+            )
 
-        fun toServerModel(updatedAt: Instant, generation: Long) = UserStampRallyNotes(
+        suspend fun toServerModel(updatedAt: Instant, generation: Long) = UserStampRallyNotes(
             userId = USER_ID,
-            stampRallyId = EncryptedStampRallyId(source.third.stampRallyId),
-            notes = source.third.notes,
+            stampRallyId = EncryptedStampRallyId(encryptedText(source.third.stampRallyId)),
+            notes = source.third.notes?.let { encryptedText(it) },
             updatedAt = updatedAt,
             generation = generation,
         )
@@ -1145,5 +1148,9 @@ class UserDataSyncTest {
         override var pendingUserAuthCode: String? by mutableStateOf(null)
         override var lastSyncGeneration: Long? by mutableStateOf(null)
         override var userSalt: String? by mutableStateOf(null)
+        override var userPasswordVerifierHash: String? by mutableStateOf(null)
     }
 }
+
+private suspend fun encryptedText(value: String) =
+    AlleyUserAuth.symmetricEncrypt(AlleyUserAuth.DESKTOP_STATIC_KEY, value)

@@ -11,6 +11,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.database.UserNotesDao
 import com.thekeeperofpie.artistalleydatabase.alley.user.AlleyUserAuth
 import com.thekeeperofpie.artistalleydatabase.alley.user.AlleyUserSettings
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.EncryptedArtistId
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.EncryptedNotes
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.EncryptedStampRallyId
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.UserDataSyncPayload
 import com.thekeeperofpie.artistalleydatabase.utils.ConsoleLogger
@@ -22,6 +23,11 @@ import dev.zacsweers.metro.ExperimentalMetroApi
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.OnGraphInit
 import dev.zacsweers.metro.SingleIn
+import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.collectLatest
@@ -62,7 +68,7 @@ class AlleyUserDataSyncer(
         userNotesDao: UserNotesDao,
         userAuth: AlleyUserAuth,
         settings: AlleyUserSettings,
-    ): this(
+    ) : this(
         applicationScope = applicationScope,
         database = artistAlleyDatabase::database,
         userDataSyncDao = userDataSyncDao,
@@ -94,7 +100,7 @@ class AlleyUserDataSyncer(
         val [status, response] = userAuth.sync(clientPayload) ?: return
         val serverPayload = response.payload
         ConsoleLogger.log("Syncing ${serverPayload.size} changes from server")
-        syncFromServer(status.value.toShort(), serverPayload)
+        syncFromServer(status, serverPayload)
     } catch (t: Throwable) {
         currentCoroutineContext().ensureActive()
         // TODO: Surface errors?
@@ -102,12 +108,17 @@ class AlleyUserDataSyncer(
     }
 
     @VisibleForTesting
-    suspend fun getPayload(): UserDataSyncPayload {
+    suspend fun getPayload(): UserDataSyncPayload = coroutineScope {
         val lastSyncGeneration = settings.lastSyncGeneration ?: 0L
         val payload = userDataSyncDao.getPayload(lastSyncGeneration)
-            ?: return UserDataSyncPayload(generation = lastSyncGeneration)
-        return UserDataSyncPayload(
+            ?: return@coroutineScope UserDataSyncPayload(
+                generation = lastSyncGeneration,
+                userPasswordVerifierHash = settings.userPasswordVerifierHash,
+            )
+        val encryptor = async(start = CoroutineStart.LAZY) { userAuth.encryptor() }
+        UserDataSyncPayload(
             generation = lastSyncGeneration,
+            userPasswordVerifierHash = settings.userPasswordVerifierHash,
             artists = payload.artistChangesSince.map {
                 UserDataSyncPayload.Artist(
                     generation = it.generation,
@@ -119,11 +130,13 @@ class AlleyUserDataSyncer(
                 )
             },
             artistNotes = payload.artistNotesChangesSince.map {
+                val encryptedArtistId = EncryptedArtistId(encryptor.await().encrypt(it.artistId))
+                val encryptedNotes = it.notes?.let { EncryptedNotes(encryptor.await().encrypt(it)) }
                 UserDataSyncPayload.ArtistNotes(
                     generation = it.generation,
                     dataYear = it.dataYear,
-                    artistId = EncryptedArtistId(it.artistId),
-                    notes = it.notes,
+                    artistId = encryptedArtistId,
+                    notes = encryptedNotes,
                     updatedAt = it.updatedAt,
                 )
             },
@@ -137,10 +150,13 @@ class AlleyUserDataSyncer(
                 )
             },
             rallyNotes = payload.rallyNotesChangesSince.map {
+                val encryptedStampRallyId =
+                    EncryptedStampRallyId(encryptor.await().encrypt(it.stampRallyId))
+                val encryptedNotes = it.notes?.let { EncryptedNotes(encryptor.await().encrypt(it)) }
                 UserDataSyncPayload.StampRallyNotes(
                     generation = it.generation,
-                    stampRallyId = EncryptedStampRallyId(it.stampRallyId),
-                    notes = it.notes,
+                    stampRallyId = encryptedStampRallyId,
+                    notes = encryptedNotes,
                     updatedAt = it.updatedAt,
                 )
             },
@@ -160,26 +176,37 @@ class AlleyUserDataSyncer(
                     updatedAt = it.updatedAt,
                 )
             },
-        )
+        ).also {
+            // If the encryptor was never read, abandon
+            encryptor.cancelAndJoin()
+        }
     }
 
     @VisibleForTesting
-    suspend fun syncFromServer(status: Short, syncPayload: UserDataSyncPayload) {
+    suspend fun syncFromServer(status: HttpStatusCode, syncPayload: UserDataSyncPayload) {
         settings.userSalt = syncPayload.userSalt
+
+        if (status == HttpStatusCode.UnprocessableEntity) {
+            userAuth.onBadPassword()
+            return
+        }
 
         // On a 409 Conflict, the server rejected client changes, preserve them by
         // rebasing them, incrementing their generation above the server one. Further down,
         // any values inside the payload which are higher generation than the local copy
         // or have a later updatedAt will overwrite anything rebased here
-        if (status == 409.toShort()) {
+        if (status == HttpStatusCode.Conflict) {
             database().generationQueries.rebaseGeneration(
                 serverGeneration = syncPayload.generation ?: 0,
                 lastSyncGeneration = settings.lastSyncGeneration ?: 0
             ).await()
         }
+        val encryptor = ifOrNull(syncPayload.hasEncryptedNotes()) { userAuth.encryptor() }
         database().transaction {
             userEntryDao.insertSyncPayload(syncPayload)
-            userNotesDao.insertSyncPayload(syncPayload)
+            if (encryptor != null) {
+                userNotesDao.insertSyncPayload(userAuth.encryptor(), syncPayload)
+            }
 
             afterCommit {
                 // TODO: Also schedule a sync if there's anything remaining unsynced

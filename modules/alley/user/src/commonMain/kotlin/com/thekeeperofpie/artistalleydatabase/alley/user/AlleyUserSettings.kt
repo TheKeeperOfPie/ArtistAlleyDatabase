@@ -4,4 +4,5 @@ interface AlleyUserSettings {
     var pendingUserAuthCode: String?
     var lastSyncGeneration: Long?
     var userSalt: String?
+    var userPasswordVerifierHash: String?
 }

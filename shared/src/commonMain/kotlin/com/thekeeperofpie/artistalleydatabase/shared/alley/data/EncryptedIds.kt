@@ -12,3 +12,8 @@ value class EncryptedArtistId(val id: String)
 @JvmInline
 @Serializable
 value class EncryptedStampRallyId(val id: String)
+
+@JvmInline
+@Serializable
+value class EncryptedNotes(val notes: String)
+

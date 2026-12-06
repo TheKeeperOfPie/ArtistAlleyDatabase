@@ -52,4 +52,5 @@ class ArtistAlleyDesktopSettings : ArtistAlleySettings {
     override var pendingUserAuthCode: String? by mutableStateOf(null)
     override var lastSyncGeneration: Long? by mutableStateOf(null)
     override var userSalt: String? by mutableStateOf(null)
+    override var userPasswordVerifierHash: String? by mutableStateOf(null)
 }

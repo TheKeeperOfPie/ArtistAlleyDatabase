@@ -27,6 +27,7 @@ import kotlin.time.Duration.Companion.seconds
 @Inject
 actual class AlleyUserAuth(
     private val appScope: ApplicationScope,
+    private val keyStore: AlleyAuthKeyStore,
     private val settings: AlleyUserSettings,
     private val userApi: AlleyUserApi,
 ) {
@@ -116,11 +117,24 @@ actual class AlleyUserAuth(
     }
 
     actual fun submitPassword(password: String) {
-        TODO()
+        passwordState = null
+        appScope.launch {
+            keyStore.submitClientSidePassword(password)
+        }
     }
+
+    actual suspend fun encryptor(): AlleyUserEncryptor = keyStore.encryptor()
 
     actual suspend fun sync(payload: UserDataSyncPayload): Pair<HttpStatusCode, BackendUserRequest.Sync.Response>? =
         userApi.sync(payload)
+
+    actual fun onBadPassword() {
+        passwordState = if (settings.userPasswordVerifierHash.isNullOrBlank()) {
+            AlleyUserPasswordState.MISSING
+        } else {
+            AlleyUserPasswordState.MISMATCH
+        }
+    }
 }
 
 private external interface Navigator {

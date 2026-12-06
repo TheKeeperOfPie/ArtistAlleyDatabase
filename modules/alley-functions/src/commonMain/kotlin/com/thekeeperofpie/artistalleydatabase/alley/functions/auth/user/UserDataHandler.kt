@@ -9,6 +9,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.user.UserMerch
 import com.thekeeperofpie.artistalleydatabase.alley.user.UserSeries
 import com.thekeeperofpie.artistalleydatabase.alley.user.UserStampRally
 import com.thekeeperofpie.artistalleydatabase.alley.user.UserStampRallyNotes
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.EncryptedNotes
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.UserDataSyncPayload
 import kotlin.time.Clock
 
@@ -19,8 +20,8 @@ object UserDataHandler {
         payload: UserDataSyncPayload,
         database: AlleyUserDatabase,
     ): Pair<Short, UserDataSyncPayload> {
-        (val userSalt = salt, val currentGeneration = generation) =
-            database.userQueries.getUserSaltAndGeneration(userId).awaitAsOne()
+        (val userSalt = salt, val passwordVerifierHash, val currentGeneration = generation) =
+            database.userQueries.getUserMetadata(userId).awaitAsOne()
         val httpStatus = when {
             // Server was reset, rebase everything
             currentGeneration < (payload.generation ?: 0) -> 409
@@ -46,6 +47,7 @@ object UserDataHandler {
             database = database,
             userId = userId,
             userSalt = userSalt,
+            userPasswordVerifierHash = passwordVerifierHash,
             lowerGeneration = lowerGeneration,
             upperGeneration = upperGeneration,
         )
@@ -55,6 +57,7 @@ object UserDataHandler {
         database: AlleyUserDatabase,
         userId: UserId,
         userSalt: String,
+        userPasswordVerifierHash: String?,
         lowerGeneration: Long,
         upperGeneration: Long,
     ): UserDataSyncPayload {
@@ -98,6 +101,7 @@ object UserDataHandler {
         return UserDataSyncPayload(
             generation = upperGeneration,
             userSalt = userSalt,
+            userPasswordVerifierHash = userPasswordVerifierHash,
             artists = artistChanges.map {
                 UserDataSyncPayload.Artist(
                     generation = it.generation,
@@ -113,7 +117,7 @@ object UserDataHandler {
                     generation = it.generation,
                     dataYear = it.dataYear,
                     artistId = it.artistId,
-                    notes = it.notes,
+                    notes = it.notes?.let(::EncryptedNotes),
                     updatedAt = it.updatedAt,
                 )
             },
@@ -130,7 +134,7 @@ object UserDataHandler {
                 UserDataSyncPayload.StampRallyNotes(
                     generation = it.generation,
                     stampRallyId = it.stampRallyId,
-                    notes = it.notes,
+                    notes = it.notes?.let(::EncryptedNotes),
                     updatedAt = it.updatedAt,
                 )
             },
@@ -184,7 +188,7 @@ object UserDataHandler {
                         userId = userId,
                         dataYear = it.dataYear,
                         artistId = it.artistId,
-                        notes = it.notes,
+                        notes = it.notes?.notes,
                         generation = nextGeneration,
                         updatedAt = it.updatedAt?.coerceAtMost(now) ?: now,
                     )
@@ -209,7 +213,7 @@ object UserDataHandler {
                     UserStampRallyNotes(
                         userId = userId,
                         stampRallyId = it.stampRallyId,
-                        notes = it.notes,
+                        notes = it.notes?.notes,
                         generation = nextGeneration,
                         updatedAt = it.updatedAt?.coerceAtMost(now) ?: now,
                     )

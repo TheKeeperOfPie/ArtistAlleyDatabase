@@ -18,6 +18,7 @@ CREATE TABLE IF NOT EXISTS user (
     userId TEXT AS UserId NOT NULL,
     createdAt INTEGER AS Instant NOT NULL,
     salt TEXT NOT NULL,
+    passwordVerifierHash TEXT DEFAULT NULL,
     generation INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (userId)
 );

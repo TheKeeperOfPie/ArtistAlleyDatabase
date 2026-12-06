@@ -16,6 +16,7 @@ data class UserDataSyncPayload(
      * TODO: Split into different data classes for upload and download?
      */
     val userSalt: String? = null,
+    val userPasswordVerifierHash: String? = null,
     val artists: List<Artist>? = null,
     val artistNotes: List<ArtistNotes>? = null,
     val rallies: List<StampRally>? = null,
@@ -33,6 +34,8 @@ data class UserDataSyncPayload(
                 (merch?.size ?: 0)
 
     fun isEmpty() = size == 0
+
+    fun hasEncryptedNotes() = !artistNotes.isNullOrEmpty() || !rallyNotes.isNullOrEmpty()
 
     // TODO: Use value class for all IDs
     @Serializable
@@ -78,7 +81,7 @@ data class UserDataSyncPayload(
         val generation: Long,
         val dataYear: DataYear,
         val artistId: EncryptedArtistId,
-        val notes: String? = null,
+        val notes: EncryptedNotes? = null,
         val updatedAt: Instant? = null,
     )
 
@@ -120,7 +123,7 @@ data class UserDataSyncPayload(
     data class StampRallyNotes(
         val generation: Long,
         val stampRallyId: EncryptedStampRallyId,
-        val notes: String? = null,
+        val notes: EncryptedNotes? = null,
         val updatedAt: Instant? = null,
     )
 

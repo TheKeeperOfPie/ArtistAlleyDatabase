@@ -171,6 +171,7 @@ class ArtistAlleyWebSettings(
     override var pendingUserAuthCode by registerString(null)
     override var lastSyncGeneration: Long? by registerLong(null)
     override var userSalt: String? by registerString(null)
+    override var userPasswordVerifierHash: String? by registerString(null)
 
     private fun <T> register(serialize: (T) -> String?, deserialize: (String?) -> T) =
         object : ReadWriteProperty<Any?, T> {

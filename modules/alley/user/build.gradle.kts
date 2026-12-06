@@ -1,6 +1,3 @@
-import org.gradle.declarative.dsl.schema.FqName.Empty.packageName
-import java.lang.module.ModuleFinder.compose
-
 plugins {
     id("library-android")
     id("library-compose")
@@ -14,6 +11,10 @@ kotlin {
     sourceSets {
         val jvmMain = create("jvmMain") {
             dependsOn(commonMain.get())
+            dependencies {
+                implementation(libs.whyoleg.cryptography.core)
+                implementation(libs.whyoleg.cryptography.provider.optimal)
+            }
         }
         commonMain.dependencies {
             api(projects.modules.alley.data)
@@ -45,6 +46,8 @@ kotlin {
             implementation(libs.sqldelight.web.worker.driver.wasm.js)
         }
         webMain.dependencies {
+            implementation(libs.kotlin.browser)
+            implementation(libs.kotlin.js)
             npm("@sqlite.org/sqlite-wasm", "3.49.1-build2")
         }
     }

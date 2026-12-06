@@ -4,6 +4,7 @@ import app.cash.sqldelight.SuspendingTransactionWithoutReturn
 import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToOneOrNull
+import com.thekeeperofpie.artistalleydatabase.alley.user.AlleyUserEncryptor
 import com.thekeeperofpie.artistalleydatabase.alley.user.AlleyUserSettings
 import com.thekeeperofpie.artistalleydatabase.alley.user.ArtistNotes
 import com.thekeeperofpie.artistalleydatabase.alley.user.StampRallyNotes
@@ -83,7 +84,7 @@ class UserNotesDao(
     }
 
     context(_: SuspendingTransactionWithoutReturn)
-    suspend fun insertSyncPayload(payload: UserDataSyncPayload) {
+    suspend fun insertSyncPayload(encryptor: AlleyUserEncryptor, payload: UserDataSyncPayload) {
         val notesDao = notesDao()
         payload.artistNotes?.forEach {
             val userEntry = notesDao.getArtistNotes(it.artistId.id, it.dataYear).awaitAsOneOrNull()
@@ -95,9 +96,9 @@ class UserNotesDao(
             ) {
                 notesDao.insertArtistNotes(
                     ArtistNotes(
-                        artistId = it.artistId.id,
+                        artistId = it.artistId.id.let { encryptor.decrypt(it) },
                         dataYear = it.dataYear,
-                        notes = it.notes ?: userEntry?.notes,
+                        notes = it.notes?.let { encryptor.decrypt(it.notes) } ?: userEntry?.notes,
                         generation = it.generation,
                         updatedAt = incomingUpdatedAt,
                     )
@@ -114,8 +115,8 @@ class UserNotesDao(
             ) {
                 notesDao.insertStampRallyNotes(
                     StampRallyNotes(
-                        stampRallyId = it.stampRallyId.id,
-                        notes = it.notes ?: userEntry?.notes,
+                        stampRallyId = it.stampRallyId.id.let { encryptor.decrypt(it) },
+                        notes = it.notes?.let { encryptor.decrypt(it.notes) } ?: userEntry?.notes,
                         generation = it.generation,
                         updatedAt = incomingUpdatedAt,
                     )

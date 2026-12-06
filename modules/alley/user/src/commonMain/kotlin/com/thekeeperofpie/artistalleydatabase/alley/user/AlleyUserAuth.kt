@@ -17,7 +17,11 @@ expect class AlleyUserAuth {
 
     fun submitPassword(password: String)
 
+    suspend fun encryptor(): AlleyUserEncryptor
+
     suspend fun sync(payload: UserDataSyncPayload): Pair<HttpStatusCode, BackendUserRequest.Sync.Response>?
+
+    fun onBadPassword()
 }
 
 enum class AlleyUserPasswordState {
