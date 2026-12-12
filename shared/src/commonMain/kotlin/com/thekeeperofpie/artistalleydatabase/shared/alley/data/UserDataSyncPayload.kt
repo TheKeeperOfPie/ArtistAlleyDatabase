@@ -11,11 +11,6 @@ private fun coerceBooleanForJs(value: Boolean?) = value == true || value.toStrin
 @Serializable
 data class UserDataSyncPayload(
     val generation: Long? = null,
-    /**
-     * Only set in server response, null from client
-     * TODO: Split into different data classes for upload and download?
-     */
-    val userSalt: String? = null,
     val userPasswordVerifierHash: String? = null,
     val artists: List<Artist>? = null,
     val artistNotes: List<ArtistNotes>? = null,

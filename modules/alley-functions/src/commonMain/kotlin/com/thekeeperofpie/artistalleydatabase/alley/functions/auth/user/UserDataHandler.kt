@@ -3,6 +3,7 @@ package com.thekeeperofpie.artistalleydatabase.alley.functions.auth.user
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.async.coroutines.awaitAsOne
 import com.thekeeperofpie.artistalleydatabase.alley.functions.user.AlleyUserDatabase
+import com.thekeeperofpie.artistalleydatabase.alley.models.network.BackendUserRequest
 import com.thekeeperofpie.artistalleydatabase.alley.user.UserArtist
 import com.thekeeperofpie.artistalleydatabase.alley.user.UserArtistNotes
 import com.thekeeperofpie.artistalleydatabase.alley.user.UserMerch
@@ -19,9 +20,27 @@ object UserDataHandler {
         userId: UserId,
         payload: UserDataSyncPayload,
         database: AlleyUserDatabase,
-    ): Pair<Short, UserDataSyncPayload> {
+    ): Pair<Short, BackendUserRequest.Sync.Response> {
         (val userSalt = salt, val passwordVerifierHash, val currentGeneration = generation) =
             database.userQueries.getUserMetadata(userId).awaitAsOne()
+
+        if (passwordVerifierHash != null) {
+            if (payload.userPasswordVerifierHash != passwordVerifierHash) {
+                return 422.toShort() to BackendUserRequest.Sync.Response.BadPassword(userSalt)
+            }
+        } else {
+            if (payload.userPasswordVerifierHash == null) {
+                if (payload.hasEncryptedNotes()) {
+                    return 422.toShort() to BackendUserRequest.Sync.Response.BadPassword(userSalt)
+                }
+            } else {
+                database.userQueries.setPasswordVerifierHash(
+                    passwordVerifierHash = payload.userPasswordVerifierHash,
+                    userId = userId,
+                )
+            }
+        }
+
         val httpStatus = when {
             // Server was reset, rebase everything
             currentGeneration < (payload.generation ?: 0) -> 409
@@ -43,20 +62,24 @@ object UserDataHandler {
             else -> commitDiff(clock, database, userId, payload)
         }
 
-        return httpStatus.toShort() to getChangesBetween(
+        val responsePayload = getChangesBetween(
             database = database,
             userId = userId,
-            userSalt = userSalt,
             userPasswordVerifierHash = passwordVerifierHash,
             lowerGeneration = lowerGeneration,
             upperGeneration = upperGeneration,
         )
+        val response = if (httpStatus == 409) {
+            BackendUserRequest.Sync.Response.Conflict(userSalt, responsePayload)
+        } else {
+            BackendUserRequest.Sync.Response.Success(userSalt, responsePayload)
+        }
+        return httpStatus.toShort() to response
     }
 
     private suspend fun getChangesBetween(
         database: AlleyUserDatabase,
         userId: UserId,
-        userSalt: String,
         userPasswordVerifierHash: String?,
         lowerGeneration: Long,
         upperGeneration: Long,
@@ -100,7 +123,6 @@ object UserDataHandler {
         // TODO: Remove the client's own uploaded changes so only the diff is passed back
         return UserDataSyncPayload(
             generation = upperGeneration,
-            userSalt = userSalt,
             userPasswordVerifierHash = userPasswordVerifierHash,
             artists = artistChanges.map {
                 UserDataSyncPayload.Artist(

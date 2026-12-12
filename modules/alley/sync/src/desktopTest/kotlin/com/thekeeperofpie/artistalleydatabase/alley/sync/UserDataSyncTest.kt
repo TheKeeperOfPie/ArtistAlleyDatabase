@@ -1,15 +1,9 @@
 package com.thekeeperofpie.artistalleydatabase.alley.sync
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.async.coroutines.awaitAsOne
 import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
-import com.thekeeperofpie.artistalleydatabase.alley.artist.ArtistEntry
-import com.thekeeperofpie.artistalleydatabase.alley.artist.ArtistWithUserData
-import com.thekeeperofpie.artistalleydatabase.alley.artist.ArtistWithUserDataProvider
 import com.thekeeperofpie.artistalleydatabase.alley.data.toArtistEntry
 import com.thekeeperofpie.artistalleydatabase.alley.data.toSeriesEntry
 import com.thekeeperofpie.artistalleydatabase.alley.data.toStampRallyEntry
@@ -18,152 +12,32 @@ import com.thekeeperofpie.artistalleydatabase.alley.database.DaoUtils
 import com.thekeeperofpie.artistalleydatabase.alley.database.TestQueries
 import com.thekeeperofpie.artistalleydatabase.alley.database.UserEntryDao
 import com.thekeeperofpie.artistalleydatabase.alley.database.UserNotesDao
-import com.thekeeperofpie.artistalleydatabase.alley.functions.BackendDatabases
-import com.thekeeperofpie.artistalleydatabase.alley.functions.auth.RefreshToken
 import com.thekeeperofpie.artistalleydatabase.alley.functions.auth.user.UserDataHandler
-import com.thekeeperofpie.artistalleydatabase.alley.functions.auth.user.UserId
 import com.thekeeperofpie.artistalleydatabase.alley.functions.user.AlleyUserDatabase
-import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchEntryProvider
-import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchWithUserData
-import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyDatabaseEntry
-import com.thekeeperofpie.artistalleydatabase.alley.rallies.StampRallyWithUserData
-import com.thekeeperofpie.artistalleydatabase.alley.rallies.StampRallyWithUserDataProvider
-import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesWithUserData
-import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesWithUserDataProvider
+import com.thekeeperofpie.artistalleydatabase.alley.models.network.BackendUserRequest
 import com.thekeeperofpie.artistalleydatabase.alley.user.AlleyUserAuth
+import com.thekeeperofpie.artistalleydatabase.alley.user.AlleyUserPasswordState
 import com.thekeeperofpie.artistalleydatabase.alley.user.AlleyUserSettings
-import com.thekeeperofpie.artistalleydatabase.alley.user.ArtistNotes
-import com.thekeeperofpie.artistalleydatabase.alley.user.ArtistUserEntry
-import com.thekeeperofpie.artistalleydatabase.alley.user.MerchUserEntry
-import com.thekeeperofpie.artistalleydatabase.alley.user.StampRallyNotes
-import com.thekeeperofpie.artistalleydatabase.alley.user.StampRallyUserEntry
-import com.thekeeperofpie.artistalleydatabase.alley.user.UserArtist
-import com.thekeeperofpie.artistalleydatabase.alley.user.UserArtistNotes
-import com.thekeeperofpie.artistalleydatabase.alley.user.UserMerch
-import com.thekeeperofpie.artistalleydatabase.alley.user.UserRefreshToken
-import com.thekeeperofpie.artistalleydatabase.alley.user.UserSeries
-import com.thekeeperofpie.artistalleydatabase.alley.user.UserStampRally
-import com.thekeeperofpie.artistalleydatabase.alley.user.UserStampRallyNotes
-import com.thekeeperofpie.artistalleydatabase.shared.alley.data.EncryptedArtistId
-import com.thekeeperofpie.artistalleydatabase.shared.alley.data.EncryptedNotes
-import com.thekeeperofpie.artistalleydatabase.shared.alley.data.EncryptedStampRallyId
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.UserDataSyncPayload
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.should
 import io.kotest.matchers.shouldBe
-import io.ktor.http.HttpStatusCode
+import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.Month
-import kotlinx.datetime.TimeZone
 import kotlinx.datetime.asClock
-import kotlinx.datetime.atStartOfDayIn
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlin.time.TestTimeSource
 
-private val ORIGIN =
-    LocalDate(year = 2026, month = Month.JULY, day = 4).atStartOfDayIn(TimeZone.UTC)
-private val USER_ID = UserId("testUserId")
-
 class UserDataSyncTest {
 
     private val timeSource = TestTimeSource()
     private val clock = timeSource.asClock(ORIGIN)
-    private val settings = Settings()
-
-    private val artistData = ArtistWithUserDataProvider.values
-        .mapIndexed { index, data ->
-            val [favorite, ignored] = when (index % 3) {
-                0 -> true to false
-                1 -> true to true
-                2 -> false to true
-                else -> throw IllegalStateException()
-            }
-            ArtistData(
-                data.copy(
-                    userEntry = data.userEntry.copy(
-                        favorite = favorite,
-                        ignored = ignored
-                    )
-                )
-            )
-        }
-
-    private val artistNotesData = artistData
-        .mapIndexed { index, data ->
-            ArtistNotesData(
-                Triple(
-                    data.source.artist,
-                    data.source.userEntry,
-                    ArtistNotes(
-                        artistId = data.source.artist.id,
-                        dataYear = data.source.artist.year,
-                        notes = "notes-$index",
-                        generation = 0,
-                        updatedAt = null,
-                    ),
-                )
-            )
-        }
-
-    private val stampRallyData = StampRallyWithUserDataProvider.values
-        .mapIndexed { index, data ->
-            val [favorite, ignored] = when (index % 3) {
-                0 -> true to false
-                1 -> true to true
-                2 -> false to true
-                else -> throw IllegalStateException()
-            }
-            StampRallyData(
-                data.copy(
-                    userEntry = data.userEntry.copy(
-                        favorite = favorite,
-                        ignored = ignored
-                    )
-                )
-            )
-        }
-
-    private val stampRallyNotesData = stampRallyData
-        .mapIndexed { index, data ->
-            StampRallyNotesData(
-                Triple(
-                    data.source.stampRally,
-                    data.source.userEntry,
-                    StampRallyNotes(
-                        stampRallyId = data.source.stampRally.id,
-                        notes = "notes-$index",
-                        generation = 0,
-                        updatedAt = null,
-                    ),
-                )
-            )
-        }
-
-    private val seriesData = SeriesWithUserDataProvider.values
-        .mapIndexed { index, data ->
-            val favorite = index % 2 == 0
-            SeriesData(data.copy(userEntry = data.userEntry.copy(favorite = favorite)))
-        }
-
-    private val merchData = MerchEntryProvider.values
-        .mapIndexed { index, data ->
-            val favorite = index % 2 == 0
-            MerchData(
-                MerchWithUserData(
-                    merch = data,
-                    userEntry = MerchUserEntry(
-                        merchId = data.uuid,
-                        favorite = favorite,
-                        generation = 0L,
-                        updatedAt = null,
-                    )
-                )
-            )
-        }
+    private val userAuth = AlleyUserAuth()
+    private val settings = TestAlleyUserSettings()
 
     // TODO: Replace with Burst when it supports Kotlin 2.5.0
     @Test
@@ -199,7 +73,7 @@ class UserDataSyncTest {
     private fun <Source, UserEntry, Payload, ServerModel> singleDevice_uploadOnce(parameters: Parameters<Source, UserEntry, Payload, ServerModel>) =
         runTest {
             val (clientDatabase, serverDatabase, userEntryDao, userNotesDao, syncer, settings, data) =
-                createDatabases(parameters)
+                createTestData(parameters)
 
             parameters.insertUserEntry(userEntryDao, userNotesDao, data[0])
             timeSource += 3.seconds
@@ -280,7 +154,7 @@ class UserDataSyncTest {
     private fun <Source, UserEntry, Payload, ServerModel> singleDevice_downloadOnce(parameters: Parameters<Source, UserEntry, Payload, ServerModel>) =
         runTest {
             val (clientDatabase, serverDatabase, userEntryDao, userNotesDao, syncer, settings, data) =
-                createDatabases(parameters)
+                createTestData(parameters)
 
             with(parameters) {
                 data.map { it.toServerModel(ORIGIN + 3.seconds, 1) }
@@ -315,7 +189,7 @@ class UserDataSyncTest {
     @Test
     fun singleDevice_uploadExclusiveAndDownloadReconciled() = runTest {
         val (clientDatabase, serverDatabase, userEntryDao, userNotesDao, syncer, settings, data) =
-            createDatabases(artistData = artistData.take(6).toList())
+            createTestData(artistData = artistData.take(6).toList())
 
         val artistDataClient = data.take(3)
         val artistDataServer = data.drop(3)
@@ -392,7 +266,7 @@ class UserDataSyncTest {
     @Test
     fun singleDevice_uploadConflict_lastWins() = runTest {
         val (clientDatabase, serverDatabase, userEntryDao, userNotesDao, syncer, settings, data) =
-            createDatabases()
+            createTestData()
 
         val artist = data.first().toEdited(favorite = false, ignored = false)
 
@@ -470,7 +344,7 @@ class UserDataSyncTest {
     @Test
     fun singleDevice_uploadConflict_keepsHigherLocalGeneration() = runTest {
         val (clientDatabase, serverDatabase, userEntryDao, userNotesDao, syncer, settings, data) =
-            createDatabases()
+            createTestData()
 
         val artist1 = data[0].toEdited(favorite = false, ignored = true)
         val artist2 = data[1].toEdited(favorite = false, ignored = true)
@@ -502,16 +376,20 @@ class UserDataSyncTest {
         )
 
         // Upload a diff and return a payload updating both locally
-        val [httpStatus1, reconcilePayload1] =
+        val [httpStatus1, reconcileResponse1] =
             UserDataHandler.syncFromClient(clock, USER_ID, clientPayload, serverDatabase)
         httpStatus1.shouldBe(409)
-        reconcilePayload1.generation.shouldBe(2L)
-        reconcilePayload1.artists.shouldContainExactlyInAnyOrder(
-            artist1.toEdited(favorite = true, ignored = true)
-                .toPayload(ORIGIN + 3.seconds, 2L),
-            artist2.toEdited(favorite = true, ignored = true)
-                .toPayload(ORIGIN + 3.seconds, 2L),
-        )
+        reconcileResponse1.shouldBeInstanceOf<BackendUserRequest.Sync.Response.Conflict>()
+            .payload
+            .should {
+                it.generation.shouldBe(2L)
+                it.artists.shouldContainExactlyInAnyOrder(
+                    artist1.toEdited(favorite = true, ignored = true)
+                        .toPayload(ORIGIN + 3.seconds, 2L),
+                    artist2.toEdited(favorite = true, ignored = true)
+                        .toPayload(ORIGIN + 3.seconds, 2L),
+                )
+            }
 
         // Pretending that the user edited something before the server returned,
         // update artist2 locally to disagree with the server
@@ -521,7 +399,7 @@ class UserDataSyncTest {
         )
 
         // Assert the client ignored the artist2 update from the server
-        syncer.syncFromServer(HttpStatusCode.fromValue(httpStatus1.toInt()), reconcilePayload1)
+        syncer.syncFromServer(reconcileResponse1)
         settings.lastSyncGeneration.shouldBe(2L)
         clientDatabase.testQueries.getArtistUserEntries().awaitAsList()
             .shouldContainExactlyInAnyOrder(
@@ -569,7 +447,7 @@ class UserDataSyncTest {
     @Test
     fun singleDevice_syncButServerWasReset() = runTest {
         val (clientDatabase, serverDatabase, userEntryDao, userNotesDao, syncer, settings, data) =
-            createDatabases(artistData = artistData.take(6).toList())
+            createTestData(artistData = artistData.take(6).toList())
 
         val artistDataClient = data.take(3)
         val artistDataServer = data.drop(3)
@@ -646,7 +524,7 @@ class UserDataSyncTest {
     @Test
     fun singleDevice_uploadOutdated_preservesServerValue() = runTest {
         val (clientDatabase, serverDatabase, userEntryDao, userNotesDao, syncer, settings, data) =
-            createDatabases()
+            createTestData()
 
         val artist = data.first()
 
@@ -694,9 +572,43 @@ class UserDataSyncTest {
             )
     }
 
+    @Test
+    fun clientSendsPasswordVerifierHash() = runTest {
+        (val syncer) = createTestData()
+        syncer.getPayload().userPasswordVerifierHash.shouldBeNull()
+        settings.userPasswordVerifierHash = PASSWORD_VERIFIER_HASH
+        syncer.getPayload().userPasswordVerifierHash.shouldBe(PASSWORD_VERIFIER_HASH)
+    }
+
+    @Test
+    fun serverBadPassword_savesSalt() = runTest {
+        (val syncer) = createTestData()
+        userAuth.submitPassword("3939")
+        settings.userSalt.shouldBeNull()
+
+        syncer.syncFromServer(BackendUserRequest.Sync.Response.BadPassword("testServerUserSalt"))
+        settings.userSalt.shouldBe("testServerUserSalt")
+        settings.lastSyncGeneration.shouldBeNull()
+
+        userAuth.passwordState.shouldBe(AlleyUserPasswordState.MISMATCH)
+    }
+
+    @Test
+    fun missingPassword_savesSalt() = runTest {
+        (val syncer) = createTestData()
+        settings.userSalt.shouldBeNull()
+
+        syncer.syncFromServer(BackendUserRequest.Sync.Response.BadPassword("testServerUserSalt"))
+        settings.userSalt.shouldBe("testServerUserSalt")
+        settings.lastSyncGeneration.shouldBeNull()
+
+        userAuth.passwordState.shouldBe(AlleyUserPasswordState.MISSING)
+    }
+
     context(scope: TestScope)
-    private suspend fun createDatabases(
-        artistData: List<ArtistData> = this.artistData.take(3).toList(),
+    private suspend fun createTestData(
+        artistData: List<ArtistData> = com.thekeeperofpie.artistalleydatabase.alley.sync.artistData
+            .take(3).toList(),
     ): TestData<ArtistData> {
         val clientDriver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
         val clientDatabase = createClientDatabase(clientDriver, artistData)
@@ -717,7 +629,7 @@ class UserDataSyncTest {
             userDataSyncDao = UserDataSyncDao(database = { clientDatabase }),
             userEntryDao = userEntryDao,
             userNotesDao = userNotesDao,
-            userAuth = AlleyUserAuth(),
+            userAuth = userAuth,
             settings = settings,
         )
         return TestData(
@@ -732,7 +644,7 @@ class UserDataSyncTest {
     }
 
     context(scope: TestScope)
-    private suspend fun <Source> createDatabases(
+    private suspend fun <Source> createTestData(
         parameters: Parameters<Source, *, *, *>,
     ): TestData<Source> {
         val clientDriver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
@@ -794,22 +706,6 @@ class UserDataSyncTest {
         }
     }
 
-    private suspend fun createServerDatabase(): AlleyUserDatabase {
-        val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
-        AlleyUserDatabase.Schema.create(driver).await()
-        return BackendDatabases.userDatabase(driver).apply {
-            userQueries.provisionUser(USER_ID)
-            userQueries.provisionRefreshToken(
-                UserRefreshToken(
-                    userId = USER_ID,
-                    refreshToken = RefreshToken("testRefreshToken"),
-                    createdAt = ORIGIN,
-                    deviceIdentifier = null,
-                )
-            )
-        }
-    }
-
     private suspend fun AlleyUserDataSyncer.sendClientPayloadToServerAndSync(
         serverDatabase: AlleyUserDatabase,
         expectedClientGeneration: Long,
@@ -822,13 +718,18 @@ class UserDataSyncTest {
         clientPayload.generation.shouldBe(expectedClientGeneration)
         clientPayload.artists.shouldContainExactlyInAnyOrder(expectedPayloadArtists)
 
-        val [httpStatus, serverPayload] =
+        val [httpStatus, serverResponse] =
             UserDataHandler.syncFromClient(clock, USER_ID, clientPayload, serverDatabase)
         httpStatus.shouldBe(expectedHttpStatus)
-        serverPayload.generation.shouldBe(expectedServerGeneration)
-        serverPayload.artists.shouldContainExactlyInAnyOrder(expectedServerPayloadArtists)
-
-        syncFromServer(HttpStatusCode.fromValue(httpStatus.toInt()), serverPayload)
+        when (serverResponse) {
+            is BackendUserRequest.Sync.Response.BadPassword -> null
+            is BackendUserRequest.Sync.Response.Conflict -> serverResponse.payload
+            is BackendUserRequest.Sync.Response.Success -> serverResponse.payload
+        }?.should {
+            it.generation.shouldBe(expectedServerGeneration)
+            it.artists.shouldContainExactlyInAnyOrder(expectedServerPayloadArtists)
+        }
+        syncFromServer(serverResponse)
         settings.lastSyncGeneration.shouldBe(expectedServerGeneration)
     }
 
@@ -842,22 +743,46 @@ class UserDataSyncTest {
         expectedServerPayload: List<Payload>,
     ) {
         val clientPayload = getPayload()
-        clientPayload.userSalt.shouldBeNull()
         clientPayload.generation.shouldBe(expectedClientGeneration)
         parameters.field(clientPayload).shouldContainExactlyInAnyOrder(expectedPayload)
 
-        val [httpStatus, serverPayload] =
+        val [httpStatus, serverResponse] =
             UserDataHandler.syncFromClient(clock, USER_ID, clientPayload, serverDatabase)
-        httpStatus.shouldBe(expectedHttpStatus)
-        serverPayload.generation.shouldBe(expectedServerGeneration)
-        parameters.field(serverPayload).shouldContainExactlyInAnyOrder(expectedServerPayload)
 
-        syncFromServer(HttpStatusCode.fromValue(httpStatus.toInt()), serverPayload)
-        settings.userSalt
-            .shouldBe(serverPayload.userSalt)
-            .shouldBe(
-                serverDatabase.userQueries.getUserMetadata(USER_ID).awaitAsOne().salt
+        if (serverResponse is BackendUserRequest.Sync.Response.BadPassword &&
+            parameters.requiresPassword
+        ) {
+            settings.userPasswordVerifierHash = PASSWORD_VERIFIER_HASH
+            sendClientPayloadToServerAndSync2(
+                parameters = parameters,
+                serverDatabase = serverDatabase,
+                expectedClientGeneration = expectedClientGeneration,
+                expectedPayload = expectedPayload,
+                expectedHttpStatus = expectedHttpStatus,
+                expectedServerGeneration = expectedServerGeneration,
+                expectedServerPayload = expectedServerPayload,
             )
+            return
+        }
+
+        httpStatus.shouldBe(expectedHttpStatus)
+        val payload = when (serverResponse) {
+            is BackendUserRequest.Sync.Response.BadPassword -> null
+            is BackendUserRequest.Sync.Response.Conflict -> serverResponse.payload
+            is BackendUserRequest.Sync.Response.Success -> serverResponse.payload
+        }
+
+        syncFromServer(serverResponse)
+
+        if (payload != null) {
+            payload.generation.shouldBe(expectedServerGeneration)
+            parameters.field(payload).shouldContainExactlyInAnyOrder(expectedServerPayload)
+            settings.userSalt
+                .shouldBe(serverResponse.userSalt)
+                .shouldBe(
+                    serverDatabase.userQueries.getUserMetadata(USER_ID).awaitAsOne().salt
+                )
+        }
     }
 
     private val ParametersArtists = Parameters(
@@ -894,6 +819,7 @@ class UserDataSyncTest {
         toUserEntry = ArtistNotesData::toUserEntry,
         toPayload = ArtistNotesData::toPayload,
         toServerModel = ArtistNotesData::toServerModel,
+        requiresPassword = true,
     )
 
     private val ParametersStampRallies = Parameters(
@@ -927,6 +853,7 @@ class UserDataSyncTest {
         toUserEntry = StampRallyNotesData::toUserEntry,
         toPayload = StampRallyNotesData::toPayload,
         toServerModel = StampRallyNotesData::toServerModel,
+        requiresPassword = true,
     )
 
     private val ParametersSeries = Parameters(
@@ -966,6 +893,7 @@ class UserDataSyncTest {
         val toUserEntry: Source.(updatedAt: Instant, generation: Long) -> UserEntry,
         val toPayload: suspend Source.(updatedAt: Instant, generation: Long) -> Payload,
         val toServerModel: suspend Source.(updatedAt: Instant, generation: Long) -> ServerModel,
+        val requiresPassword: Boolean = false,
     )
 
     private data class TestData<Source>(
@@ -977,180 +905,4 @@ class UserDataSyncTest {
         val settings: AlleyUserSettings,
         val data: List<Source>,
     )
-
-    private data class ArtistData(val source: ArtistWithUserData) {
-
-        fun toEdited(favorite: Boolean, ignored: Boolean) = copy(
-            source = source.copy(
-                userEntry = source.userEntry.copy(favorite = favorite, ignored = ignored)
-            )
-        )
-
-        fun toUserEntry(updatedAt: Instant, generation: Long) =
-            source.userEntry.copy(updatedAt = updatedAt, generation = generation)
-
-        fun toPayload(updatedAt: Instant, generation: Long) = UserDataSyncPayload.Artist(
-            generation = generation,
-            dataYear = source.artist.year,
-            id = source.artist.id,
-            favorite = source.userEntry.favorite,
-            ignored = source.userEntry.ignored,
-            updatedAt = updatedAt,
-        )
-
-        fun toServerModel(updatedAt: Instant, generation: Long) = UserArtist(
-            userId = USER_ID,
-            dataYear = source.artist.year,
-            artistId = source.artist.id,
-            favorite = source.userEntry.favorite,
-            ignored = source.userEntry.ignored,
-            updatedAt = updatedAt,
-            generation = generation,
-        )
-    }
-
-    private data class ArtistNotesData(val source: Triple<ArtistEntry, ArtistUserEntry, ArtistNotes>) {
-
-        fun toEdited(notes: String) =
-            copy(source = source.copy(third = source.third.copy(notes = notes)))
-
-        fun toUserEntry(updatedAt: Instant, generation: Long) =
-            source.third.copy(updatedAt = updatedAt, generation = generation)
-
-        suspend fun toPayload(updatedAt: Instant, generation: Long) =
-            UserDataSyncPayload.ArtistNotes(
-                generation = generation,
-                dataYear = source.third.dataYear,
-                artistId = EncryptedArtistId(encryptedText(source.third.artistId)),
-                notes = source.third.notes?.let { encryptedText(it) }?.let(::EncryptedNotes),
-                updatedAt = updatedAt,
-            )
-
-        suspend fun toServerModel(updatedAt: Instant, generation: Long) = UserArtistNotes(
-            userId = USER_ID,
-            dataYear = source.third.dataYear,
-            artistId = EncryptedArtistId(encryptedText(source.third.artistId)),
-            notes = source.third.notes?.let { encryptedText(it) },
-            updatedAt = updatedAt,
-            generation = generation,
-        )
-    }
-
-    private data class StampRallyData(val source: StampRallyWithUserData) {
-
-        fun toEdited(favorite: Boolean, ignored: Boolean) = copy(
-            source = source.copy(
-                userEntry = source.userEntry.copy(favorite = favorite, ignored = ignored)
-            )
-        )
-
-        fun toUserEntry(updatedAt: Instant, generation: Long) =
-            source.userEntry.copy(updatedAt = updatedAt, generation = generation)
-
-        fun toPayload(updatedAt: Instant, generation: Long) = UserDataSyncPayload.StampRally(
-            generation = generation,
-            id = source.stampRally.id,
-            favorite = source.userEntry.favorite,
-            ignored = source.userEntry.ignored,
-            updatedAt = updatedAt,
-        )
-
-        fun toServerModel(updatedAt: Instant, generation: Long) = UserStampRally(
-            userId = USER_ID,
-            stampRallyId = source.stampRally.id,
-            favorite = source.userEntry.favorite,
-            ignored = source.userEntry.ignored,
-            updatedAt = updatedAt,
-            generation = generation,
-        )
-    }
-
-    private data class StampRallyNotesData(val source: Triple<StampRallyDatabaseEntry, StampRallyUserEntry, StampRallyNotes>) {
-
-        fun toEdited(notes: String) =
-            copy(source = source.copy(third = source.third.copy(notes = notes)))
-
-        fun toUserEntry(updatedAt: Instant, generation: Long) =
-            source.third.copy(updatedAt = updatedAt, generation = generation)
-
-        suspend fun toPayload(updatedAt: Instant, generation: Long) =
-            UserDataSyncPayload.StampRallyNotes(
-                generation = generation,
-                stampRallyId = EncryptedStampRallyId(encryptedText(source.third.stampRallyId)),
-                notes = source.third.notes?.let { encryptedText(it) }?.let(::EncryptedNotes),
-                updatedAt = updatedAt,
-            )
-
-        suspend fun toServerModel(updatedAt: Instant, generation: Long) = UserStampRallyNotes(
-            userId = USER_ID,
-            stampRallyId = EncryptedStampRallyId(encryptedText(source.third.stampRallyId)),
-            notes = source.third.notes?.let { encryptedText(it) },
-            updatedAt = updatedAt,
-            generation = generation,
-        )
-    }
-
-    private data class SeriesData(val source: SeriesWithUserData) {
-
-        fun toEdited(favorite: Boolean) = copy(
-            source = source.copy(
-                userEntry = source.userEntry.copy(favorite = favorite)
-            )
-        )
-
-        fun toUserEntry(updatedAt: Instant, generation: Long) =
-            source.userEntry.copy(updatedAt = updatedAt, generation = generation)
-
-        fun toPayload(updatedAt: Instant, generation: Long) = UserDataSyncPayload.Series(
-            generation = generation,
-            id = source.series.uuid.toString(),
-            favorite = source.userEntry.favorite,
-            updatedAt = updatedAt,
-        )
-
-        fun toServerModel(updatedAt: Instant, generation: Long) = UserSeries(
-            userId = USER_ID,
-            seriesId = source.series.uuid.toString(),
-            favorite = source.userEntry.favorite,
-            updatedAt = updatedAt,
-            generation = generation,
-        )
-    }
-
-    private data class MerchData(val source: MerchWithUserData) {
-
-        fun toEdited(favorite: Boolean) = copy(
-            source = source.copy(
-                userEntry = source.userEntry.copy(favorite = favorite)
-            )
-        )
-
-        fun toUserEntry(updatedAt: Instant, generation: Long) =
-            source.userEntry.copy(updatedAt = updatedAt, generation = generation)
-
-        fun toPayload(updatedAt: Instant, generation: Long) = UserDataSyncPayload.Merch(
-            generation = generation,
-            id = source.merch.uuid,
-            favorite = source.userEntry.favorite,
-            updatedAt = updatedAt,
-        )
-
-        fun toServerModel(updatedAt: Instant, generation: Long) = UserMerch(
-            userId = USER_ID,
-            merchId = source.merch.uuid,
-            favorite = source.userEntry.favorite,
-            updatedAt = updatedAt,
-            generation = generation,
-        )
-    }
-
-    private class Settings : AlleyUserSettings {
-        override var pendingUserAuthCode: String? by mutableStateOf(null)
-        override var lastSyncGeneration: Long? by mutableStateOf(null)
-        override var userSalt: String? by mutableStateOf(null)
-        override var userPasswordVerifierHash: String? by mutableStateOf(null)
-    }
 }
-
-private suspend fun encryptedText(value: String) =
-    AlleyUserAuth.symmetricEncrypt(AlleyUserAuth.DESKTOP_STATIC_KEY, value)

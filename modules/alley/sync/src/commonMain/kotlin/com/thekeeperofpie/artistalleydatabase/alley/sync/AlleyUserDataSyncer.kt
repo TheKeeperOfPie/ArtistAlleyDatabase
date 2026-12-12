@@ -8,6 +8,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.database.AlleySqlDatabase
 import com.thekeeperofpie.artistalleydatabase.alley.database.ArtistAlleyDatabase
 import com.thekeeperofpie.artistalleydatabase.alley.database.UserEntryDao
 import com.thekeeperofpie.artistalleydatabase.alley.database.UserNotesDao
+import com.thekeeperofpie.artistalleydatabase.alley.models.network.BackendUserRequest
 import com.thekeeperofpie.artistalleydatabase.alley.user.AlleyUserAuth
 import com.thekeeperofpie.artistalleydatabase.alley.user.AlleyUserSettings
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.EncryptedArtistId
@@ -23,7 +24,6 @@ import dev.zacsweers.metro.ExperimentalMetroApi
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.OnGraphInit
 import dev.zacsweers.metro.SingleIn
-import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
@@ -97,10 +97,14 @@ class AlleyUserDataSyncer(
     private suspend fun syncUserData(): Unit = try {
         val clientPayload = getPayload()
         ConsoleLogger.log("Syncing ${clientPayload.size} changes to server")
-        val [status, response] = userAuth.sync(clientPayload) ?: return
-        val serverPayload = response.payload
-        ConsoleLogger.log("Syncing ${serverPayload.size} changes from server")
-        syncFromServer(status, serverPayload)
+        val response = userAuth.sync(clientPayload)
+        val changes = when (response) {
+            is BackendUserRequest.Sync.Response.BadPassword -> 0
+            is BackendUserRequest.Sync.Response.Conflict -> response.payload.size
+            is BackendUserRequest.Sync.Response.Success -> response.payload.size
+        }
+        ConsoleLogger.log("Syncing $changes changes from server")
+        syncFromServer(response)
     } catch (t: Throwable) {
         currentCoroutineContext().ensureActive()
         // TODO: Surface errors?
@@ -183,29 +187,39 @@ class AlleyUserDataSyncer(
     }
 
     @VisibleForTesting
-    suspend fun syncFromServer(status: HttpStatusCode, syncPayload: UserDataSyncPayload) {
-        settings.userSalt = syncPayload.userSalt
+    suspend fun syncFromServer(response: BackendUserRequest.Sync.Response) {
+        settings.userSalt = response.userSalt
 
-        if (status == HttpStatusCode.UnprocessableEntity) {
+        val syncPayload = when (response) {
+            is BackendUserRequest.Sync.Response.BadPassword -> {
+                userAuth.onBadPassword()
+                return
+            }
+            is BackendUserRequest.Sync.Response.Conflict -> {
+                // On a 409 Conflict, the server rejected client changes, preserve them by
+                // rebasing them, incrementing their generation above the server one. Further down,
+                // any values inside the payload which are higher generation than the local copy
+                // or have a later updatedAt will overwrite anything rebased here
+                database().generationQueries.rebaseGeneration(
+                    serverGeneration = response.payload.generation ?: 0,
+                    lastSyncGeneration = settings.lastSyncGeneration ?: 0
+                ).await()
+                response.payload
+            }
+            is BackendUserRequest.Sync.Response.Success -> response.payload
+        }
+
+        if (syncPayload.userPasswordVerifierHash != null &&
+            settings.userPasswordVerifierHash != syncPayload.userPasswordVerifierHash) {
             userAuth.onBadPassword()
             return
         }
 
-        // On a 409 Conflict, the server rejected client changes, preserve them by
-        // rebasing them, incrementing their generation above the server one. Further down,
-        // any values inside the payload which are higher generation than the local copy
-        // or have a later updatedAt will overwrite anything rebased here
-        if (status == HttpStatusCode.Conflict) {
-            database().generationQueries.rebaseGeneration(
-                serverGeneration = syncPayload.generation ?: 0,
-                lastSyncGeneration = settings.lastSyncGeneration ?: 0
-            ).await()
-        }
         val encryptor = ifOrNull(syncPayload.hasEncryptedNotes()) { userAuth.encryptor() }
         database().transaction {
             userEntryDao.insertSyncPayload(syncPayload)
             if (encryptor != null) {
-                userNotesDao.insertSyncPayload(userAuth.encryptor(), syncPayload)
+                userNotesDao.insertSyncPayload(encryptor, syncPayload)
             }
 
             afterCommit {

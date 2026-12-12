@@ -12,7 +12,6 @@ import dev.whyoleg.cryptography.CryptographyProvider
 import dev.whyoleg.cryptography.DelicateCryptographyApi
 import dev.whyoleg.cryptography.algorithms.AES
 import dev.zacsweers.metro.Inject
-import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.runBlocking
 import kotlinx.io.bytestring.decodeToString
 import kotlinx.io.bytestring.encodeToByteString
@@ -43,8 +42,8 @@ actual class AlleyUserAuth {
             symmetricDecrypt(DESKTOP_STATIC_KEY, encrypted)
     }
 
-    actual suspend fun sync(payload: UserDataSyncPayload): Pair<HttpStatusCode, BackendUserRequest.Sync.Response>? =
-        null
+    actual suspend fun sync(payload: UserDataSyncPayload): BackendUserRequest.Sync.Response =
+        throw UnsupportedOperationException()
 
     companion object {
         @VisibleForTesting

@@ -35,16 +35,14 @@ actual class AlleyUserApi(private val ktorClient: HttpClient) {
         }
     }
 
-    suspend fun sync(payload: UserDataSyncPayload): Pair<HttpStatusCode, BackendUserRequest.Sync.Response> =
+    suspend fun sync(payload: UserDataSyncPayload): BackendUserRequest.Sync.Response =
         sendRequest(BackendUserRequest.Sync(payload))
 
     private suspend inline fun <reified Request, reified Response> sendRequest(
         request: Request,
-    ): Pair<HttpStatusCode, Response> where Request : BackendUserRequest, Request : BackendUserRequest.WithResponse<Response> {
-        val response = ktorClient.post(window.origin + "/user/api") {
+    ): Response where Request : BackendUserRequest, Request : BackendUserRequest.WithResponse<Response> =
+        ktorClient.post(window.origin + "/user/api") {
             contentType(ContentType.Application.Json)
             setBody<BackendUserRequest>(request)
-        }
-        return response.status to response.body<Response>()
-    }
+        }.body<Response>()
 }

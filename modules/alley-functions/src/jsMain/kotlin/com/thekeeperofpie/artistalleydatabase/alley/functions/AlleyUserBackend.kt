@@ -1,6 +1,5 @@
 package com.thekeeperofpie.artistalleydatabase.alley.functions
 
-import app.cash.sqldelight.async.coroutines.awaitAsOne
 import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import com.thekeeperofpie.artistalleydatabase.alley.functions.auth.AuthToken
 import com.thekeeperofpie.artistalleydatabase.alley.functions.auth.RefreshToken
@@ -37,9 +36,6 @@ internal object AlleyUserBackend {
         get() = Response("", ResponseInit(status = 403, headers = Headers().apply {
             attachAuthToken(null)
         }))
-
-    private val badPassword
-        get() = Response("", ResponseInit(status = 422, headers = Headers()))
 
     suspend fun handleRequest(context: EventContext, path: String): Response {
         val pathSegments = path.removePrefix("/").split("/")
@@ -207,36 +203,14 @@ internal object AlleyUserBackend {
             context.env.ARTIST_ALLEY_USER_DB
         )
         val database = BackendDatabases.userDatabase(context, driver)
-        val serverPasswordVerifierHash = database.userQueries.getUserMetadata(userId).awaitAsOne()
-            .passwordVerifierHash
-        val clientPayload = request.syncPayload
-        if (serverPasswordVerifierHash != null) {
-            if (clientPayload.userPasswordVerifierHash != serverPasswordVerifierHash) {
-                return badPassword
-            }
-        } else {
-            if (clientPayload.userPasswordVerifierHash == null) {
-                if (clientPayload.hasEncryptedNotes()) {
-                    return badPassword
-                }
-            } else {
-                database.userQueries.setPasswordVerifierHash(
-                    passwordVerifierHash = clientPayload.userPasswordVerifierHash,
-                    userId = userId,
-                )
-            }
-        }
 
-        val [httpStatus, payload] = UserDataHandler.syncFromClient(
+        val [httpStatus, response] = UserDataHandler.syncFromClient(
             clock = Clock.System,
             userId = userId,
-            payload = clientPayload,
+            payload = request.syncPayload,
             database = database,
         )
-        return request.makeResponse(
-            response = BackendUserRequest.Sync.Response(payload),
-            status = httpStatus,
-        )
+        return request.makeResponse(response = response, status = httpStatus)
     }
 
     private suspend fun readUserIdFromAuthToken(context: EventContext): UserId? {

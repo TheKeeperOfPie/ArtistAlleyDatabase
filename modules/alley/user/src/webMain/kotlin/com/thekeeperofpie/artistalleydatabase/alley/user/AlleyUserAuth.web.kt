@@ -13,7 +13,6 @@ import com.thekeeperofpie.artistalleydatabase.utils.web.LockManager
 import com.thekeeperofpie.artistalleydatabase.utils.web.cookieStore
 import com.thekeeperofpie.artistalleydatabase.utils.web.promise
 import dev.zacsweers.metro.Inject
-import io.ktor.http.HttpStatusCode
 import kotlinx.browser.localStorage
 import kotlinx.browser.window
 import kotlinx.coroutines.CompletableDeferred
@@ -125,7 +124,7 @@ actual class AlleyUserAuth(
 
     actual suspend fun encryptor(): AlleyUserEncryptor = keyStore.encryptor()
 
-    actual suspend fun sync(payload: UserDataSyncPayload): Pair<HttpStatusCode, BackendUserRequest.Sync.Response>? =
+    actual suspend fun sync(payload: UserDataSyncPayload): BackendUserRequest.Sync.Response =
         userApi.sync(payload)
 
     actual fun onBadPassword() {
