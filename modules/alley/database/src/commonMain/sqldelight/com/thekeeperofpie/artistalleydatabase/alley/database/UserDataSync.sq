@@ -21,3 +21,14 @@ WHERE generation > :lastSyncGeneration;
 getMerchChangesSince:
 SELECT * FROM merchUserEntry
 WHERE generation > :lastSyncGeneration;
+
+hasEncryptedValues:
+SELECT EXISTS (
+    SELECT 1
+    FROM artistNotes
+    WHERE notes IS NOT NULL AND notes != ''
+) OR EXISTS (
+    SELECT 1
+    FROM stampRallyNotes
+    WHERE notes IS NOT NULL AND notes != ''
+);

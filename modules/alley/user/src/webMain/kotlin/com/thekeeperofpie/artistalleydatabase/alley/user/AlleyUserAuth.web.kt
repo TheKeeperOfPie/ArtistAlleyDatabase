@@ -12,7 +12,9 @@ import com.thekeeperofpie.artistalleydatabase.utils.kotlin.ApplicationScope
 import com.thekeeperofpie.artistalleydatabase.utils.web.LockManager
 import com.thekeeperofpie.artistalleydatabase.utils.web.cookieStore
 import com.thekeeperofpie.artistalleydatabase.utils.web.promise
+import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlinx.browser.localStorage
 import kotlinx.browser.window
 import kotlinx.coroutines.CompletableDeferred
@@ -23,12 +25,14 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.seconds
 
+@SingleIn(AppScope::class)
 @Inject
 actual class AlleyUserAuth(
     private val appScope: ApplicationScope,
     private val keyStore: AlleyAuthKeyStore,
     private val settings: AlleyUserSettings,
     private val userApi: AlleyUserApi,
+    private val databaseMetadataProvider: AlleyUserDatabaseMetadataProvider? = null,
 ) {
 
     actual var isLoggedIn: Boolean by mutableStateOf(false)
@@ -91,6 +95,15 @@ actual class AlleyUserAuth(
                 delay(1.seconds)
             }
             checkedAuthCode.complete(Unit)
+
+            if (databaseMetadataProvider?.hasEncryptedValues() == true) {
+                try {
+                    encryptor()
+                } catch (_: Throwable) {
+                    currentCoroutineContext().ensureActive()
+                    onBadPassword()
+                }
+            }
         }
     }
 
@@ -122,7 +135,12 @@ actual class AlleyUserAuth(
         }
     }
 
-    actual suspend fun encryptor(): AlleyUserEncryptor = keyStore.encryptor()
+    actual suspend fun encryptor(): AlleyUserEncryptor = try {
+        keyStore.encryptor()
+    } catch (t: Throwable) {
+        onBadPassword()
+        throw t
+    }
 
     actual suspend fun sync(payload: UserDataSyncPayload): BackendUserRequest.Sync.Response =
         userApi.sync(payload)
