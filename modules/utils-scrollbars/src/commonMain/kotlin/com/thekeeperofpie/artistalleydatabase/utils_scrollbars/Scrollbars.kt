@@ -16,18 +16,20 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
+import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.composeunstyled.ScrollbarState
 import com.composeunstyled.Thumb
 import com.composeunstyled.ThumbVisibility
 import com.composeunstyled.UnstyledHorizontalScrollbar
 import com.composeunstyled.UnstyledVerticalScrollbar
-import com.thekeeperofpie.artistalleydatabase.utils_compose.currentWindowSizeClass
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.seconds
@@ -45,7 +47,8 @@ private class LazyStaggeredGridScrollbarState(
         get() {
             val firstItem = gridState.layoutInfo.visibleItemsInfo.firstOrNull() ?: return 0.0
             val estimatedRow = firstItem.index / lanes
-            return estimatedRow * averageVisibleItemHeight + firstItem.offset.y
+            return estimatedRow * averageVisibleItemHeight - firstItem.offset.y +
+                    gridState.layoutInfo.beforeContentPadding
         }
     override val contentSize: Double
         get() {
@@ -93,7 +96,10 @@ fun PrimaryVerticalScrollbar(
     scrollbarState: ScrollbarState,
     modifier: Modifier = Modifier,
 ) {
-    val windowSizeClass = currentWindowSizeClass()
+    val windowAdaptiveInfo = currentWindowAdaptiveInfoV2()
+    val windowSizeClass = remember(windowAdaptiveInfo) {
+        WindowSizeClass.calculateFromSize(DpSize(windowAdaptiveInfo.windowSizeClass.minWidthDp.dp, 0.dp))
+    }
     val isExpanded = windowSizeClass.widthSizeClass == WindowWidthSizeClass.Expanded
     val interactionSource = remember { MutableInteractionSource() }
     UnstyledVerticalScrollbar(
@@ -106,6 +112,7 @@ fun PrimaryVerticalScrollbar(
         if (isExpanded) {
             Thumb(
                 modifier = Modifier
+                    .heightIn(32.dp)
                     .width(12.dp)
                     .background(
                         color = if (isHovered or isDragging) {

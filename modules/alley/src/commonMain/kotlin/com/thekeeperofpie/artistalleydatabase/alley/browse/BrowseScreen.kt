@@ -48,8 +48,7 @@ import artistalleydatabase.modules.alley.generated.resources.alley_browse_tab_se
 import artistalleydatabase.modules.alley.generated.resources.alley_filter_show_only_confirmed_tags
 import artistalleydatabase.modules.alley.generated.resources.alley_search_no_results
 import artistalleydatabase.modules.alley.generated.resources.alley_settings_series_language
-import com.composables.core.ScrollArea
-import com.composables.core.rememberScrollAreaState
+import com.composeunstyled.rememberScrollbarState
 import com.thekeeperofpie.artistalleydatabase.alley.data.MerchEntry
 import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchWithUserData
 import com.thekeeperofpie.artistalleydatabase.alley.models.SeriesInfo
@@ -64,7 +63,6 @@ import com.thekeeperofpie.artistalleydatabase.alley.ui.AlleySearchBar
 import com.thekeeperofpie.artistalleydatabase.alley.ui.DataYearHeader
 import com.thekeeperofpie.artistalleydatabase.alley.ui.DataYearHeaderState
 import com.thekeeperofpie.artistalleydatabase.alley.ui.InfiniteProgressIndicator
-import com.thekeeperofpie.artistalleydatabase.alley.ui.PrimaryVerticalScrollbar
 import com.thekeeperofpie.artistalleydatabase.alley.ui.rememberDataYearHeaderState
 import com.thekeeperofpie.artistalleydatabase.anilist.data.AniListLanguageOption
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
@@ -73,13 +71,11 @@ import com.thekeeperofpie.artistalleydatabase.utils_compose.EnterAlwaysTopBarSca
 import com.thekeeperofpie.artistalleydatabase.utils_compose.filter.DropdownFilterSection
 import com.thekeeperofpie.artistalleydatabase.utils_compose.filter.SwitchSection
 import com.thekeeperofpie.artistalleydatabase.utils_compose.isImeVisibleKmp
+import com.thekeeperofpie.artistalleydatabase.utils_scrollbars.PrimaryVerticalScrollbar
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-@OptIn(
-    ExperimentalMaterial3Api::class,
-    ExperimentalComposeUiApi::class
-)
+@OptIn(ExperimentalComposeUiApi::class)
 object BrowseScreen {
 
     @Composable
@@ -274,83 +270,79 @@ object BrowseScreen {
         onOpenSettings: () -> Unit,
         additionalHeader: LazyListScope.() -> Unit = {},
     ) {
-        val listState = rememberLazyListState()
-        val scrollAreaState = rememberScrollAreaState(listState)
-        ScrollArea(
-            state = scrollAreaState,
-            modifier = Modifier
-                .fillMaxSize()
-        ) {
-            BoxWithConstraints {
-                val horizontalContentPadding =
-                    if (maxWidth > DisplayConstants.MAX_CONTENT_WIDTH) {
-                        (maxWidth - DisplayConstants.MAX_CONTENT_WIDTH) / 2
-                    } else {
-                        0.dp
-                    }
-                LazyColumn(
-                    state = listState,
-                    contentPadding = baseContentPadding() + PaddingValues(
-                        start = horizontalContentPadding,
-                        end = horizontalContentPadding,
-                        bottom = 200.dp,
-                    ),
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .align(Alignment.TopCenter)
-                ) {
-                    item(key = "dataYearHeader") {
-                        DataYearHeader(
-                            state = dataYearHeaderState,
-                            onOpenChangelog = onOpenChangelog,
-                            onOpenSettings = onOpenSettings,
-                        )
-                    }
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val horizontalContentPadding =
+                if (maxWidth > DisplayConstants.MAX_CONTENT_WIDTH) {
+                    (maxWidth - DisplayConstants.MAX_CONTENT_WIDTH) / 2
+                } else {
+                    0.dp
+                }
+            val listState = rememberLazyListState()
+            LazyColumn(
+                state = listState,
+                contentPadding = baseContentPadding() + PaddingValues(
+                    start = horizontalContentPadding,
+                    end = horizontalContentPadding,
+                    bottom = 200.dp,
+                ),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .align(Alignment.TopCenter)
+            ) {
+                item(key = "dataYearHeader") {
+                    DataYearHeader(
+                        state = dataYearHeaderState,
+                        onOpenChangelog = onOpenChangelog,
+                        onOpenSettings = onOpenSettings,
+                    )
+                }
 
-                    additionalHeader()
+                additionalHeader()
 
-                    if (values.itemCount == 0) {
-                        if (values.loadState.refresh is LoadState.Loading) {
-                            item("loadingIndicator") {
-                                Box(
-                                    contentAlignment = Alignment.Center,
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    InfiniteProgressIndicator()
-                                }
-                            }
-                        } else {
-                            item("noResults") {
-                                Box(
-                                    contentAlignment = Alignment.Center,
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Text(
-                                        text = stringResource(Res.string.alley_search_no_results),
-                                        modifier = Modifier.padding(16.dp)
-                                    )
-                                }
+                if (values.itemCount == 0) {
+                    if (values.loadState.refresh is LoadState.Loading) {
+                        item("loadingIndicator") {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                InfiniteProgressIndicator()
                             }
                         }
                     } else {
-                        items(
-                            count = values.itemCount,
-                            key = values.itemKey(itemKey),
-                            contentType = values.itemContentType { "tag_entry" },
-                        ) { index ->
-                            val value = values[index]
-                            Column(
+                        item("noResults") {
+                            Box(
+                                contentAlignment = Alignment.Center,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                item(value)
-                                HorizontalDivider()
+                                Text(
+                                    text = stringResource(Res.string.alley_search_no_results),
+                                    modifier = Modifier.padding(16.dp)
+                                )
                             }
+                        }
+                    }
+                } else {
+                    items(
+                        count = values.itemCount,
+                        key = values.itemKey(itemKey),
+                        contentType = values.itemContentType { "tag_entry" },
+                    ) { index ->
+                        val value = values[index]
+                        Column(
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            item(value)
+                            HorizontalDivider()
                         }
                     }
                 }
-
-                PrimaryVerticalScrollbar(listState)
             }
+
+            PrimaryVerticalScrollbar(
+                scrollbarState = rememberScrollbarState(listState),
+                modifier = Modifier.align(Alignment.TopEnd)
+            )
         }
     }
 

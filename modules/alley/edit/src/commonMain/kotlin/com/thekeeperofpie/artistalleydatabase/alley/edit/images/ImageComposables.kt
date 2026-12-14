@@ -35,10 +35,8 @@ import artistalleydatabase.modules.alley.edit.generated.resources.alley_edit_art
 import artistalleydatabase.modules.alley.edit.generated.resources.alley_edit_artist_action_edit_images
 import artistalleydatabase.modules.alley.edit.generated.resources.alley_edit_artist_images_size_megabytes
 import coil3.compose.AsyncImage
-import com.composables.core.ScrollArea
-import com.composables.core.rememberScrollAreaState
+import com.composeunstyled.rememberScrollbarState
 import com.thekeeperofpie.artistalleydatabase.alley.images.ImageRowActions
-import com.thekeeperofpie.artistalleydatabase.alley.ui.PrimaryHorizontalScrollbar
 import com.thekeeperofpie.artistalleydatabase.icons.Icons
 import com.thekeeperofpie.artistalleydatabase.icons.filled.Error
 import com.thekeeperofpie.artistalleydatabase.icons.filled.MoreHoriz
@@ -50,10 +48,13 @@ import com.thekeeperofpie.artistalleydatabase.utils_compose.navigation.Navigatio
 import com.thekeeperofpie.artistalleydatabase.utils_compose.navigation.NavigationResultEffect
 import com.thekeeperofpie.artistalleydatabase.utils_compose.rememberTintPainter
 import com.thekeeperofpie.artistalleydatabase.utils_compose.state.replaceAll
+import com.thekeeperofpie.artistalleydatabase.utils_scrollbars.PrimaryHorizontalScrollbar
 import io.github.vinceglb.filekit.dialogs.FileKitMode
 import io.github.vinceglb.filekit.dialogs.FileKitType
 import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
 import io.github.vinceglb.filekit.size
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
@@ -63,108 +64,105 @@ internal fun EditImagesSection(
     requestKey: NavigationRequestKey<List<EditImage>>,
     onClickEditImages: (() -> Unit)?,
 ) {
-    val listState = rememberLazyListState()
-    val scrollAreaState = rememberScrollAreaState(listState)
-    ScrollArea(state = scrollAreaState) {
+    Column {
         NavigationResultEffect(requestKey) {
             images.replaceAll(it)
         }
-
-        Column {
-            Box {
-                val addLauncher = if (onClickEditImages == null) {
-                    null
-                } else {
-                    val scope = rememberCoroutineScope()
-                    rememberFilePickerLauncher(
-                        type = FileKitType.Image,
-                        mode = FileKitMode.Multiple(),
-                    ) {
-                        if (it != null) {
-                            scope.launch {
-                                images += it.map {
-                                    val imageKey = PlatformImageCache.add(it)
-                                    EditImage.LocalImage(imageKey, it)
-                                }
-                            }
-                        }
-                    }
-                }
-
-                LazyRow(
-                    state = listState,
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                    modifier = Modifier.conditionally(
-                        images.isNotEmpty(),
-                        Modifier.height(200.dp)
-                    )
+        val listState = rememberLazyListState()
+        Box {
+            val addLauncher = if (onClickEditImages == null) {
+                null
+            } else {
+                val scope = rememberCoroutineScope()
+                rememberFilePickerLauncher(
+                    type = FileKitType.Image,
+                    mode = FileKitMode.Multiple(),
                 ) {
-                    itemsIndexed(
-                        items = images,
-                        key = { _, image -> image.coilImageModel.toString() },
-                    ) { index, image ->
-                        EditableImage(
-                            image = image,
-                            onImageSelected = {
-                                Snapshot.withMutableSnapshot {
-                                    images[index] = it
-                                }
-                            },
-                        )
-                    }
-                    if (addLauncher != null) {
-                        item {
-                            val onClick: () -> Unit = {
-                                if (images.isEmpty()) {
-                                    addLauncher.launch()
-                                } else {
-                                    onClickEditImages?.invoke()
-                                }
-                            }
-                            OutlinedCard(onClick = onClick) {
-                                Box(
-                                    contentAlignment = Alignment.Center,
-                                    modifier = Modifier.size(200.dp)
-                                ) {
-                                    FilledTonalButton(
-                                        onClick = onClick,
-                                        modifier = Modifier.padding(vertical = 16.dp)
-                                    ) {
-                                        Text(
-                                            stringResource(
-                                                if (images.isEmpty()) {
-                                                    Res.string.alley_edit_artist_action_add_images
-                                                } else {
-                                                    Res.string.alley_edit_artist_action_edit_images
-                                                }
-                                            )
-                                        )
-                                    }
-                                }
+                    if (it != null) {
+                        scope.launch {
+                            images += it.map {
+                                val imageKey = PlatformImageCache.add(it)
+                                EditImage.LocalImage(imageKey, it)
                             }
                         }
                     }
                 }
-                ImageRowActions(listState)
             }
 
-            PrimaryHorizontalScrollbar(
-                modifier = Modifier
-                    .graphicsLayer {
-                        val scrollIndicatorState = listState.scrollIndicatorState
-                        alpha = if (scrollIndicatorState == null ||
-                            scrollIndicatorState.contentSize <= scrollIndicatorState.viewportSize
-                        ) {
-                            0f
-                        } else {
-                            1f
+            LazyRow(
+                state = listState,
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp),
+                modifier = Modifier.conditionally(
+                    images.isNotEmpty(),
+                    Modifier.height(200.dp)
+                )
+            ) {
+                itemsIndexed(
+                    items = images,
+                    key = { _, image -> image.coilImageModel.toString() },
+                ) { index, image ->
+                    EditableImage(
+                        image = image,
+                        onImageSelected = {
+                            Snapshot.withMutableSnapshot {
+                                images[index] = it
+                            }
+                        },
+                    )
+                }
+                if (addLauncher != null) {
+                    item {
+                        val onClick: () -> Unit = {
+                            if (images.isEmpty()) {
+                                addLauncher.launch()
+                            } else {
+                                onClickEditImages?.invoke()
+                            }
+                        }
+                        OutlinedCard(onClick = onClick) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.size(200.dp)
+                            ) {
+                                FilledTonalButton(
+                                    onClick = onClick,
+                                    modifier = Modifier.padding(vertical = 16.dp)
+                                ) {
+                                    Text(
+                                        stringResource(
+                                            if (images.isEmpty()) {
+                                                Res.string.alley_edit_artist_action_add_images
+                                            } else {
+                                                Res.string.alley_edit_artist_action_edit_images
+                                            }
+                                        )
+                                    )
+                                }
+                            }
                         }
                     }
-                    .padding(horizontal = 16.dp)
-            )
+                }
+            }
+            ImageRowActions(listState)
         }
+
+        PrimaryHorizontalScrollbar(
+            scrollbarState = rememberScrollbarState(listState),
+            modifier = Modifier
+                .graphicsLayer {
+                    val scrollIndicatorState = listState.scrollIndicatorState
+                    alpha = if (scrollIndicatorState == null ||
+                        scrollIndicatorState.contentSize <= scrollIndicatorState.viewportSize
+                    ) {
+                        0f
+                    } else {
+                        1f
+                    }
+                }
+                .padding(horizontal = 16.dp)
+        )
     }
 }
 
@@ -186,6 +184,7 @@ fun EditableImage(
                     try {
                         onImageSelected(EditImage.LocalImage(imageKey, it))
                     } catch (_: Throwable) {
+                        currentCoroutineContext().ensureActive()
                     }
                 }
             }

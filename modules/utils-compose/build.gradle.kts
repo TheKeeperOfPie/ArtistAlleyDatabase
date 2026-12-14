@@ -56,10 +56,10 @@ kotlin {
             api(libs.paging.compose)
             api(libs.zoomable)
             api(projects.modules.utilsAppState)
+            api(projects.modules.utilsScrollbars)
 
             implementation(libs.coil3.coil.compose)
             implementation(libs.colormath.ext.jetpack.compose)
-            implementation(libs.composeunstyled.primitives)
             implementation(libs.jetBrainsAndroidX.lifecycle.runtime.compose)
             implementation(libs.jetBrainsAndroidX.lifecycle.viewmodel.navigation3)
             implementation(libs.jetBrainsAndroidX.navigation.compose)

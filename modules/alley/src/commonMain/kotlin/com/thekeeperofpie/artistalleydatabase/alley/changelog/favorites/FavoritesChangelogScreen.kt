@@ -18,8 +18,7 @@ import androidx.lifecycle.createSavedStateHandle
 import artistalleydatabase.modules.alley.generated.resources.Res
 import artistalleydatabase.modules.alley.generated.resources.alley_changelog_title
 import artistalleydatabase.modules.alley.generated.resources.alley_filter_show_only_confirmed_tags
-import com.composables.core.ScrollArea
-import com.composables.core.rememberScrollAreaState
+import com.composeunstyled.rememberScrollbarState
 import com.thekeeperofpie.artistalleydatabase.alley.changelog.ArtistChangelogEntry
 import com.thekeeperofpie.artistalleydatabase.alley.changelog.StampRallyChangelogEntry
 import com.thekeeperofpie.artistalleydatabase.alley.changelog.artistChangelogDay
@@ -27,10 +26,10 @@ import com.thekeeperofpie.artistalleydatabase.alley.changelog.changelogDayHeader
 import com.thekeeperofpie.artistalleydatabase.alley.changelog.stampRallyChangelogDay
 import com.thekeeperofpie.artistalleydatabase.alley.database.GetSeriesTitles
 import com.thekeeperofpie.artistalleydatabase.alley.images.CatalogImage
-import com.thekeeperofpie.artistalleydatabase.alley.ui.PrimaryVerticalScrollbar
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
 import com.thekeeperofpie.artistalleydatabase.utils_compose.ArrowBackIconButton
 import com.thekeeperofpie.artistalleydatabase.utils_compose.filter.SortAndFilterComposables
+import com.thekeeperofpie.artistalleydatabase.utils_scrollbars.PrimaryVerticalScrollbar
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
@@ -86,7 +85,7 @@ object FavoritesChangelogScreen {
         onClickStampRallyImage: (StampRallyChangelogEntry, CatalogImage) -> Unit,
         title: @Composable () -> Unit = { Text(stringResource(Res.string.alley_changelog_title)) },
 
-        ) {
+    ) {
         Scaffold(
             topBar = {
                 TopAppBar(
@@ -95,52 +94,55 @@ object FavoritesChangelogScreen {
                 )
             },
         ) {
-            val listState = rememberLazyListState()
-            val scrollAreaState = rememberScrollAreaState(listState)
-            ScrollArea(state = scrollAreaState, modifier = Modifier.fillMaxSize().padding(it)) {
-                Box(contentAlignment = Alignment.TopCenter, modifier = Modifier.fillMaxSize()) {
-                    LazyColumn(
-                        state = listState,
-                        contentPadding = PaddingValues(bottom = 200.dp),
-                        modifier = Modifier.widthIn(max = 960.dp)
-                    ) {
-                        if (showOnlyConfirmedTags != null) {
-                            item(key = "showOnlyConfirmedTagsSetting") {
-                                SortAndFilterComposables.SwitchRow(
-                                    title = Res.string.alley_filter_show_only_confirmed_tags,
-                                    enabled = showOnlyConfirmedTags,
-                                    onEnabledChanged = onChangeShowOnlyConfirmedTags,
-                                    showDivider = false,
-                                )
-                            }
-                        }
-                        changes().forEach {
-                            changelogDayHeader(listState, it.date)
-                            artistChangelogDay(
-                                date = it.date,
-                                added = it.addedArtists,
-                                updated = it.updatedArtists,
-                                seriesTitles = seriesTitles,
-                                onClickArtist = onClickArtist,
-                                onClickSeries = onClickSeries,
-                                onClickMerch = onClickMerch,
-                                onClickImage = onClickArtistImage,
-                            )
-                            stampRallyChangelogDay(
-                                date = it.date,
-                                added = it.addedRallies,
-                                updated = it.updatedRallies,
-                                seriesTitles = seriesTitles,
-                                onClickStampRally = onClickStampRally,
-                                onClickSeries = onClickSeries,
-                                onClickMerch = onClickMerch,
-                                onClickImage = onClickStampRallyImage,
+            Box(
+                contentAlignment = Alignment.TopCenter,
+                modifier = Modifier.fillMaxSize().padding(it)
+            ) {
+                val listState = rememberLazyListState()
+                LazyColumn(
+                    state = listState,
+                    contentPadding = PaddingValues(bottom = 200.dp),
+                    modifier = Modifier.widthIn(max = 960.dp)
+                ) {
+                    if (showOnlyConfirmedTags != null) {
+                        item(key = "showOnlyConfirmedTagsSetting") {
+                            SortAndFilterComposables.SwitchRow(
+                                title = Res.string.alley_filter_show_only_confirmed_tags,
+                                enabled = showOnlyConfirmedTags,
+                                onEnabledChanged = onChangeShowOnlyConfirmedTags,
+                                showDivider = false,
                             )
                         }
                     }
-
-                    PrimaryVerticalScrollbar(listState)
+                    changes().forEach {
+                        changelogDayHeader(listState, it.date)
+                        artistChangelogDay(
+                            date = it.date,
+                            added = it.addedArtists,
+                            updated = it.updatedArtists,
+                            seriesTitles = seriesTitles,
+                            onClickArtist = onClickArtist,
+                            onClickSeries = onClickSeries,
+                            onClickMerch = onClickMerch,
+                            onClickImage = onClickArtistImage,
+                        )
+                        stampRallyChangelogDay(
+                            date = it.date,
+                            added = it.addedRallies,
+                            updated = it.updatedRallies,
+                            seriesTitles = seriesTitles,
+                            onClickStampRally = onClickStampRally,
+                            onClickSeries = onClickSeries,
+                            onClickMerch = onClickMerch,
+                            onClickImage = onClickStampRallyImage,
+                        )
+                    }
                 }
+
+                PrimaryVerticalScrollbar(
+                    scrollbarState = rememberScrollbarState(listState),
+                    modifier = Modifier.align(Alignment.TopEnd)
+                )
             }
         }
     }

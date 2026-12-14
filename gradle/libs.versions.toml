@@ -50,6 +50,7 @@ jetbrains-androidx-navigation = "2.10.0"
 jetbrains-androidx-navigation3 = "1.2.0"
 jetbrains-androidx-navigationevent = "1.1.0"
 jetbrains-compose-material3 = "1.13.0"
+jetbrains-compose-material3-adaptive = "1.4.0-alpha01"
 jetbrains-compose-material3-adaptive-navigation-suite = "1.13.0"
 jetbrains-compose-multiplatform-plugin = "1.13.0"
 jetbrains-compose-multiplatform-runtime = "1.13.0"
@@ -155,6 +156,7 @@ jetBrainsCompose-components-resources = { module = "org.jetbrains.compose.compon
 jetBrainsCompose-compose-gradle-plugin = { group = "org.jetbrains.compose", name = "compose-gradle-plugin", version.ref = "jetbrains-compose-multiplatform-plugin" }
 jetBrainsCompose-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "jetbrains-compose-multiplatform-runtime" }
 jetBrainsCompose-material3 = { group = "org.jetbrains.compose.material3", name = "material3", version.ref = "jetbrains-compose-material3" }
+jetBrainsCompose-material3-adaptive = { module = "org.jetbrains.compose.material3.adaptive:adaptive", version.ref = "jetbrains-compose-material3-adaptive" }
 jetBrainsCompose-material3-adaptive-navigation-suite = { module = "org.jetbrains.compose.material3:material3-adaptive-navigation-suite", version.ref = "jetbrains-compose-material3-adaptive-navigation-suite" }
 jetBrainsCompose-material3-windowSizeClass = { group = "org.jetbrains.compose.material3", name = "material3-window-size-class", version.ref = "jetbrains-compose-multiplatform-window-sizeclass" }
 jetBrainsCompose-runtime = { group = "org.jetbrains.compose.runtime", name = "runtime", version.ref = "jetbrains-compose-multiplatform-runtime" }

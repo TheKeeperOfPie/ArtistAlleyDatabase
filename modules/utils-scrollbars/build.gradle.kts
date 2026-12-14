@@ -9,8 +9,9 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(libs.composeunstyled.scrollbars)
+            implementation(libs.jetBrainsCompose.material3.adaptive)
+            implementation(libs.jetBrainsCompose.material3.windowSizeClass)
             implementation(projects.modules.icons)
-            implementation(projects.modules.utilsCompose)
         }
     }
 }

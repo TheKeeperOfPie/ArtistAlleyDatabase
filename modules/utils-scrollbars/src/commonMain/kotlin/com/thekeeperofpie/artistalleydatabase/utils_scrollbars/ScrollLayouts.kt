@@ -3,15 +3,16 @@ package com.thekeeperofpie.artistalleydatabase.utils_scrollbars
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.composeunstyled.ScrollbarState
-import com.thekeeperofpie.artistalleydatabase.utils_compose.DisplayConstants
-import com.thekeeperofpie.artistalleydatabase.utils_compose.currentWindowSizeClass
 
 @Composable
 fun VerticalScrollableWithBar(
@@ -20,12 +21,15 @@ fun VerticalScrollableWithBar(
     content: @Composable (horizontalContentPadding: Dp) -> Unit,
 ) {
     BoxWithConstraints(modifier = modifier) {
-        val horizontalContentPadding = if (maxWidth > DisplayConstants.MAX_CONTENT_WIDTH) {
-            (maxWidth - DisplayConstants.MAX_CONTENT_WIDTH) / 2
+        // TODO: Merge with :modules:utils-compose DisplayConstants
+        val horizontalContentPadding = if (maxWidth > 1200.dp) {
+            (maxWidth - 1200.dp) / 2
         } else {
             0.dp
         }
-        val windowSizeClass = currentWindowSizeClass()
+        val windowSizeClass = remember(maxWidth) {
+            WindowSizeClass.calculateFromSize(DpSize(maxWidth, 0.dp))
+        }
         val isExpanded = windowSizeClass.widthSizeClass == WindowWidthSizeClass.Expanded
         if (isExpanded) {
             Row {

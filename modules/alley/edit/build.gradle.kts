@@ -21,7 +21,6 @@ kotlin {
             implementation(libs.jetBrainsCompose.ui.tooling.preview)
 
             implementation(libs.coil3.coil.compose)
-            implementation(libs.composeunstyled.primitives)
             implementation(libs.concurrent.priority.queue)
             implementation(libs.filekit.coil)
             implementation(libs.filekit.dialogs.compose)
@@ -46,6 +45,7 @@ kotlin {
             implementation(projects.modules.utilsCompose)
             implementation(projects.modules.utilsInject)
             implementation(projects.modules.utilsNetwork)
+            implementation(projects.modules.utilsScrollbars)
         }
     }
 }

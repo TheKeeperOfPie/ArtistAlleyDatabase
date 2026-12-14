@@ -22,14 +22,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.createSavedStateHandle
 import artistalleydatabase.modules.alley.generated.resources.Res
 import artistalleydatabase.modules.alley.generated.resources.alley_series_changelog_title
-import com.composables.core.ScrollArea
-import com.composables.core.rememberScrollAreaState
+import com.composeunstyled.rememberScrollbarState
 import com.thekeeperofpie.artistalleydatabase.alley.database.GetSeriesTitles
 import com.thekeeperofpie.artistalleydatabase.alley.series.name
 import com.thekeeperofpie.artistalleydatabase.alley.tags.SmallSeriesCard
-import com.thekeeperofpie.artistalleydatabase.alley.ui.PrimaryVerticalScrollbar
 import com.thekeeperofpie.artistalleydatabase.anilist.data.LocalLanguageOptionMedia
 import com.thekeeperofpie.artistalleydatabase.utils_compose.ArrowBackIconButton
+import com.thekeeperofpie.artistalleydatabase.utils_scrollbars.PrimaryVerticalScrollbar
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
@@ -67,46 +66,49 @@ object SeriesChangelogScreen {
                 )
             },
         ) {
-            val listState = rememberLazyListState()
-            val scrollAreaState = rememberScrollAreaState(listState)
-            ScrollArea(state = scrollAreaState, modifier = Modifier.fillMaxSize().padding(it)) {
-                Box(contentAlignment = Alignment.TopCenter, modifier = Modifier.fillMaxSize()) {
-                    val languageOption = LocalLanguageOptionMedia.current
-                    LazyColumn(
-                        state = listState,
-                        contentPadding = PaddingValues(bottom = 200.dp),
-                        modifier = Modifier.widthIn(max = 960.dp)
-                    ) {
-                        changes().forEach {
-                            changelogDayHeader(listState, it.date)
-                            item(key = listOf("seriesIds", it.date), contentType = "seriesIds") {
-                                Column {
-                                    FlowRow(
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                                        modifier = Modifier.padding(
-                                            horizontal = 16.dp,
-                                            vertical = 8.dp
+            Box(
+                contentAlignment = Alignment.TopCenter,
+                modifier = Modifier.fillMaxSize().padding(it)
+            ) {
+                val languageOption = LocalLanguageOptionMedia.current
+                val listState = rememberLazyListState()
+                LazyColumn(
+                    state = listState,
+                    contentPadding = PaddingValues(bottom = 200.dp),
+                    modifier = Modifier.widthIn(max = 960.dp)
+                ) {
+                    changes().forEach {
+                        changelogDayHeader(listState, it.date)
+                        item(key = listOf("seriesIds", it.date), contentType = "seriesIds") {
+                            Column {
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier.padding(
+                                        horizontal = 16.dp,
+                                        vertical = 8.dp
+                                    )
+                                ) {
+                                    it.seriesIds.forEach {
+                                        SmallSeriesCard(
+                                            seriesId = it.id,
+                                            seriesTitle = it.name(languageOption),
+                                            image = seriesImage(it.id),
+                                            onClick = { onClickSeries(it.id) },
+                                            modifier = Modifier.width(120.dp)
                                         )
-                                    ) {
-                                        it.seriesIds.forEach {
-                                            SmallSeriesCard(
-                                                seriesId = it.id,
-                                                seriesTitle = it.name(languageOption),
-                                                image = seriesImage(it.id),
-                                                onClick = { onClickSeries(it.id) },
-                                                modifier = Modifier.width(120.dp)
-                                            )
-                                        }
                                     }
-                                    HorizontalDivider()
                                 }
+                                HorizontalDivider()
                             }
                         }
                     }
-
-                    PrimaryVerticalScrollbar(listState)
                 }
+
+                PrimaryVerticalScrollbar(
+                    scrollbarState = rememberScrollbarState(listState),
+                    modifier = Modifier.align(Alignment.TopEnd)
+                )
             }
         }
     }

@@ -22,11 +22,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.createSavedStateHandle
 import artistalleydatabase.modules.alley.generated.resources.Res
 import artistalleydatabase.modules.alley.generated.resources.alley_merch_changelog_title
-import com.composables.core.ScrollArea
-import com.composables.core.rememberScrollAreaState
+import com.composeunstyled.rememberScrollbarState
 import com.thekeeperofpie.artistalleydatabase.alley.tags.MerchChips
-import com.thekeeperofpie.artistalleydatabase.alley.ui.PrimaryVerticalScrollbar
 import com.thekeeperofpie.artistalleydatabase.utils_compose.ArrowBackIconButton
+import com.thekeeperofpie.artistalleydatabase.utils_scrollbars.PrimaryVerticalScrollbar
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
@@ -63,29 +62,29 @@ object MerchChangelogScreen {
                 )
             },
         ) {
-            val listState = rememberLazyListState()
-            val scrollAreaState = rememberScrollAreaState(listState)
-            ScrollArea(state = scrollAreaState, modifier = Modifier.fillMaxSize().padding(it)) {
-                Box(contentAlignment = Alignment.TopCenter, modifier = Modifier.fillMaxSize()) {
-                    LazyColumn(
-                        state = listState,
-                        contentPadding = PaddingValues(bottom = 200.dp),
-                        modifier = Modifier.widthIn(max = 960.dp)
-                    ) {
-                        changes().forEach {
-                            changelogDayHeader(listState, it.date)
+            Box(contentAlignment = Alignment.TopCenter, modifier = Modifier.fillMaxSize().padding(it)) {
+                val listState = rememberLazyListState()
+                LazyColumn(
+                    state = listState,
+                    contentPadding = PaddingValues(bottom = 200.dp),
+                    modifier = Modifier.widthIn(max = 960.dp)
+                ) {
+                    changes().forEach {
+                        changelogDayHeader(listState, it.date)
 
-                            item(key = listOf("merchIds", it.date), contentType = "merchIds") {
-                                Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(16.dp)) {
-                                    MerchChips(merch = it.merchIds, onClick = onClickMerch)
-                                    HorizontalDivider()
-                                }
+                        item(key = listOf("merchIds", it.date), contentType = "merchIds") {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(16.dp)) {
+                                MerchChips(merch = it.merchIds, onClick = onClickMerch)
+                                HorizontalDivider()
                             }
                         }
                     }
-
-                    PrimaryVerticalScrollbar(listState)
                 }
+
+                PrimaryVerticalScrollbar(
+                    scrollbarState = rememberScrollbarState(listState),
+                    modifier = Modifier.align(Alignment.TopEnd)
+                )
             }
         }
     }

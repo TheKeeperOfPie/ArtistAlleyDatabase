@@ -12,15 +12,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import artistalleydatabase.modules.alley.generated.resources.Res
 import artistalleydatabase.modules.alley.generated.resources.alley_libraries_title
-import com.composables.core.ScrollArea
-import com.composables.core.rememberScrollAreaState
+import com.composeunstyled.rememberScrollbarState
 import com.mikepenz.aboutlibraries.ui.compose.m3.LibrariesContainer
 import com.mikepenz.aboutlibraries.ui.compose.produceLibraries
 import com.thekeeperofpie.artistalleydatabase.alley.ArtistAlleyGraph
-import com.thekeeperofpie.artistalleydatabase.alley.ui.PrimaryVerticalScrollbar
 import com.thekeeperofpie.artistalleydatabase.utils_compose.AppBar
 import com.thekeeperofpie.artistalleydatabase.utils_compose.DisplayConstants
 import com.thekeeperofpie.artistalleydatabase.utils_compose.UpIconOption
+import com.thekeeperofpie.artistalleydatabase.utils_scrollbars.PrimaryVerticalScrollbar
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -65,20 +64,16 @@ internal object AboutLibrariesScreen {
                         )
                     )
                 }
-                val listState = rememberLazyListState()
-                val scrollAreaState = rememberScrollAreaState(listState)
-                ScrollArea(
-                    state = scrollAreaState,
-                    modifier = Modifier
-                        .padding(it)
-                ) {
-                    Box {
-                        LibrariesContainer(
-                            libraries = libraries,
-                            lazyListState = listState,
-                        )
-                        PrimaryVerticalScrollbar(modifier = Modifier.align(Alignment.TopEnd))
-                    }
+                Box(modifier = Modifier.padding(it)) {
+                    val listState = rememberLazyListState()
+                    LibrariesContainer(
+                        libraries = libraries,
+                        lazyListState = listState,
+                    )
+                    PrimaryVerticalScrollbar(
+                        scrollbarState = rememberScrollbarState(listState),
+                        modifier = Modifier.align(Alignment.TopEnd)
+                    )
                 }
             }
         }

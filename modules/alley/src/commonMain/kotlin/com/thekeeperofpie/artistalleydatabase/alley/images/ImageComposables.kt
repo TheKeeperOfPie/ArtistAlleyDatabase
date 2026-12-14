@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -85,11 +86,9 @@ import coil3.request.CachePolicy
 import coil3.request.Disposable
 import coil3.request.ImageRequest
 import coil3.size.SizeResolver
-import com.composables.core.ScrollArea
 import com.eygraber.uri.Uri
 import com.thekeeperofpie.artistalleydatabase.alley.search.rememberSearchPagerState
 import com.thekeeperofpie.artistalleydatabase.alley.ui.HorizontalPagerIndicator
-import com.thekeeperofpie.artistalleydatabase.alley.ui.PrimaryVerticalScrollbar
 import com.thekeeperofpie.artistalleydatabase.alley.ui.sharedElement
 import com.thekeeperofpie.artistalleydatabase.icons.Icons
 import com.thekeeperofpie.artistalleydatabase.icons.automirrored.filled.ArrowLeft
@@ -105,8 +104,9 @@ import com.thekeeperofpie.artistalleydatabase.utils_compose.animation.LocalShare
 import com.thekeeperofpie.artistalleydatabase.utils_compose.conditionally
 import com.thekeeperofpie.artistalleydatabase.utils_compose.conditionallyNonNull
 import com.thekeeperofpie.artistalleydatabase.utils_compose.rememberMultiZoomableState
-import com.thekeeperofpie.artistalleydatabase.utils_compose.scroll.rememberScrollAreaState
 import com.thekeeperofpie.artistalleydatabase.utils_preview.AlleyPreview
+import com.thekeeperofpie.artistalleydatabase.utils_scrollbars.PrimaryVerticalScrollbar
+import com.thekeeperofpie.artistalleydatabase.utils_scrollbars.rememberScrollbarState
 import kotlinx.coroutines.launch
 import me.saket.telephoto.zoomable.DoubleClickToZoomListener
 import me.saket.telephoto.zoomable.ZoomSpec
@@ -507,16 +507,15 @@ fun ImageGrid(
         }
     }
 
-    val gridState = rememberLazyStaggeredGridState()
-    val scrollAreaState = rememberScrollAreaState(gridState)
-    ScrollArea(state = scrollAreaState, modifier = modifier) {
+    Row(modifier = modifier) {
+        val gridState = rememberLazyStaggeredGridState()
         LazyVerticalStaggeredGrid(
             state = gridState,
             columns = StaggeredGridCells.Adaptive(500.dp),
             contentPadding = PaddingValues(8.dp),
             verticalItemSpacing = 8.dp,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.fillMaxWidth(1f)
+            modifier = Modifier.weight(1f)
         ) {
             itemsIndexed(images) { index, image ->
                 Box {
@@ -590,7 +589,7 @@ fun ImageGrid(
                     )
 
                     if (imageModel is com.eygraber.uri.Uri) {
-                        AnimatedVisibility(
+                        this@Row.AnimatedVisibility(
                             visible = showMenu,
                             enter = fadeIn(),
                             exit = fadeOut(),
@@ -627,7 +626,7 @@ fun ImageGrid(
             }
         }
 
-        PrimaryVerticalScrollbar(gridState)
+        PrimaryVerticalScrollbar(rememberScrollbarState(gridState))
     }
 }
 

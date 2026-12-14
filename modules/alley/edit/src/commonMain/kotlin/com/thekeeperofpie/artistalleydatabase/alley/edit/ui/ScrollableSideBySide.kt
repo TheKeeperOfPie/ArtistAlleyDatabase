@@ -1,5 +1,6 @@
 package com.thekeeperofpie.artistalleydatabase.alley.edit.ui
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -20,10 +21,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.composables.core.ScrollArea
-import com.composables.core.rememberScrollAreaState
-import com.thekeeperofpie.artistalleydatabase.alley.ui.PrimaryVerticalScrollbar
+import com.composeunstyled.rememberScrollbarState
 import com.thekeeperofpie.artistalleydatabase.utils_compose.currentWindowSizeClass
+import com.thekeeperofpie.artistalleydatabase.utils_scrollbars.PrimaryVerticalScrollbar
 
 @Composable
 fun ScrollableSideBySide(
@@ -35,8 +35,6 @@ fun ScrollableSideBySide(
 ) {
     val scrollStateOne = rememberScrollState()
     val scrollStateTwo = rememberScrollState()
-    val scrollAreaStateOne = rememberScrollAreaState(scrollStateOne)
-    val scrollAreaStateTwo = rememberScrollAreaState(scrollStateTwo)
 
     val primaryContent =
         remember { movableContentOf { columnScope: ColumnScope -> columnScope.primary() } }
@@ -50,7 +48,7 @@ fun ScrollableSideBySide(
     val windowSizeClass = currentWindowSizeClass()
     val canShowExpanded = windowSizeClass.widthSizeClass == WindowWidthSizeClass.Expanded
     if (!canShowExpanded) {
-        ScrollArea(state = scrollAreaStateOne, modifier = modifier) {
+        Box(modifier = modifier) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.fillMaxWidth().verticalScroll(scrollStateOne)
@@ -64,13 +62,16 @@ fun ScrollableSideBySide(
                 }
             }
 
-            PrimaryVerticalScrollbar()
+            PrimaryVerticalScrollbar(
+                scrollbarState = rememberScrollbarState(scrollStateOne),
+                modifier = Modifier.align(Alignment.TopEnd)
+            )
         }
         return
     }
 
     Row(modifier = modifier) {
-        ScrollArea(state = scrollAreaStateOne, modifier = Modifier.weight(1f)) {
+        Box(modifier = Modifier.weight(1f)) {
             Column(
                 horizontalAlignment = if (showSecondary()) Alignment.End else Alignment.CenterHorizontally,
                 modifier = Modifier.fillMaxWidth().verticalScroll(scrollStateOne)
@@ -81,11 +82,14 @@ fun ScrollableSideBySide(
                 }
             }
 
-            PrimaryVerticalScrollbar()
+            PrimaryVerticalScrollbar(
+                scrollbarState = rememberScrollbarState(scrollStateOne),
+                modifier = Modifier.align(Alignment.TopEnd)
+            )
         }
 
         if (showSecondary()) {
-            ScrollArea(state = scrollAreaStateTwo, modifier = Modifier.weight(1f)) {
+            Box(modifier = Modifier.weight(1f)) {
                 Column(
                     horizontalAlignment = Alignment.Start,
                     modifier = Modifier.fillMaxWidth().verticalScroll(scrollStateTwo)
@@ -96,7 +100,10 @@ fun ScrollableSideBySide(
                     }
                 }
 
-                PrimaryVerticalScrollbar()
+                PrimaryVerticalScrollbar(
+                    scrollbarState = rememberScrollbarState(scrollStateTwo),
+                    modifier = Modifier.align(Alignment.TopEnd)
+                )
             }
         }
     }
@@ -106,8 +113,7 @@ fun ScrollableSideBySide(
 @Composable
 fun ScrollableColumn(content: @Composable ColumnScope.() -> Unit) {
     val scrollState = rememberScrollState()
-    val scrollAreaState = rememberScrollAreaState(scrollState)
-    ScrollArea(state = scrollAreaState) {
+    Box {
         Column(
             horizontalAlignment = Alignment.Start,
             modifier = Modifier.fillMaxWidth()
@@ -118,7 +124,10 @@ fun ScrollableColumn(content: @Composable ColumnScope.() -> Unit) {
             }
         }
 
-        PrimaryVerticalScrollbar()
+        PrimaryVerticalScrollbar(
+            scrollbarState = rememberScrollbarState(scrollState),
+            modifier = Modifier.align(Alignment.TopEnd)
+        )
     }
 }
 
@@ -131,12 +140,10 @@ fun LazyColumnSideBySide(
     modifier: Modifier = Modifier,
     listStateOne: LazyListState = rememberLazyListState(),
 ) {
-    val scrollAreaStateOne = rememberScrollAreaState(listStateOne)
-
     val windowSizeClass = currentWindowSizeClass()
     val canShowExpanded = windowSizeClass.widthSizeClass == WindowWidthSizeClass.Expanded
     if (!canShowExpanded) {
-        ScrollArea(state = scrollAreaStateOne, modifier = modifier) {
+        Box(modifier = modifier) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.fillMaxWidth()
@@ -150,13 +157,16 @@ fun LazyColumnSideBySide(
                 }
             }
 
-            PrimaryVerticalScrollbar()
+            PrimaryVerticalScrollbar(
+                scrollbarState = rememberScrollbarState(listStateOne),
+                modifier = Modifier.align(Alignment.TopEnd)
+            )
         }
         return
     }
 
     Row(modifier = modifier) {
-        ScrollArea(state = scrollAreaStateOne, modifier = Modifier.weight(1f)) {
+        Box(modifier = Modifier.weight(1f)) {
             Column(
                 horizontalAlignment = if (showSecondary()) Alignment.End else Alignment.CenterHorizontally,
                 modifier = Modifier.fillMaxWidth()
@@ -167,7 +177,10 @@ fun LazyColumnSideBySide(
                 }
             }
 
-            PrimaryVerticalScrollbar()
+            PrimaryVerticalScrollbar(
+                scrollbarState = rememberScrollbarState(listStateOne),
+                modifier = Modifier.align(Alignment.TopEnd)
+            )
         }
 
         if (showSecondary()) {

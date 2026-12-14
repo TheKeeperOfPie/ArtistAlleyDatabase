@@ -28,14 +28,13 @@ import artistalleydatabase.modules.alley.generated.resources.Res
 import artistalleydatabase.modules.alley.generated.resources.alley_changelog_catalogs_only
 import artistalleydatabase.modules.alley.generated.resources.alley_changelog_catalogs_only_warning
 import artistalleydatabase.modules.alley.generated.resources.alley_changelog_title
-import com.composables.core.ScrollArea
-import com.composables.core.rememberScrollAreaState
+import com.composeunstyled.rememberScrollbarState
 import com.thekeeperofpie.artistalleydatabase.alley.AlleyDestination
 import com.thekeeperofpie.artistalleydatabase.alley.database.GetSeriesTitles
 import com.thekeeperofpie.artistalleydatabase.alley.images.CatalogImage
-import com.thekeeperofpie.artistalleydatabase.alley.ui.PrimaryVerticalScrollbar
 import com.thekeeperofpie.artistalleydatabase.utils_compose.ArrowBackIconButton
 import com.thekeeperofpie.artistalleydatabase.utils_compose.collectAsMutableStateWithLifecycle
+import com.thekeeperofpie.artistalleydatabase.utils_scrollbars.PrimaryVerticalScrollbar
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
@@ -89,39 +88,39 @@ internal object ArtistChangelogScreen {
                 )
             },
         ) {
-            val listState = rememberLazyListState()
-            val scrollAreaState = rememberScrollAreaState(listState)
-            ScrollArea(state = scrollAreaState, modifier = Modifier.fillMaxSize().padding(it)) {
-                Box(contentAlignment = Alignment.TopCenter, modifier = Modifier.fillMaxSize()) {
-                    LazyColumn(
-                        state = listState,
-                        contentPadding = PaddingValues(bottom = 200.dp),
-                        modifier = Modifier.widthIn(max = 960.dp)
-                    ) {
-                        item("changelogFilterHeader") {
-                            FilterHeader(
-                                catalogsOnly = { catalogsOnly() },
-                                onChangeCatalogsOnly = onChangeCatalogsOnly,
-                            )
-                        }
-
-                        changes().forEach {
-                            changelogDayHeader(listState, it.date)
-                            artistChangelogDay(
-                                date = it.date,
-                                added = it.added,
-                                updated = it.updated,
-                                seriesTitles = seriesTitles,
-                                onClickArtist = onClickArtist,
-                                onClickSeries = onClickSeries,
-                                onClickMerch = onClickMerch,
-                                onClickImage = onClickImage,
-                            )
-                        }
+            Box(contentAlignment = Alignment.TopCenter, modifier = Modifier.fillMaxSize().padding(it)) {
+                val listState = rememberLazyListState()
+                LazyColumn(
+                    state = listState,
+                    contentPadding = PaddingValues(bottom = 200.dp),
+                    modifier = Modifier.widthIn(max = 960.dp)
+                ) {
+                    item("changelogFilterHeader") {
+                        FilterHeader(
+                            catalogsOnly = { catalogsOnly() },
+                            onChangeCatalogsOnly = onChangeCatalogsOnly,
+                        )
                     }
 
-                    PrimaryVerticalScrollbar(listState)
+                    changes().forEach {
+                        changelogDayHeader(listState, it.date)
+                        artistChangelogDay(
+                            date = it.date,
+                            added = it.added,
+                            updated = it.updated,
+                            seriesTitles = seriesTitles,
+                            onClickArtist = onClickArtist,
+                            onClickSeries = onClickSeries,
+                            onClickMerch = onClickMerch,
+                            onClickImage = onClickImage,
+                        )
+                    }
                 }
+
+                PrimaryVerticalScrollbar(
+                    scrollbarState = rememberScrollbarState(listState),
+                    modifier = Modifier.align(Alignment.TopEnd)
+                )
             }
         }
     }

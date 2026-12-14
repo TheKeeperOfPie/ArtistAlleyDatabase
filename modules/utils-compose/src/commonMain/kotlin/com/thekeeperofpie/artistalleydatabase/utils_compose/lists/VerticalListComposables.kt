@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateStartPadding
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -35,6 +34,7 @@ import artistalleydatabase.modules.utils_compose.generated.resources.Res
 import artistalleydatabase.modules.utils_compose.generated.resources.error_loading
 import artistalleydatabase.modules.utils_compose.generated.resources.no_results
 import artistalleydatabase.modules.utils_compose.generated.resources.retry
+import com.composeunstyled.rememberScrollbarState
 import com.thekeeperofpie.artistalleydatabase.utils_compose.DetailsSectionHeader
 import com.thekeeperofpie.artistalleydatabase.utils_compose.GridUtils
 import com.thekeeperofpie.artistalleydatabase.utils_compose.conditionallyNonNull
@@ -43,7 +43,7 @@ import com.thekeeperofpie.artistalleydatabase.utils_compose.pullrefresh.PullRefr
 import com.thekeeperofpie.artistalleydatabase.utils_compose.pullrefresh.PullRefreshState
 import com.thekeeperofpie.artistalleydatabase.utils_compose.pullrefresh.pullRefresh
 import com.thekeeperofpie.artistalleydatabase.utils_compose.pullrefresh.rememberPullRefreshState
-import com.thekeeperofpie.artistalleydatabase.utils_compose.scroll.VerticalScrollbar
+import com.thekeeperofpie.artistalleydatabase.utils_scrollbars.PrimaryVerticalScrollbar
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -241,11 +241,9 @@ object VerticalList {
             }
 
             if (showScrollbar) {
-                VerticalScrollbar(
-                    state = gridState,
-                    modifier = Modifier
-                        .align(Alignment.CenterEnd)
-                        .fillMaxHeight()
+                PrimaryVerticalScrollbar(
+                    scrollbarState = rememberScrollbarState(gridState),
+                    modifier = Modifier.align(Alignment.CenterEnd)
                 )
             }
         }

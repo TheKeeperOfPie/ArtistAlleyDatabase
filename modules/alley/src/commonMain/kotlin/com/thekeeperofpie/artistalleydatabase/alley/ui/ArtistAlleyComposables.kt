@@ -20,25 +20,19 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsDraggedAsState
-import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.progressSemantics
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
@@ -114,10 +108,6 @@ import artistalleydatabase.modules.alley.generated.resources.alley_unrecognized_
 import artistalleydatabase.modules.entry.generated.resources.entry_search_clear
 import artistalleydatabase.modules.entry.generated.resources.entry_search_hint
 import artistalleydatabase.modules.entry.generated.resources.entry_search_hint_with_entry_count
-import com.composables.core.HorizontalScrollbar
-import com.composables.core.ScrollAreaScope
-import com.composables.core.Thumb
-import com.composables.core.VerticalScrollbar
 import com.thekeeperofpie.artistalleydatabase.alley.fullName
 import com.thekeeperofpie.artistalleydatabase.alley.search.SearchDisplayType
 import com.thekeeperofpie.artistalleydatabase.alley.secrets.BuildKonfig
@@ -144,7 +134,6 @@ import com.thekeeperofpie.artistalleydatabase.utils_compose.animation.LocalShare
 import com.thekeeperofpie.artistalleydatabase.utils_compose.animation.SharedTransitionKey
 import com.thekeeperofpie.artistalleydatabase.utils_compose.collectAsMutableStateWithLifecycle
 import com.thekeeperofpie.artistalleydatabase.utils_compose.currentWindowSizeClass
-import com.thekeeperofpie.artistalleydatabase.utils_compose.scroll.VerticalScrollbar
 import com.thekeeperofpie.artistalleydatabase.utils_preview.assertInPreview
 import com.thekeeperofpie.artistalleydatabase.utils_theme.AlleyTheme
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -876,95 +865,6 @@ fun QuestionAnswer(
         }
 
         extraContent()
-    }
-}
-
-@Composable
-fun ScrollAreaScope.PrimaryVerticalScrollbar(modifier: Modifier = Modifier) {
-    PrimaryVerticalScrollbar(modifier = modifier, compactScrollbar = null)
-}
-
-@Composable
-fun ScrollAreaScope.PrimaryVerticalScrollbar(
-    state: LazyStaggeredGridState,
-    modifier: Modifier = Modifier,
-) {
-    PrimaryVerticalScrollbar(modifier) {
-        VerticalScrollbar(
-            state,
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .fillMaxHeight()
-                .padding(bottom = 72.dp)
-        )
-    }
-}
-
-@Composable
-fun ScrollAreaScope.PrimaryVerticalScrollbar(state: LazyListState, modifier: Modifier = Modifier) {
-    PrimaryVerticalScrollbar(modifier) {
-        VerticalScrollbar(
-            state,
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .fillMaxHeight()
-                .padding(bottom = 72.dp)
-        )
-    }
-}
-
-@Composable
-private fun ScrollAreaScope.PrimaryVerticalScrollbar(
-    modifier: Modifier = Modifier,
-    compactScrollbar: @Composable (ScrollAreaScope.() -> Unit)? = null,
-) {
-    val windowSizeClass = currentWindowSizeClass()
-    val isExpanded = windowSizeClass.widthSizeClass == WindowWidthSizeClass.Expanded
-    if (isExpanded || compactScrollbar == null) {
-        val interactionSource = remember { MutableInteractionSource() }
-        VerticalScrollbar(
-            interactionSource = interactionSource,
-            modifier = modifier.fillMaxHeight().align(Alignment.TopEnd)
-        ) {
-            val isHovered by interactionSource.collectIsHoveredAsState()
-            val isDragging by interactionSource.collectIsDraggedAsState()
-            Thumb(
-                modifier = Modifier
-                    .background(
-                        color = if (isHovered or isDragging) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
-                        },
-                        shape = RoundedCornerShape(100),
-                    ),
-            )
-        }
-    } else {
-        compactScrollbar()
-    }
-}
-
-@Composable
-fun ScrollAreaScope.PrimaryHorizontalScrollbar(modifier: Modifier = Modifier) {
-    val interactionSource = remember { MutableInteractionSource() }
-    HorizontalScrollbar(
-        interactionSource = interactionSource,
-        modifier = modifier.fillMaxWidth().align(Alignment.BottomStart)
-    ) {
-        val isHovered by interactionSource.collectIsHoveredAsState()
-        val isDragging by interactionSource.collectIsDraggedAsState()
-        Thumb(
-            modifier = Modifier
-                .background(
-                    color = if (isHovered or isDragging) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
-                    },
-                    shape = RoundedCornerShape(100),
-                ),
-        )
     }
 }
 
