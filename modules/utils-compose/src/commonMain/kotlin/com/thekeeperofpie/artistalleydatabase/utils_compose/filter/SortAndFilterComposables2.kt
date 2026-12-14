@@ -76,6 +76,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.runtime.remember
@@ -805,10 +806,13 @@ fun rememberSortFilterBottomScaffoldState(): SortFilterBottomScaffoldState {
     } else {
         setOf(SheetValue.Hidden, SheetValue.Expanded)
     }
-    val sheetState = rememberBottomSheetState(
-        initialValue = enabledSheetValues.first(),
-        enabledValues = enabledSheetValues,
-    )
+    // Key with enabled values so that window resizing resets the state
+    val sheetState = key(enabledSheetValues) {
+        rememberBottomSheetState(
+            initialValue = enabledSheetValues.first(),
+            enabledValues = enabledSheetValues,
+        )
+    }
     val scaffoldState = rememberBottomSheetScaffoldState(sheetState)
     return remember(scaffoldState, usePartiallyExpanded) {
         SortFilterBottomScaffoldState(scaffoldState, usePartiallyExpanded)
