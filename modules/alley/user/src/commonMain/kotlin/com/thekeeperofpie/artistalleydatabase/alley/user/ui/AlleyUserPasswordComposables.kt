@@ -1,6 +1,5 @@
 package com.thekeeperofpie.artistalleydatabase.alley.user.ui
 
-import androidx.compose.foundation.VerticalScrollbar
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.rememberScrollbarAdapter
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -38,7 +36,9 @@ import artistalleydatabase.modules.alley.user.generated.resources.alley_user_pas
 import artistalleydatabase.modules.alley.user.generated.resources.alley_user_password_explanation_title
 import artistalleydatabase.modules.alley.user.generated.resources.alley_user_password_placeholder
 import artistalleydatabase.modules.alley.user.generated.resources.alley_user_password_prompt
+import com.composeunstyled.rememberScrollbarState
 import com.thekeeperofpie.artistalleydatabase.utils_compose.text.PasswordTextField
+import com.thekeeperofpie.artistalleydatabase.utils_scrollbars.PrimaryVerticalScrollbar
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -97,8 +97,8 @@ private fun PasswordPrompt(onDismiss: () -> Unit, onSubmitPassword: (String) -> 
                     )
                 }
 
-                VerticalScrollbar(
-                    adapter = rememberScrollbarAdapter(scrollState),
+                PrimaryVerticalScrollbar(
+                    scrollbarState = rememberScrollbarState(scrollState),
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
                         .height(with(LocalDensity.current) { columnHeight.toDp() })
