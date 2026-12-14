@@ -222,12 +222,23 @@
     <string name="alley_settings_import_prompt_cancel">Cancel</string>
     <string name="alley_settings_import_prompt_close">Close</string>
 
-    <string name="alley_settings_clear">Clear artists/rallies data</string>
-    <string name="alley_settings_clear_summary">Wipe the user entry and notes databases</string>
+    <string name="alley_settings_dialog_cancel">Cancel</string>
+
+    <string name="alley_settings_clear_local_data">Clear artists/rallies data</string>
+    <string name="alley_settings_clear_local_data_summary">Wipe the user entry and notes databases</string>
+    <string name="alley_settings_clear_local_data_explanation">This will remove all artist and rally user data, including favorites and notes. This is not reversible. Consider exporting data first and saving it somewhere just in case.</string>
     <string name="alley_settings_clear_action">Clear</string>
-    <string name="alley_settings_clear_explanation">This will remove all artist and rally user data, including favorites and notes. This is not reversible. Consider exporting data first and saving it somewhere just in case.</string>
     <string name="alley_settings_clear_confirm">Delete user data</string>
-    <string name="alley_settings_clear_cancel">Cancel</string>
+
+    <string name="alley_settings_log_out">Log out</string>
+    <string name="alley_settings_log_out_summary">Disconnect your Discord account in this browser</string>
+    <string name="alley_settings_log_out_explanation">Will not remove your browser's local data</string>
+    <string name="alley_settings_log_out_action">Log out</string>
+
+    <string name="alley_settings_delete_account">Delete account</string>
+    <string name="alley_settings_delete_account_summary">Delete your server-side account data</string>
+    <string name="alley_settings_delete_account_explanation">Irreversibly deletes your favorites and notes from the server. You will be required to log into Discord again. The account that will be deleted is the one you log into, so make sure it's the one you want to delete data for.\n\nNote that Cloudflare's D1 database may retain historical records for 30 days</string>
+    <string name="alley_settings_delete_account_action">Delete</string>
 
     <string name="alley_settings_about_libraries">About libraries</string>
     <string name="alley_settings_open_metrics">Metrics</string>
@@ -314,7 +325,7 @@
     <string name="alley_series_source_web_novel">Web Novel</string>
     <string name="alley_series_source_web_series">Web Series</string>
     <string name="alley_series_source_webtoon">Webtoon</string>
-    <string name="alley_series_source_none"/>
+    <string name="alley_series_source_none" />
 
     <string name="alley_series_filter_label">Series</string>
     <string name="alley_series_filter_content_description">Series filter expand</string>

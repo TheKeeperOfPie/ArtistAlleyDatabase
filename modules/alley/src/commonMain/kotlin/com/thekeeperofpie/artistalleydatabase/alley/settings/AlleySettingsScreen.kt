@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -19,6 +20,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -49,18 +51,26 @@ import artistalleydatabase.modules.alley.generated.resources.Res
 import artistalleydatabase.modules.alley.generated.resources.alley_author_link
 import artistalleydatabase.modules.alley.generated.resources.alley_server_link
 import artistalleydatabase.modules.alley.generated.resources.alley_settings_about_libraries
-import artistalleydatabase.modules.alley.generated.resources.alley_settings_clear
 import artistalleydatabase.modules.alley.generated.resources.alley_settings_clear_action
-import artistalleydatabase.modules.alley.generated.resources.alley_settings_clear_cancel
 import artistalleydatabase.modules.alley.generated.resources.alley_settings_clear_confirm
-import artistalleydatabase.modules.alley.generated.resources.alley_settings_clear_explanation
-import artistalleydatabase.modules.alley.generated.resources.alley_settings_clear_summary
+import artistalleydatabase.modules.alley.generated.resources.alley_settings_clear_local_data
+import artistalleydatabase.modules.alley.generated.resources.alley_settings_clear_local_data_explanation
+import artistalleydatabase.modules.alley.generated.resources.alley_settings_clear_local_data_summary
+import artistalleydatabase.modules.alley.generated.resources.alley_settings_delete_account
+import artistalleydatabase.modules.alley.generated.resources.alley_settings_delete_account_action
+import artistalleydatabase.modules.alley.generated.resources.alley_settings_delete_account_explanation
+import artistalleydatabase.modules.alley.generated.resources.alley_settings_delete_account_summary
+import artistalleydatabase.modules.alley.generated.resources.alley_settings_dialog_cancel
 import artistalleydatabase.modules.alley.generated.resources.alley_settings_export
 import artistalleydatabase.modules.alley.generated.resources.alley_settings_export_summary
 import artistalleydatabase.modules.alley.generated.resources.alley_settings_import
 import artistalleydatabase.modules.alley.generated.resources.alley_settings_import_file
 import artistalleydatabase.modules.alley.generated.resources.alley_settings_import_success
 import artistalleydatabase.modules.alley.generated.resources.alley_settings_import_summary
+import artistalleydatabase.modules.alley.generated.resources.alley_settings_log_out
+import artistalleydatabase.modules.alley.generated.resources.alley_settings_log_out_action
+import artistalleydatabase.modules.alley.generated.resources.alley_settings_log_out_explanation
+import artistalleydatabase.modules.alley.generated.resources.alley_settings_log_out_summary
 import artistalleydatabase.modules.alley.generated.resources.alley_settings_open_metrics
 import artistalleydatabase.modules.alley.generated.resources.alley_sheet_link
 import com.mikepenz.markdown.m3.Markdown
@@ -97,6 +107,7 @@ object AlleySettingsScreen {
     @Stable
     class State(
         val sections: List<SettingsSection>,
+        val isLoggedIn: () -> Boolean,
     ) {
         var importState by mutableStateOf<LoadingResult<*>>(LoadingResult.empty<Unit>())
     }
@@ -104,7 +115,9 @@ object AlleySettingsScreen {
     sealed interface Event {
         data class Import(val data: String) : Event
         data class ImportFile(val file: PlatformFile?) : Event
-        data object ClearUserData : Event
+        data object ClearLocalData : Event
+        data object DeleteAccount : Event
+        data object LogOut : Event
     }
 }
 
@@ -119,8 +132,9 @@ internal fun AlleySettingsScreen(
     },
 ) {
     Box(contentAlignment = Alignment.TopCenter, modifier = Modifier.fillMaxSize()) {
+        val state = viewModel.state
         SettingsScreen(
-            sections = viewModel.state.sections,
+            sections = state.sections,
             upIconOption = UpIconOption.Back(onNavigateBack),
             automaticallyInsertDividers = false,
             modifier = Modifier.widthIn(max = DisplayConstants.MAX_CONTENT_WIDTH),
@@ -130,13 +144,16 @@ internal fun AlleySettingsScreen(
                 "footer" -> Footer()
                 "export" -> ExportSection(onOpenExport)
                 "import" -> ImportSection(
-                    state = { viewModel.state.importState },
-                    onResetState = { viewModel.state.importState = LoadingResult.empty<Unit>() },
+                    state = { state.importState },
+                    onResetState = { state.importState = LoadingResult.empty<Unit>() },
                     onClickImport = { viewModel.onEvent(AlleySettingsScreen.Event.Import(it)) },
                     onImportFile = { viewModel.onEvent(AlleySettingsScreen.Event.ImportFile(it)) },
                 )
                 "clear" -> ClearSection(
-                    onClear = { viewModel.onEvent(AlleySettingsScreen.Event.ClearUserData) },
+                    isLoggedIn = state.isLoggedIn,
+                    onClearLocalData = { viewModel.onEvent(AlleySettingsScreen.Event.ClearLocalData) },
+                    onLogOut = { viewModel.onEvent(AlleySettingsScreen.Event.LogOut) },
+                    onDeleteAccount = { viewModel.onEvent(AlleySettingsScreen.Event.DeleteAccount) }
                 )
                 "faq" -> FaqSection(
                     onInstallClick = { PlatformSpecificConfig.requestInstall() },
@@ -431,53 +448,105 @@ private fun ImportSection(
 }
 
 @Composable
-private fun ClearSection(onClear: () -> Unit) {
+private fun ActionWithDialog(
+    title: @Composable () -> Unit,
+    summary: @Composable () -> Unit,
+    explanation: @Composable () -> Unit,
+    action: @Composable RowScope.() -> Unit,
+    confirmLabel: @Composable RowScope.() -> Unit,
+    onConfirm: () -> Unit,
+) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(Modifier.weight(1f)) {
+            ProvideTextStyle(MaterialTheme.typography.titleMedium, title)
+            ProvideTextStyle(MaterialTheme.typography.bodyMedium, summary)
+        }
+
+        var showDialog by remember { mutableStateOf(false) }
+        Button(onClick = { showDialog = true }, content = action)
+
+        if (showDialog) {
+            AlertDialog(
+                onDismissRequest = { showDialog = false },
+                text = explanation,
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            onConfirm()
+                            showDialog = false
+                        },
+                        content = confirmLabel,
+                    )
+                },
+                dismissButton = {
+                    Button(onClick = { showDialog = false }) {
+                        Text(stringResource(Res.string.alley_settings_dialog_cancel))
+                    }
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun ClearSection(
+    isLoggedIn: () -> Boolean,
+    onClearLocalData: () -> Unit,
+    onLogOut: () -> Unit,
+    onDeleteAccount: () -> Unit,
+) {
     Column(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(Res.string.alley_settings_clear),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Text(
-                    text = stringResource(Res.string.alley_settings_clear_summary),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
-
-            var showConfirmationDialog by remember { mutableStateOf(false) }
-            Button(onClick = { showConfirmationDialog = true }) {
-                Text(stringResource(Res.string.alley_settings_clear_action))
-            }
-
-            if (showConfirmationDialog) {
-                AlertDialog(
-                    onDismissRequest = { showConfirmationDialog = false },
-                    text = {
-                        Text(stringResource(Res.string.alley_settings_clear_explanation))
-                    },
-                    confirmButton = {
-                        Button(onClick = {
-                            onClear()
-                            showConfirmationDialog = false
-                        }) {
-                            Text(stringResource(Res.string.alley_settings_clear_confirm))
-                        }
-                    },
-                    dismissButton = {
-                        Button(onClick = { showConfirmationDialog = false }) {
-                            Text(stringResource(Res.string.alley_settings_clear_cancel))
-                        }
-                    },
-                )
-            }
+        if (isLoggedIn()) {
+            LoggedInSection(onLogOut = onLogOut, onDeleteAccount = onDeleteAccount)
+        } else {
+            ClearLocalDataSection(onClearLocalData)
         }
+    }
+}
+
+@Composable
+private fun ClearLocalDataSection(onClear: () -> Unit) {
+    ActionWithDialog(
+        title = { Text(stringResource(Res.string.alley_settings_clear_local_data)) },
+        summary = { Text(stringResource(Res.string.alley_settings_clear_local_data_summary)) },
+        action = { Text(stringResource(Res.string.alley_settings_clear_action)) },
+        explanation = { Text(stringResource(Res.string.alley_settings_clear_local_data_explanation)) },
+        confirmLabel = { Text(stringResource(Res.string.alley_settings_clear_confirm)) },
+        onConfirm = onClear,
+    )
+}
+
+@Composable
+private fun LoggedInSection(
+    onLogOut: () -> Unit,
+    onDeleteAccount: () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        ActionWithDialog(
+            title = { Text(stringResource(Res.string.alley_settings_log_out)) },
+            summary = { Text(stringResource(Res.string.alley_settings_log_out_summary)) },
+            action = { Text(stringResource(Res.string.alley_settings_log_out_action)) },
+            explanation = { Text(stringResource(Res.string.alley_settings_log_out_explanation)) },
+            confirmLabel = { Text(stringResource(Res.string.alley_settings_log_out_action)) },
+            onConfirm = onLogOut,
+        )
+
+        HorizontalDivider()
+
+        ActionWithDialog(
+            title = { Text(stringResource(Res.string.alley_settings_delete_account)) },
+            summary = { Text(stringResource(Res.string.alley_settings_delete_account_summary)) },
+            action = { Text(stringResource(Res.string.alley_settings_delete_account_action)) },
+            explanation = { Text(stringResource(Res.string.alley_settings_delete_account_explanation)) },
+            confirmLabel = { Text(stringResource(Res.string.alley_settings_delete_account_action)) },
+            onConfirm = onDeleteAccount,
+        )
     }
 }
 
@@ -684,6 +753,18 @@ private fun ImportPreview() {
         },
         onImportFile = {},
     )
+}
+
+@AlleyPreview
+@Composable
+private fun ClearLoggedOutPreview() {
+    ClearSection(isLoggedIn = { false }, onClearLocalData = {}, onLogOut = {}, onDeleteAccount = {})
+}
+
+@AlleyPreview
+@Composable
+private fun ClearLoggedInPreview() {
+    ClearSection(isLoggedIn = { true }, onClearLocalData = {}, onLogOut = {}, onDeleteAccount = {})
 }
 
 @AlleyPreview

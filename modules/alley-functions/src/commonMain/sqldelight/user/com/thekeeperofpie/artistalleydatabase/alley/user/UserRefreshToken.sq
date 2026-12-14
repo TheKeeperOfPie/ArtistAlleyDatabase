@@ -1,0 +1,12 @@
+provisionRefreshToken:
+INSERT INTO userRefreshToken
+VALUES ?;
+
+checkRefreshToken:
+SELECT userId FROM userRefreshToken
+WHERE refreshToken = :refreshToken;
+
+deleteRefreshToken:
+DELETE FROM userRefreshToken
+WHERE userId = :userId
+AND refreshToken = :refreshToken;

@@ -1,6 +1,5 @@
 package com.thekeeperofpie.artistalleydatabase.alley.user
 
-import androidx.compose.ui.platform.UriHandler
 import com.thekeeperofpie.artistalleydatabase.alley.models.network.BackendUserRequest
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.UserDataSyncPayload
 import dev.zacsweers.metro.AppScope
@@ -15,7 +14,11 @@ expect class AlleyUserAuth {
     var passwordState: AlleyUserPasswordState?
         private set
 
-    fun startAuth(uriHandler: UriHandler, url: String)
+    fun startAuth(url: String)
+
+    fun logOut()
+
+    fun deleteAccount(url: String)
 
     fun submitPassword(password: String)
 

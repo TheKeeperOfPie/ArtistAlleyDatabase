@@ -6,7 +6,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.user.AlleyAuthUseCase
 @Composable
 fun AlleyAuthHeader(state: AlleyAuthUseCase.State, onEvent: (AlleyAuthUseCase.Event) -> Unit) {
     if (!state.isLoggedIn) {
-        AlleyUserDiscordLoginHeader(onClick = { onEvent(AlleyAuthUseCase.Event.Login) })
+        AlleyUserDiscordLoginHeader(onClick = { onEvent(AlleyAuthUseCase.Event.LogIn) })
     } else if (state.needsPassword) {
         AlleyUserPasswordHeader(
             onSubmitPassword = { onEvent(AlleyAuthUseCase.Event.SubmitPassword(it)) },

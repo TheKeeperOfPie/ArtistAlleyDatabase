@@ -7,7 +7,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.platform.UriHandler
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -306,7 +305,6 @@ class FavoritesViewModel(
         onNavigateToRallies: () -> Unit,
         onNavigateToSeries: () -> Unit,
         onNavigateToMerch: () -> Unit,
-        uriHandler: UriHandler,
     ) = when (event) {
         is FavoritesScreen.Event.OpenMerch -> navigator.navigate(Merch(year, event.merch))
         is FavoritesScreen.Event.OpenSeries ->
@@ -352,10 +350,8 @@ class FavoritesViewModel(
             event = event.event,
         )
         is FavoritesScreen.Event.Auth -> authUseCase.onEvent(
-            uriHandler = uriHandler,
-            loginUrl = {
-                AlleyUtils.discordLoginUrl(buildConfig.isDebug)
-            },
+            loginUrl = { AlleyUtils.discordLoginUrl(buildConfig.isDebug) },
+            deleteAccountUrl = { AlleyUtils.discordDeleteAccountUrl(buildConfig.isDebug) },
             event = event.event,
         )
     }

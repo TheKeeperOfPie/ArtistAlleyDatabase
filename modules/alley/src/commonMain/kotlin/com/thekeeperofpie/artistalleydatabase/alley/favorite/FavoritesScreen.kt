@@ -110,7 +110,6 @@ object FavoritesScreen {
         onNavigateToMerch: () -> Unit,
         viewModel: FavoritesViewModel,
     ) {
-        val uriHandler = LocalUriHandler.current
         FavoritesScreen(
             state = viewModel.state,
             series = viewModel.seriesEntryCache::series,
@@ -121,7 +120,6 @@ object FavoritesScreen {
                     onNavigateToRallies = onNavigateToRallies,
                     onNavigateToSeries = onNavigateToSeries,
                     onNavigateToMerch = onNavigateToMerch,
-                    uriHandler = uriHandler,
                 )
             },
         )

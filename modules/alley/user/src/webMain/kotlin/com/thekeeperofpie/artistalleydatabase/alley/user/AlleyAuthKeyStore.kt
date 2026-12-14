@@ -141,6 +141,15 @@ class AlleyAuthKeyStore(
         }
     }
 
+    suspend fun clear() {
+        settings.userPasswordVerifierHash = null
+        database.await()
+            .transaction(ENCRYPTION_KEY_STORE, IDBTransactionMode.readwrite)
+            .objectStore(ENCRYPTION_KEY_STORE)
+            .clear()
+            .await()
+    }
+
     private suspend fun <T : JsAny?> IDBRequest<T>.await() =
         suspendCancellableCoroutine { continuation ->
             this.onsuccess = EventHandler { continuation.resume(result) }

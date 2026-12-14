@@ -2,14 +2,6 @@ provisionUser:
 INSERT OR IGNORE INTO user (userId, createdAt, salt, passwordVerifierHash, generation)
 VALUES (:userId, unixepoch(), hex(randomblob(16)), NULL, 0);
 
-provisionRefreshToken:
-INSERT INTO userRefreshToken
-VALUES ?;
-
-checkRefreshToken:
-SELECT userId FROM userRefreshToken
-WHERE refreshToken = :refreshToken;
-
 incrementUserGeneration:
 UPDATE user
 SET generation = generation + 1
@@ -24,3 +16,10 @@ setPasswordVerifierHash:
 UPDATE user
 SET passwordVerifierHash = :passwordVerifierHash
 WHERE userId = :userId;
+
+deleteUserAccount {
+    DELETE FROM user
+    WHERE userId = :userId;
+    DELETE FROM authCode
+    WHERE userId = :userId;
+}

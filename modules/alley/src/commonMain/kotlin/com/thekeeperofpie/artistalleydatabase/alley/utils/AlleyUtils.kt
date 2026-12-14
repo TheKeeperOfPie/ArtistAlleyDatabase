@@ -20,4 +20,10 @@ object AlleyUtils {
     } else {
         BuildKonfig.discordLoginUrl
     }
+
+    fun discordDeleteAccountUrl(isDebug: Boolean) = if (isDebug) {
+        BuildKonfig.discordDeleteAccountUrlDebug
+    } else {
+        BuildKonfig.discordDeleteAccountUrl
+    }
 }

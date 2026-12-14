@@ -37,6 +37,11 @@ object BackendDatabases {
         override fun encode(value: UserId) = value.obfuscatedId
     }
 
+    private val refreshTokenAdapter = object : ColumnAdapter<RefreshToken, String> {
+        override fun decode(databaseValue: String) = RefreshToken(databaseValue)
+        override fun encode(value: RefreshToken) = value.token
+    }
+
     internal fun editDatabase(driver: SqlDriver) = AlleySqlDatabase(
         driver = driver,
         artistCatalogQueueEntryAdapter = ArtistCatalogQueueEntry.Adapter(
@@ -167,61 +172,59 @@ object BackendDatabases {
 
     @VisibleForTesting
     fun userDatabase(driver: SqlDriver) = AlleyUserDatabase(
-        driver = driver,
-        authCodeAdapter = AuthCode.Adapter(userIdAdapter = userIdAdapter),
-        userAdapter = User.Adapter(
-            userIdAdapter = userIdAdapter,
-            createdAtAdapter = ColumnAdapters.instantEpochSecondsAdapter,
-        ),
-        userArtistAdapter = UserArtist.Adapter(
-            userIdAdapter = userIdAdapter,
-            dataYearAdapter = ColumnAdapters.dataYearAdapter,
-            updatedAtAdapter = ColumnAdapters.instantEpochSecondsAdapter,
-        ),
-        userArtistNotesAdapter = UserArtistNotes.Adapter(
-            userIdAdapter = userIdAdapter,
-            dataYearAdapter = ColumnAdapters.dataYearAdapter,
-            artistIdAdapter = object : ColumnAdapter<EncryptedArtistId, String> {
-                override fun decode(databaseValue: String) = EncryptedArtistId(databaseValue)
-                override fun encode(value: EncryptedArtistId) = value.id
-            },
-            updatedAtAdapter = ColumnAdapters.instantEpochSecondsAdapter,
-        ),
-        userMerchAdapter = UserMerch.Adapter(
-            userIdAdapter = userIdAdapter,
-            updatedAtAdapter = ColumnAdapters.instantEpochSecondsAdapter,
-        ),
-        userRefreshTokenAdapter = UserRefreshToken.Adapter(
-            userIdAdapter = userIdAdapter,
-            refreshTokenAdapter = object : ColumnAdapter<RefreshToken, String> {
-                override fun decode(databaseValue: String) = RefreshToken(databaseValue)
-                override fun encode(value: RefreshToken) = value.token
-            },
-            createdAtAdapter = ColumnAdapters.instantEpochSecondsAdapter,
-        ),
-        userSeriesAdapter = UserSeries.Adapter(
-            userIdAdapter = userIdAdapter,
-            updatedAtAdapter = ColumnAdapters.instantEpochSecondsAdapter,
-        ),
-        userSessionAdapter = UserSession.Adapter(
-            userIdAdapter = userIdAdapter,
-            authTokenAdapter = object : ColumnAdapter<AuthToken, String> {
-                override fun decode(databaseValue: String) = AuthToken(databaseValue)
-                override fun encode(value: AuthToken) = value.token
-            },
-            createdAtAdapter = ColumnAdapters.instantEpochSecondsAdapter,
-        ),
-        userStampRallyAdapter = UserStampRally.Adapter(
-            userIdAdapter = userIdAdapter,
-            updatedAtAdapter = ColumnAdapters.instantEpochSecondsAdapter,
-        ),
-        userStampRallyNotesAdapter = UserStampRallyNotes.Adapter(
-            userIdAdapter = userIdAdapter,
-            stampRallyIdAdapter = object : ColumnAdapter<EncryptedStampRallyId, String> {
-                override fun decode(databaseValue: String) = EncryptedStampRallyId(databaseValue)
-                override fun encode(value: EncryptedStampRallyId) = value.id
-            },
-            updatedAtAdapter = ColumnAdapters.instantEpochSecondsAdapter,
-        ),
-    )
+            driver = driver,
+            authCodeAdapter = AuthCode.Adapter(userIdAdapter = userIdAdapter),
+            userAdapter = User.Adapter(
+                userIdAdapter = userIdAdapter,
+                createdAtAdapter = ColumnAdapters.instantEpochSecondsAdapter,
+            ),
+            userArtistAdapter = UserArtist.Adapter(
+                userIdAdapter = userIdAdapter,
+                dataYearAdapter = ColumnAdapters.dataYearAdapter,
+                updatedAtAdapter = ColumnAdapters.instantEpochSecondsAdapter,
+            ),
+            userArtistNotesAdapter = UserArtistNotes.Adapter(
+                userIdAdapter = userIdAdapter,
+                dataYearAdapter = ColumnAdapters.dataYearAdapter,
+                artistIdAdapter = object : ColumnAdapter<EncryptedArtistId, String> {
+                    override fun decode(databaseValue: String) = EncryptedArtistId(databaseValue)
+                    override fun encode(value: EncryptedArtistId) = value.id
+                },
+                updatedAtAdapter = ColumnAdapters.instantEpochSecondsAdapter,
+            ),
+            userMerchAdapter = UserMerch.Adapter(
+                userIdAdapter = userIdAdapter,
+                updatedAtAdapter = ColumnAdapters.instantEpochSecondsAdapter,
+            ),
+            userRefreshTokenAdapter = UserRefreshToken.Adapter(
+                userIdAdapter = userIdAdapter,
+                refreshTokenAdapter = refreshTokenAdapter,
+                createdAtAdapter = ColumnAdapters.instantEpochSecondsAdapter,
+            ),
+            userSeriesAdapter = UserSeries.Adapter(
+                userIdAdapter = userIdAdapter,
+                updatedAtAdapter = ColumnAdapters.instantEpochSecondsAdapter,
+            ),
+            userSessionAdapter = UserSession.Adapter(
+                userIdAdapter = userIdAdapter,
+                authTokenAdapter = object : ColumnAdapter<AuthToken, String> {
+                    override fun decode(databaseValue: String) = AuthToken(databaseValue)
+                    override fun encode(value: AuthToken) = value.token
+                },
+                refreshTokenAdapter = refreshTokenAdapter,
+                createdAtAdapter = ColumnAdapters.instantEpochSecondsAdapter,
+            ),
+            userStampRallyAdapter = UserStampRally.Adapter(
+                userIdAdapter = userIdAdapter,
+                updatedAtAdapter = ColumnAdapters.instantEpochSecondsAdapter,
+            ),
+            userStampRallyNotesAdapter = UserStampRallyNotes.Adapter(
+                userIdAdapter = userIdAdapter,
+                stampRallyIdAdapter = object : ColumnAdapter<EncryptedStampRallyId, String> {
+                    override fun decode(databaseValue: String) = EncryptedStampRallyId(databaseValue)
+                    override fun encode(value: EncryptedStampRallyId) = value.id
+                },
+                updatedAtAdapter = ColumnAdapters.instantEpochSecondsAdapter,
+            ),
+        )
 }

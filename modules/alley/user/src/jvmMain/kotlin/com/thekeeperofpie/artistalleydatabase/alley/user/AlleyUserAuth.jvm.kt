@@ -4,7 +4,6 @@ import androidx.annotation.VisibleForTesting
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.UriHandler
 import com.thekeeperofpie.artistalleydatabase.alley.models.AlleyCryptography
 import com.thekeeperofpie.artistalleydatabase.alley.models.network.BackendUserRequest
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.UserDataSyncPayload
@@ -30,9 +29,19 @@ actual class AlleyUserAuth {
     actual var passwordState: AlleyUserPasswordState? by mutableStateOf(null)
         private set
 
-    actual fun startAuth(uriHandler: UriHandler, url: String) {
+    actual fun startAuth(url: String) {
         isLoggedIn = true
         passwordState = AlleyUserPasswordState.MISSING
+    }
+
+    actual fun logOut() {
+        isLoggedIn = false
+        passwordState = null
+    }
+
+    actual fun deleteAccount(url: String) {
+        isLoggedIn = false
+        passwordState = null
     }
 
     actual fun submitPassword(password: String) {

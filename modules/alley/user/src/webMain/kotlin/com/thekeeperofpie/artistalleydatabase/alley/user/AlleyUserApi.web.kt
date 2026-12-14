@@ -35,12 +35,17 @@ actual class AlleyUserApi(private val ktorClient: HttpClient) {
         }
     }
 
+    suspend fun logOut() {
+        ktorClient.post(window.origin + "/user/api/refresh/logout")
+    }
+
     suspend fun sync(payload: UserDataSyncPayload): BackendUserRequest.Sync.Response =
         sendRequest(BackendUserRequest.Sync(payload))
 
     private suspend inline fun <reified Request, reified Response> sendRequest(
         request: Request,
     ): Response where Request : BackendUserRequest, Request : BackendUserRequest.WithResponse<Response> =
+        // TODO: Check for 403 and force refresh
         ktorClient.post(window.origin + "/user/api") {
             contentType(ContentType.Application.Json)
             setBody<BackendUserRequest>(request)

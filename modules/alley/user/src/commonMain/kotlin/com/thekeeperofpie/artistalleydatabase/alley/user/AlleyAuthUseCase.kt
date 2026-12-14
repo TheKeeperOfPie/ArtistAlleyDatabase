@@ -2,7 +2,6 @@ package com.thekeeperofpie.artistalleydatabase.alley.user
 
 import androidx.appstate.transform.transform
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.platform.UriHandler
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedInject
 import kotlinx.coroutines.CoroutineScope
@@ -25,9 +24,15 @@ class AlleyAuthUseCase(
         State(isLoggedIn = userAuth.isLoggedIn, needsPassword = needsPassword)
     }
 
-    fun onEvent(uriHandler: UriHandler, loginUrl: () -> String, event: Event) {
+    fun onEvent(
+        loginUrl: () -> String,
+        deleteAccountUrl: () -> String,
+        event: Event,
+    ) {
         when (event) {
-            Event.Login -> userAuth.startAuth(uriHandler, loginUrl())
+            Event.LogIn -> userAuth.startAuth(loginUrl())
+            Event.LogOut -> userAuth.logOut()
+            Event.DeleteAccount -> userAuth.deleteAccount(deleteAccountUrl())
             is Event.SubmitPassword -> userAuth.submitPassword(event.password)
         }
     }
@@ -40,7 +45,9 @@ class AlleyAuthUseCase(
     }
 
     sealed interface Event {
-        data object Login : Event
+        data object DeleteAccount : Event
+        data object LogIn : Event
+        data object LogOut : Event
         data class SubmitPassword(val password: String) : Event
     }
 }

@@ -11,9 +11,13 @@ import artistalleydatabase.modules.alley.generated.resources.alley_settings_them
 import com.thekeeperofpie.artistalleydatabase.alley.database.AlleyExporter
 import com.thekeeperofpie.artistalleydatabase.alley.database.ImportExportDao
 import com.thekeeperofpie.artistalleydatabase.alley.tags.textWithExplanation
+import com.thekeeperofpie.artistalleydatabase.alley.user.AlleyAuthUseCase
+import com.thekeeperofpie.artistalleydatabase.alley.user.AlleyUserAuth
+import com.thekeeperofpie.artistalleydatabase.alley.utils.AlleyUtils
 import com.thekeeperofpie.artistalleydatabase.anilist.data.AniListLanguageOption
 import com.thekeeperofpie.artistalleydatabase.inject.NavigatorScope
 import com.thekeeperofpie.artistalleydatabase.settings.ui.SettingsSection
+import com.thekeeperofpie.artistalleydatabase.utils.buildconfig.BuildConfig
 import com.thekeeperofpie.artistalleydatabase.utils.kotlin.CustomDispatchers
 import com.thekeeperofpie.artistalleydatabase.utils_compose.AppThemeSetting
 import com.thekeeperofpie.artistalleydatabase.utils_compose.LoadingResult
@@ -27,6 +31,8 @@ import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import io.github.vinceglb.filekit.readBytes
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.io.Buffer
 import kotlinx.io.bytestring.encodeToByteString
@@ -36,10 +42,13 @@ import org.jetbrains.compose.resources.stringResource
 
 @AssistedInject
 class AlleySettingsViewModel(
+    private val buildConfig: BuildConfig,
     private val dispatchers: CustomDispatchers,
     private val settings: ArtistAlleySettings,
     private val exporter: AlleyExporter,
     private val importExportDao: ImportExportDao,
+    private val userAuth: AlleyUserAuth,
+    authUseCaseFactory: AlleyAuthUseCase.Factory,
     @Assisted savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
@@ -82,10 +91,13 @@ class AlleySettingsViewModel(
                 SettingsSection.Placeholder("faq"),
                 SettingsSection.Placeholder("footer"),
                 SettingsSection.Spacer("bottomSpacer", 80.dp),
-            )
+            ),
+            isLoggedIn = userAuth::isLoggedIn,
         )
 
     private var importJob: Job? = null
+
+    private val authUseCase = authUseCaseFactory.create(viewModelScope)
 
     fun onEvent(event: AlleySettingsScreen.Event) = when (event) {
         is AlleySettingsScreen.Event.Import -> {
@@ -105,6 +117,7 @@ class AlleySettingsViewModel(
                         return@launch
                     }
                 } catch (t: Throwable) {
+                    currentCoroutineContext().ensureActive()
                     t.printStackTrace()
                 }
                 previousJob?.join()
@@ -131,12 +144,22 @@ class AlleySettingsViewModel(
                 }
             }
         }
-        AlleySettingsScreen.Event.ClearUserData -> {
+        AlleySettingsScreen.Event.ClearLocalData -> {
             // TODO: Progress indicator?
             viewModelScope.launch {
                 importExportDao.deleteUserData()
             }
         }
+        AlleySettingsScreen.Event.DeleteAccount -> authUseCase.onEvent(
+            loginUrl = { AlleyUtils.discordLoginUrl(buildConfig.isDebug) },
+            deleteAccountUrl = { AlleyUtils.discordDeleteAccountUrl(buildConfig.isDebug) },
+            event = AlleyAuthUseCase.Event.DeleteAccount,
+        )
+        AlleySettingsScreen.Event.LogOut -> authUseCase.onEvent(
+            loginUrl = { AlleyUtils.discordLoginUrl(buildConfig.isDebug) },
+            deleteAccountUrl = { AlleyUtils.discordDeleteAccountUrl(buildConfig.isDebug) },
+            event = AlleyAuthUseCase.Event.LogOut,
+        )
     }
 
     @AssistedFactory

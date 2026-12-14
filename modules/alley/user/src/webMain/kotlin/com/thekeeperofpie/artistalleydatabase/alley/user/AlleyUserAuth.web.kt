@@ -3,7 +3,6 @@ package com.thekeeperofpie.artistalleydatabase.alley.user
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.UriHandler
 import com.eygraber.uri.Uri
 import com.thekeeperofpie.artistalleydatabase.alley.models.AlleyCryptography
 import com.thekeeperofpie.artistalleydatabase.alley.models.network.BackendUserRequest
@@ -107,13 +106,38 @@ actual class AlleyUserAuth(
         }
     }
 
-    actual fun startAuth(uriHandler: UriHandler, url: String) {
+    actual fun startAuth(url: String) {
         appScope.launch {
             val keys = AlleyCryptography.generateOneTimeEncryptionKeys()
             // Writes backing the state are async, so navigating can stop the window before it
             // gets written, instead access the API directly to write the raw value
+            // TODO: Use digital signature instead of raw key?
             localStorage.setItem("pendingUserAuthCode", keys.publicKey)
             window.location.href = url + "&state=${Uri.encode(keys.publicKey)}"
+        }
+    }
+
+    actual fun logOut() {
+        appScope.launch {
+            try {
+                keyStore.clear()
+            } catch (t: Throwable) {
+                currentCoroutineContext().ensureActive()
+                t.printStackTrace()
+            }
+            userApi.logOut()
+        }
+    }
+
+    actual fun deleteAccount(url: String) {
+        appScope.launch {
+            try {
+                keyStore.clear()
+            } catch (t: Throwable) {
+                currentCoroutineContext().ensureActive()
+                t.printStackTrace()
+            }
+            window.location.href = url + "&state=${settings.userSalt?.let(Uri::encode)}"
         }
     }
 

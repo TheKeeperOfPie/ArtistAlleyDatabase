@@ -34,10 +34,12 @@ CREATE TABLE IF NOT EXISTS userRefreshToken (
 
 CREATE TABLE IF NOT EXISTS userSession (
     userId TEXT AS UserId NOT NULL,
+    refreshToken TEXT AS RefreshToken NOT NULL,
     authToken TEXT AS AuthToken NOT NULL,
     createdAt INTEGER AS Instant NOT NULL,
-    PRIMARY KEY (userId, authToken),
-    FOREIGN KEY (userId) REFERENCES user(userId) ON DELETE CASCADE
+    PRIMARY KEY (userId, refreshToken, authToken),
+    FOREIGN KEY (userId) REFERENCES user(userId) ON DELETE CASCADE,
+    FOREIGN KEY (userId, refreshToken) REFERENCES userRefreshToken(userId, refreshToken) ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS userArtist (

@@ -20,7 +20,6 @@ import kotlinx.coroutines.await
 import kotlinx.serialization.json.Json
 import org.w3c.dom.url.URL
 import org.w3c.fetch.Headers
-import org.w3c.fetch.Request
 import org.w3c.fetch.Response
 import org.w3c.fetch.ResponseInit
 import kotlin.time.Clock
@@ -48,22 +47,127 @@ internal object AlleyUserBackend {
                         is BackendUserRequest.Sync -> handleSync(context, this)
                     }
                 }
-            "login" -> handleLogin(context, context.request)
-            "refresh" -> handleAuthRefresh(context, context.request)
-            "auth" -> handleAuthCode(context, context.request)
-            "check" -> checkAuth(context, context.request)
+            "login" -> handleLogin(context)
+            "delete" -> handleAccountDeletion(context)
+            "refresh" -> when (pathSegments.getOrNull(1)) {
+                // Path must be /refresh prefixed to receive the cookie set by the server
+                "logout" -> handleLogout(context)
+                else -> handleAuthRefresh(context)
+            }
+            "auth" -> handleAuthCode(context)
+            "check" -> checkAuth(context)
             else -> Response("", ResponseInit(status = 404))
         }
     }
 
-    private suspend fun handleLogin(context: EventContext, request: Request): Response {
-        val url = URL(request.url)
+    private suspend fun handleLogin(context: EventContext): Response {
+        val url = URL(context.request.url)
         val params = url.searchParams
         val code = params.get("code") ?: return Response("", ResponseInit(status = 404))
         val state = params.get("state") ?: return Response("", ResponseInit(status = 404))
-        val authResponse = DiscordAuthApi.getAuth(context.env, code)
 
-        val userId = try {
+        val userId = getUserIdAndRevokeDiscordToken(context, code)
+            ?: return Response("", ResponseInit(status = 404))
+
+        BackendDatabases.userDatabase(context).authCodeQueries
+            .insertCode(AuthCode(state, userId))
+
+        return Response("", ResponseInit(status = 200, headers = Headers().apply {
+            attachRefreshToken(null)
+            attachAuthToken(null)
+        }))
+    }
+
+    private suspend fun handleLogout(context: EventContext): Response {
+        val cookies = context.request.headers.cookies
+        val refreshToken = cookies[AlleyAuthorization.COOKIE_REFRESH_TOKEN]
+            ?.let(::RefreshToken)
+            ?: return unauthorized
+
+        val database = BackendDatabases.userDatabase(context)
+        val userId =
+            database.userRefreshTokenQueries.checkRefreshToken(refreshToken).awaitAsOneOrNull()
+                ?: return unauthorized
+
+        database.userRefreshTokenQueries.deleteRefreshToken(userId, refreshToken)
+
+        return Response("", ResponseInit(status = 200, headers = Headers().apply {
+            attachRefreshToken(null)
+            attachAuthToken(null)
+        }))
+    }
+
+    private suspend fun handleAccountDeletion(context: EventContext): Response {
+        val url = URL(context.request.url)
+        val params = url.searchParams
+        val code = params.get("code") ?: return Response("", ResponseInit(status = 404))
+        val userSalt = params.get("state") ?: return Response("", ResponseInit(status = 404))
+
+        val userId = getUserIdAndRevokeDiscordToken(context, code)
+            ?: return Response("", ResponseInit(status = 404))
+
+        val database = BackendDatabases.userDatabase(context)
+        val expectedUserSalt = database.userQueries.getUserMetadata(userId)
+            .awaitAsOneOrNull()
+            ?.salt
+        if (expectedUserSalt != userSalt) {
+            return Response(
+                """
+                <!DOCTYPE html>
+                <html lang="en">
+                  <head>
+                    <meta charset="utf-8">
+                    <meta name="color-scheme" content="dark light" />
+                    <title>Artist Alley Directory Account Deletion</title>
+                  </head>
+                  <body>
+                    <h1>Discord account did not match the account which requested deletion</h1>
+                  </body>
+                </html>
+            """.trimIndent(),
+                ResponseInit(
+                    status = 404,
+                    headers = Headers().apply {
+                        set("Content-Type", "text/html")
+                    },
+                )
+            )
+        }
+        database.userQueries
+            .deleteUserAccount(userId)
+            .await()
+
+        return Response(
+            """
+                <!DOCTYPE html>
+                <html lang="en">
+                  <head>
+                    <meta charset="utf-8">
+                    <meta name="color-scheme" content="dark light" />
+                    <title>Artist Alley Directory Account Deletion</title>
+                  </head>
+                  <body>
+                    <h1>Account deleted, refresh the app and it should be logged out</h1>
+                  </body>
+                </html>
+            """.trimIndent(),
+            ResponseInit(
+                status = 200,
+                headers = Headers().apply {
+                    attachRefreshToken(null)
+                    attachAuthToken(null)
+                    set("Content-Type", "text/html")
+                },
+            )
+        )
+    }
+
+    private suspend fun getUserIdAndRevokeDiscordToken(
+        context: EventContext,
+        authCode: String,
+    ): UserId? {
+        val authResponse = DiscordAuthApi.getAuth(context.env, authCode)
+        return try {
             DiscordAuthApi.getUserId(authResponse.accessToken)?.let {
                 UserId(AlleyCryptography.hashUserId(context.env.USER_ID_PEPPER, it))
             }
@@ -81,19 +185,11 @@ internal object AlleyUserBackend {
                     isRefreshToken = true
                 )
             }
-        } ?: return Response("", ResponseInit(status = 404))
-
-        BackendDatabases.userDatabase(context).authCodeQueries
-            .insertCode(AuthCode(state, userId))
-
-        return Response("", ResponseInit(status = 302, headers = Headers().apply {
-            // TODO: Redirect back to exact caller page?
-            set("Location", url.origin)
-        }))
+        }
     }
 
-    private suspend fun handleAuthCode(context: EventContext, request: Request): Response {
-        val authCode = request.text().await()
+    private suspend fun handleAuthCode(context: EventContext): Response {
+        val authCode = context.request.text().await()
         val database = BackendDatabases.userDatabase(context)
 
         val userId = database.authCodeQueries.consumeCode(authCode).awaitAsOneOrNull()
@@ -103,12 +199,12 @@ internal object AlleyUserBackend {
 
         // TODO: Only store token hashes rather than raw token
         val refreshToken = crypto.createRefreshToken()
-        database.userQueries.provisionRefreshToken(
+        database.userRefreshTokenQueries.provisionRefreshToken(
             UserRefreshToken(
                 userId = userId,
                 refreshToken = refreshToken,
                 createdAt = Clock.System.now(),
-                deviceIdentifier = request.headers.get("User-Agent"),
+                deviceIdentifier = context.request.headers.get("User-Agent"),
             )
         )
 
@@ -116,6 +212,7 @@ internal object AlleyUserBackend {
         database.userSessionQueries.createSession(
             UserSession(
                 userId = userId,
+                refreshToken = refreshToken,
                 authToken = authToken,
                 createdAt = Clock.System.now(),
             )
@@ -127,16 +224,17 @@ internal object AlleyUserBackend {
         }))
     }
 
-    private suspend fun handleAuthRefresh(context: EventContext, request: Request): Response {
+    private suspend fun handleAuthRefresh(context: EventContext): Response {
         // TODO: Pass the userId and only check that row
         val database = BackendDatabases.userDatabase(context)
-        val cookies = request.headers.cookies
+        val cookies = context.request.headers.cookies
         val refreshToken = cookies[AlleyAuthorization.COOKIE_REFRESH_TOKEN]
             ?.let(::RefreshToken)
             ?: return unauthorized
 
-        val userId = database.userQueries.checkRefreshToken(refreshToken).awaitAsOneOrNull()
-            ?: return unauthorized
+        val userId =
+            database.userRefreshTokenQueries.checkRefreshToken(refreshToken).awaitAsOneOrNull()
+                ?: return unauthorized
 
         val oldAuthToken = cookies[AlleyAuthorization.COOKIE_AUTH_TOKEN]
         if (oldAuthToken != null) {
@@ -147,6 +245,7 @@ internal object AlleyUserBackend {
         database.userSessionQueries.createSession(
             UserSession(
                 userId = userId,
+                refreshToken = refreshToken,
                 authToken = newAuthToken,
                 createdAt = Clock.System.now(),
             )
@@ -157,9 +256,9 @@ internal object AlleyUserBackend {
         }))
     }
 
-    private suspend fun checkAuth(context: EventContext, request: Request): Response {
+    private suspend fun checkAuth(context: EventContext): Response {
         val database = BackendDatabases.userDatabase(context)
-        val authToken = request.headers.cookies[AlleyAuthorization.COOKIE_AUTH_TOKEN]
+        val authToken = context.request.headers.cookies[AlleyAuthorization.COOKIE_AUTH_TOKEN]
             ?: return forbidden
         database.userSessionQueries.checkAuthToken(AuthToken(authToken)).awaitAsOneOrNull()
             ?: return forbidden
@@ -215,6 +314,7 @@ internal object AlleyUserBackend {
 
     private suspend fun readUserIdFromAuthToken(context: EventContext): UserId? {
         val database = BackendDatabases.userDatabase(context)
+        // TODO: Check expiry
         val authToken = context.request.headers.cookies[AlleyAuthorization.COOKIE_AUTH_TOKEN]
             ?: return null
         return database.userSessionQueries.checkAuthToken(AuthToken(authToken)).awaitAsOneOrNull()
