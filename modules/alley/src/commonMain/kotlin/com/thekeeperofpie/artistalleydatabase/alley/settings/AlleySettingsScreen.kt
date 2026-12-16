@@ -715,6 +715,20 @@ private fun FaqSection(onInstallClick: () -> Unit, onOpenExport: () -> Unit) {
                 append(" which is another unaffiliated site that tags conventions.")
             }
         )
+
+        HorizontalDivider()
+
+        QuestionAnswer(
+            question = "I need to file a takedown request",
+            answer = {
+                append("Submit the form at ")
+                withStyle(SpanStyle(color = colorScheme.primary)) {
+                    withLink(LinkAnnotation.Url(BuildKonfig.takedownFormLink)) {
+                        append(BuildKonfig.takedownFormLink)
+                    }
+                }
+            }
+        )
     }
 }
 

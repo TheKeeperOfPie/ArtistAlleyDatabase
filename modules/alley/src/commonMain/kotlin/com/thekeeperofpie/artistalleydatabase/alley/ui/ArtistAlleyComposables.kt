@@ -38,7 +38,6 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularWavyProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -51,7 +50,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
@@ -100,7 +98,6 @@ import artistalleydatabase.modules.alley.generated.resources.alley_artist_catalo
 import artistalleydatabase.modules.alley.generated.resources.alley_changelog
 import artistalleydatabase.modules.alley.generated.resources.alley_con_upcoming_show_qr
 import artistalleydatabase.modules.alley.generated.resources.alley_con_upcoming_suffix
-import artistalleydatabase.modules.alley.generated.resources.alley_display_type_icon_content_description
 import artistalleydatabase.modules.alley.generated.resources.alley_settings
 import artistalleydatabase.modules.alley.generated.resources.alley_switch_data_year_convention
 import artistalleydatabase.modules.alley.generated.resources.alley_switch_data_year_year
@@ -109,7 +106,6 @@ import artistalleydatabase.modules.entry.generated.resources.entry_search_clear
 import artistalleydatabase.modules.entry.generated.resources.entry_search_hint
 import artistalleydatabase.modules.entry.generated.resources.entry_search_hint_with_entry_count
 import com.thekeeperofpie.artistalleydatabase.alley.fullName
-import com.thekeeperofpie.artistalleydatabase.alley.search.SearchDisplayType
 import com.thekeeperofpie.artistalleydatabase.alley.secrets.BuildKonfig
 import com.thekeeperofpie.artistalleydatabase.alley.shortName
 import com.thekeeperofpie.artistalleydatabase.alley.utils.end
@@ -682,115 +678,6 @@ fun AlleySearchBar(
                                     EntryRes.string.entry_search_clear
                                 ),
                             )
-                        }
-                    }
-                }
-            },
-            onSearch = {},
-            modifier = Modifier
-                .widthIn(max = DisplayConstants.MAX_CONTENT_WIDTH)
-                .fillMaxWidth()
-                .padding(top = 4.dp),
-        )
-    }
-}
-
-@Deprecated("Use TextFieldState variant")
-@Composable
-fun DisplayTypeSearchBar(
-    onClickBack: (() -> Unit)?,
-    query: MutableStateFlow<String>,
-    displayType: MutableStateFlow<SearchDisplayType>,
-    itemCount: () -> Int,
-    title: () -> String?,
-    modifier: Modifier = Modifier,
-    actions: (@Composable RowScope.() -> Unit)? = null,
-) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = modifier.fillMaxWidth()
-    ) {
-        var query by query.collectAsMutableStateWithLifecycle()
-        val isNotEmpty by remember { derivedStateOf { query.isNotEmpty() } }
-        NavigationBackHandler(
-            state = rememberNavigationEventState(NavigationEventInfo.None),
-            isBackEnabled = isNotEmpty,
-        ) {
-            query = ""
-        }
-
-        StaticSearchBar(
-            leadingIcon = if (onClickBack != null) {
-                { ArrowBackIconButton(onClickBack) }
-            } else null,
-            query = query,
-            onQueryChange = { query = it },
-            placeholder = {
-                val title = title()
-                val text = if (title != null) {
-                    title
-                } else {
-                    val itemCount = itemCount()
-                    if (itemCount > 0) {
-                        stringResource(
-                            EntryRes.string.entry_search_hint_with_entry_count,
-                            itemCount,
-                        )
-                    } else {
-                        stringResource(EntryRes.string.entry_search_hint)
-                    }
-                }
-
-                Text(text = text, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
-            },
-            trailingIcon = {
-                Row {
-                    actions?.invoke(this)
-
-                    AnimatedVisibility(isNotEmpty) {
-                        IconButton(onClick = { query = "" }) {
-                            Icon(
-                                imageVector = Icons.Filled.Clear,
-                                contentDescription = stringResource(
-                                    EntryRes.string.entry_search_clear
-                                ),
-                            )
-                        }
-                    }
-                    Box {
-                        var displayType by displayType
-                            .collectAsMutableStateWithLifecycle()
-                        var expanded by remember { mutableStateOf(false) }
-                        IconButton(onClick = { expanded = true }) {
-                            Icon(
-                                imageVector = displayType.icon,
-                                contentDescription = stringResource(
-                                    Res.string.alley_display_type_icon_content_description,
-                                ),
-                            )
-                        }
-                        DropdownMenu(
-                            expanded = expanded,
-                            onDismissRequest = { expanded = false },
-                        ) {
-                            SearchDisplayType.entries.forEach {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(it.label)) },
-                                    leadingIcon = {
-                                        RadioButton(
-                                            selected = displayType == it,
-                                            onClick = {
-                                                displayType = it
-                                                expanded = false
-                                            },
-                                        )
-                                    },
-                                    onClick = {
-                                        displayType = it
-                                        expanded = false
-                                    },
-                                )
-                            }
                         }
                     }
                 }
