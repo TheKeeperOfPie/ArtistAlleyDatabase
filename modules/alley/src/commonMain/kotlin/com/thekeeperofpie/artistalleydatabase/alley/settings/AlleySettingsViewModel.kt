@@ -97,7 +97,7 @@ class AlleySettingsViewModel(
 
     private var importJob: Job? = null
 
-    private val authUseCase = authUseCaseFactory.create(viewModelScope)
+    private val authUseCase = authUseCaseFactory.create(viewModelScope, savedStateHandle)
 
     fun onEvent(event: AlleySettingsScreen.Event) = when (event) {
         is AlleySettingsScreen.Event.Import -> {

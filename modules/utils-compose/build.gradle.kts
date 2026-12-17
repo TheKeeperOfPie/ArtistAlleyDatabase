@@ -45,9 +45,9 @@ kotlin {
         }
         commonMain.dependencies {
             api(libs.androidx.appstate.transform)
+            api(libs.androidx.lifecycle.runtime.compose)
+            implementation(libs.androidx.lifecycle.viewmodel.compose)
             api(libs.compose.placeholder.material3)
-            api(libs.jetBrainsAndroidX.lifecycle.runtime.compose)
-            api(libs.jetBrainsAndroidX.lifecycle.viewmodel.compose)
             api(libs.jetBrainsAndroidX.navigation3.ui)
             api(libs.jetBrainsCompose.components.resources)
             api(libs.jetBrainsCompose.material3.windowSizeClass)
@@ -58,10 +58,9 @@ kotlin {
             api(projects.modules.utilsAppState)
             api(projects.modules.utilsScrollbars)
 
+            implementation(libs.androidx.lifecycle.viewmodel.navigation3)
             implementation(libs.coil3.coil.compose)
             implementation(libs.colormath.ext.jetpack.compose)
-            implementation(libs.jetBrainsAndroidX.lifecycle.runtime.compose)
-            implementation(libs.jetBrainsAndroidX.lifecycle.viewmodel.navigation3)
             implementation(libs.jetBrainsAndroidX.navigation.compose)
             implementation(libs.molecule.runtime)
             implementation(projects.modules.icons)

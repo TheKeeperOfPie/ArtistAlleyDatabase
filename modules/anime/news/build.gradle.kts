@@ -15,12 +15,12 @@ kotlin {
             api(libs.kotlinx.datetime)
             implementation(projects.modules.utils)
             implementation(projects.modules.utilsCompose)
+            implementation(libs.androidx.lifecycle.viewmodel.compose)
             implementation(libs.coil3.coil.compose)
             implementation(libs.compose.placeholder.material3)
             implementation(libs.human.readable)
             implementation(libs.jetBrainsAndroidX.navigation.compose)
             implementation(libs.ktor.client.core)
-            implementation(libs.jetBrainsAndroidX.lifecycle.viewmodel.compose)
             implementation(libs.xmlutil.serialization)
         }
     }

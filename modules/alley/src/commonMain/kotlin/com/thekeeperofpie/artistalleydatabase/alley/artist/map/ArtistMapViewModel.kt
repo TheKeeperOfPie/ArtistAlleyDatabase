@@ -1,10 +1,7 @@
 package com.thekeeperofpie.artistalleydatabase.alley.artist.map
 
-import androidx.appstate.transform.transform
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.thekeeperofpie.artistalleydatabase.alley.AlleyDestination
 import com.thekeeperofpie.artistalleydatabase.alley.artist.ArtistEntryDao
@@ -14,6 +11,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.settings.ArtistAlleySettings
 import com.thekeeperofpie.artistalleydatabase.alley.user.ArtistUserEntry
 import com.thekeeperofpie.artistalleydatabase.inject.NavigatorScope
 import com.thekeeperofpie.artistalleydatabase.utils.kotlin.CustomDispatchers
+import com.thekeeperofpie.artistalleydatabase.utils_app_state.TransformViewModel
 import com.thekeeperofpie.artistalleydatabase.utils_compose.getOrPut
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
@@ -38,10 +36,10 @@ class ArtistMapViewModel(
     settings: ArtistAlleySettings,
     @Assisted route: AlleyDestination.ArtistMap,
     @Assisted savedStateHandle: SavedStateHandle,
-) : ViewModel() {
+) : TransformViewModel(savedStateHandle) {
     val id = route.id
 
-    val artist by transform<ArtistEntryGridModel?>(null, viewModelScope) {
+    val artist by transform {
         val showOnlyConfirmedTags = settings.showOnlyConfirmedTags
         produceState<ArtistEntryGridModel?>(null, showOnlyConfirmedTags) {
             // Need to observe updates since it's possible to

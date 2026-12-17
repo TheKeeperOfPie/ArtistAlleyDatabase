@@ -1,6 +1,5 @@
 package com.thekeeperofpie.artistalleydatabase.alley.rallies.details
 
-import androidx.appstate.transform.transform
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Stable
@@ -11,9 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.compose.SavedStateHandleSaveableApi
 import androidx.lifecycle.viewmodel.compose.saveable
 import com.thekeeperofpie.artistalleydatabase.alley.AlleyDestination
 import com.thekeeperofpie.artistalleydatabase.alley.artist.ArtistEntry
@@ -30,6 +27,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.user.SeriesUserEntry
 import com.thekeeperofpie.artistalleydatabase.alley.user.StampRallyUserEntry
 import com.thekeeperofpie.artistalleydatabase.inject.NavigatorScope
 import com.thekeeperofpie.artistalleydatabase.utils.kotlin.CustomDispatchers
+import com.thekeeperofpie.artistalleydatabase.utils_app_state.TransformViewModel
 import com.thekeeperofpie.artistalleydatabase.utils_compose.state.Fixed
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
@@ -37,7 +35,6 @@ import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
-import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.debounce
@@ -46,7 +43,6 @@ import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 
-@OptIn(SavedStateHandleSaveableApi::class, FlowPreview::class)
 @AssistedInject
 class StampRallyDetailsViewModel(
     private val dispatchers: CustomDispatchers,
@@ -56,12 +52,12 @@ class StampRallyDetailsViewModel(
     private val userEntryDao: UserEntryDao,
     @Assisted route: AlleyDestination.StampRallyDetails,
     @Assisted savedStateHandle: SavedStateHandle,
-) : ViewModel() {
+) : TransformViewModel(savedStateHandle) {
     val year = route.year
     val id = route.id
     val initialImageIndex = route.initialImageIndex
 
-    internal val images by transform<List<CatalogImage>>(emptyList(), viewModelScope) {
+    internal val images by transform {
         if (!route.images.isNullOrEmpty()) {
             return@transform AlleyImageUtils.getRallyImages(route.year, route.images)
         }
@@ -74,7 +70,7 @@ class StampRallyDetailsViewModel(
         }.value
     }
 
-    internal val entry by transform<Entry?>(null, viewModelScope) {
+    internal val entry by transform {
         val entryWithArtists by produceState<StampRallyWithArtistsEntry?>(null) {
             value = stampRallyEntryDao.getEntryWithArtists(year, id)
         }
@@ -104,7 +100,7 @@ class StampRallyDetailsViewModel(
         )
     }
 
-    val series by transform<List<SeriesWithUserData>?>(null, viewModelScope) {
+    val series by transform {
         val entry = entry ?: return@transform null
         produceState<List<SeriesWithUserData>?>(null, entry) {
             seriesEntryDao.observeSeriesByIdsWithUserData(entry.stampRally.series)
@@ -116,7 +112,7 @@ class StampRallyDetailsViewModel(
         mutableStateOf(TextFieldState())
     }
 
-    val userNotesUpdatedAt by transform<Instant?>(null, viewModelScope) {
+    val userNotesUpdatedAt by transform {
         produceState<Instant?>(null) {
             userNotesDao.stampRallyNotes(id).collectLatest { value = it?.updatedAt }
         }.value

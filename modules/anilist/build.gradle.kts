@@ -34,13 +34,12 @@ kotlin {
             implementation(projects.modules.utilsCompose)
             implementation(projects.modules.utilsNetwork)
 
+            implementation(libs.androidx.lifecycle.viewmodel.compose)
             implementation(libs.apollo.engine.ktor)
             implementation(libs.apollo.runtime)
             implementation(libs.apollo.normalized.cache)
             implementation(libs.apollo.normalized.cache.sqlite)
-
             implementation(libs.human.readable)
-            implementation(libs.jetBrainsAndroidX.lifecycle.viewmodel.compose)
             implementation(libs.ktor.client.core)
             implementation(libs.stately.concurrent.collections)
             implementation(libs.uri.kmp)

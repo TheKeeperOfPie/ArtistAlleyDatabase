@@ -1,6 +1,5 @@
 package com.thekeeperofpie.artistalleydatabase.alley.artist.search
 
-import androidx.appstate.transform.transform
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,6 +16,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.ui.DisplaySettings
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.Link
 import com.thekeeperofpie.artistalleydatabase.utils.kotlin.CustomDispatchers
+import com.thekeeperofpie.artistalleydatabase.utils_app_state.AutomaticTransformScope
 import com.thekeeperofpie.artistalleydatabase.utils_app_state.rememberDebounced
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedInject
@@ -37,11 +37,13 @@ class ArtistSortFilterController(
     @Assisted private val lockedMerchId: String?,
     @Assisted private val allowSettingsBasedToggles: Boolean = true,
 ) {
+    private val transformScope = AutomaticTransformScope(scope, savedStateHandle, "ArtistSortFilterController")
+
     private var localShowOnlyConfirmedTags by savedStateHandle.saveable {
         mutableStateOf(settings.showOnlyConfirmedTags)
     }
 
-    private val merchTagData by transform(MerchTagData(emptyList()), scope) {
+    private val merchTagData by transformScope.transform {
         val dataYear = dataYear()
         produceState(MerchTagData(emptyList()), dataYear) {
             merchCache.merchTags(dataYear).collectLatest { value = it }
@@ -67,7 +69,7 @@ class ArtistSortFilterController(
 
     private val saveableState by savedStateHandle.saved { ArtistSortFilterSaveableState() }
 
-    private val seriesAutocompleteResults by transform(emptyList<SeriesInfo>(), scope) {
+    private val seriesAutocompleteResults by transformScope.transform {
         val query by rememberDebounced(saveableState.series.query.text.toString())
         produceState(emptyList(), query) {
             value = withContext(dispatchers.io) {

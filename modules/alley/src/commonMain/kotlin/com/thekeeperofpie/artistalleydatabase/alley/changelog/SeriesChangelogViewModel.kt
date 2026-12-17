@@ -1,16 +1,14 @@
 package com.thekeeperofpie.artistalleydatabase.alley.changelog
 
-import androidx.appstate.transform.transform
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
 import com.thekeeperofpie.artistalleydatabase.alley.data.SeriesEntryChangelog
 import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesEntryCache
 import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesEntryDao
 import com.thekeeperofpie.artistalleydatabase.alley.tags.SeriesImageLoader
 import com.thekeeperofpie.artistalleydatabase.inject.NavigatorScope
+import com.thekeeperofpie.artistalleydatabase.utils_app_state.TransformViewModel
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
@@ -25,9 +23,9 @@ class SeriesChangelogViewModel(
     seriesEntryDao: SeriesEntryDao,
     private val seriesImageLoader: SeriesImageLoader,
     @Assisted savedStateHandle: SavedStateHandle,
-) : ViewModel() {
+) : TransformViewModel(savedStateHandle) {
 
-    val changes by transform(emptyList<SeriesChangelogScreen.DayChange>(), viewModelScope) {
+    val changes by transform {
         val seriesChangelog by produceState<List<SeriesEntryChangelog>>(emptyList()) {
             value = seriesEntryDao.getSeriesChangelog()
         }

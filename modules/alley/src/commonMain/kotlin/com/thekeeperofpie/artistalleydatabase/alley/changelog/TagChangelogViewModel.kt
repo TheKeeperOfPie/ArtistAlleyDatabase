@@ -1,11 +1,9 @@
 package com.thekeeperofpie.artistalleydatabase.alley.changelog
 
-import androidx.appstate.transform.transform
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.saveable
 import com.thekeeperofpie.artistalleydatabase.alley.artist.ArtistEntryDao
@@ -22,6 +20,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.user.SeriesUserEntry
 import com.thekeeperofpie.artistalleydatabase.inject.NavigatorScope
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
 import com.thekeeperofpie.artistalleydatabase.utils.kotlin.CustomDispatchers
+import com.thekeeperofpie.artistalleydatabase.utils_app_state.TransformViewModel
 import com.thekeeperofpie.artistalleydatabase.utils_compose.getOrPut
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
@@ -49,11 +48,11 @@ class TagChangelogViewModel(
     @Assisted private val seriesId: String? = null,
     @Assisted private val merchId: String? = null,
     @Assisted savedStateHandle: SavedStateHandle,
-) : ViewModel() {
+) : TransformViewModel(savedStateHandle) {
 
     var showOnlyConfirmedTags by savedStateHandle.saveable { mutableStateOf(settings.showOnlyConfirmedTags) }
 
-    val series by transform<SeriesWithUserData?>(null, viewModelScope) {
+    val series by transform {
         produceState<SeriesWithUserData?>(null, seriesId) {
             if (seriesId != null) {
                 seriesEntryDao.getSeriesByIdWithUserData(seriesId).collectLatest { value = it }
@@ -61,7 +60,7 @@ class TagChangelogViewModel(
         }.value
     }
 
-    val merch by transform<MerchWithUserData?>(null, viewModelScope) {
+    val merch by transform {
         produceState<MerchWithUserData?>(null, merchId) {
             if (merchId != null) {
                 merchEntryDao.getMerchById(merchId).collectLatest { value = it }
@@ -72,7 +71,7 @@ class TagChangelogViewModel(
     private val randomSeed =
         savedStateHandle.getOrPut("randomSeed") { Random.nextInt().absoluteValue }
 
-    val changes by transform<List<TagChangelogScreen.DayChange>>(emptyList(), viewModelScope) {
+    val changes by transform {
         val changelog by produceState(emptyList()) {
             val artists = artistEntryDao.getChangelog(dataYear, false)
                 .map(ChangelogEntry::Artist)

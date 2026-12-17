@@ -1,12 +1,10 @@
 package com.thekeeperofpie.artistalleydatabase.alley.changelog.favorites
 
-import androidx.appstate.transform.transform
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.saveable
 import com.thekeeperofpie.artistalleydatabase.alley.changelog.ChangelogEntry
@@ -17,6 +15,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesEntryCache
 import com.thekeeperofpie.artistalleydatabase.alley.settings.ArtistAlleySettings
 import com.thekeeperofpie.artistalleydatabase.inject.NavigatorScope
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
+import com.thekeeperofpie.artistalleydatabase.utils_app_state.TransformViewModel
 import com.thekeeperofpie.artistalleydatabase.utils_compose.getOrPut
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
@@ -37,17 +36,14 @@ class FavoritesChangelogViewModel(
     userEntryDao: UserEntryDao,
     @Assisted private val dataYear: DataYear,
     @Assisted savedStateHandle: SavedStateHandle,
-) : ViewModel() {
+) : TransformViewModel(savedStateHandle) {
 
     var showOnlyConfirmedTags by savedStateHandle.saveable { mutableStateOf(settings.showOnlyConfirmedTags) }
 
     private val randomSeed =
         savedStateHandle.getOrPut("randomSeed") { Random.nextInt().absoluteValue }
 
-    private val input by transform<Input>(
-        initialValue = Input(showOnlyConfirmedTags, emptySet(), emptySet()),
-        scope = viewModelScope,
-    ) {
+    private val input by transform {
         val tagFavorites by produceState(TagFavorites(emptySet(), emptySet())) {
             userEntryDao.getTagFavorites()
                 .mapLatest {
@@ -64,6 +60,7 @@ class FavoritesChangelogViewModel(
 
     val useCase = useCaseFactory.create(
         scope = viewModelScope,
+        savedStateHandle = savedStateHandle,
         dataYear = dataYear,
         randomSeed = randomSeed,
         input = ::input,

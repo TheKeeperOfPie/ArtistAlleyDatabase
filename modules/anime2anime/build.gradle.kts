@@ -19,8 +19,8 @@ kotlin {
             implementation(projects.modules.utilsBuildConfig)
             implementation(projects.modules.utilsCompose)
 
+            implementation(libs.androidx.lifecycle.viewmodel.compose)
             implementation(libs.coil3.coil.compose)
-            implementation(libs.jetBrainsAndroidX.lifecycle.viewmodel.compose)
             implementation(libs.molecule.runtime)
         }
     }

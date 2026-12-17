@@ -1,13 +1,10 @@
 package com.thekeeperofpie.artistalleydatabase.alley.rallies.search
 
-import androidx.appstate.transform.transform
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.saveable
 import androidx.paging.Pager
@@ -24,6 +21,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.user.StampRallyUserEntry
 import com.thekeeperofpie.artistalleydatabase.inject.NavigatorScope
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
 import com.thekeeperofpie.artistalleydatabase.utils.kotlin.CustomDispatchers
+import com.thekeeperofpie.artistalleydatabase.utils_app_state.TransformViewModel
 import com.thekeeperofpie.artistalleydatabase.utils_compose.state.Fixed
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
@@ -53,7 +51,7 @@ class StampRallySearchViewModel(
     @Assisted val lockedYear: DataYear?,
     @Assisted lockedSeries: String?,
     @Assisted private val savedStateHandle: SavedStateHandle,
-) : ViewModel() {
+) : TransformViewModel(savedStateHandle) {
     val randomSeed = Random.nextInt().absoluteValue
     private val mutationUpdates = MutableSharedFlow<StampRallyUserEntry>(5, 5)
 
@@ -74,7 +72,7 @@ class StampRallySearchViewModel(
             }
         }
 
-    private val lockedSeriesEntry by transform<SeriesInfo?>(null, viewModelScope) {
+    private val lockedSeriesEntry by transform {
         produceState<SeriesInfo?>(null, lockedSeries) {
             if (lockedSeries != null) {
                 seriesEntryDao.getSeriesById(lockedSeries)
@@ -92,7 +90,7 @@ class StampRallySearchViewModel(
 
     private val query by savedStateHandle.saveable(saver = TextFieldState.Saver.Fixed) { TextFieldState() }
 
-    private val unfilteredCount by transform(0, viewModelScope) {
+    private val unfilteredCount by transform {
         val year = dataYear
         val query = query.text.toString()
         produceState(0, year, query) {

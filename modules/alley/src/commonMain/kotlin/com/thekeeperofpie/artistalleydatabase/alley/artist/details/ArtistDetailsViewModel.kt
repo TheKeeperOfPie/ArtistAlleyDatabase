@@ -1,6 +1,5 @@
 package com.thekeeperofpie.artistalleydatabase.alley.artist.details
 
-import androidx.appstate.transform.transform
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Stable
@@ -10,12 +9,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.SavedStateHandleSaveableApi
 import androidx.lifecycle.viewmodel.compose.saveable
 import com.thekeeperofpie.artistalleydatabase.alley.AlleyDestination
-import com.thekeeperofpie.artistalleydatabase.alley.artist.ArtistEntry
 import com.thekeeperofpie.artistalleydatabase.alley.artist.ArtistEntryDao
 import com.thekeeperofpie.artistalleydatabase.alley.artist.ArtistWithUserData
 import com.thekeeperofpie.artistalleydatabase.alley.database.UserEntryDao
@@ -33,6 +30,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.settings.ArtistAlleySettings
 import com.thekeeperofpie.artistalleydatabase.inject.NavigatorScope
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
 import com.thekeeperofpie.artistalleydatabase.utils.kotlin.CustomDispatchers
+import com.thekeeperofpie.artistalleydatabase.utils_app_state.TransformViewModel
 import com.thekeeperofpie.artistalleydatabase.utils_compose.state.Fixed
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
@@ -64,7 +62,7 @@ class ArtistDetailsViewModel(
     private val navigator: AlleyNavigator,
     @Assisted private val route: AlleyDestination.ArtistDetails,
     @Assisted savedStateHandle: SavedStateHandle,
-) : ViewModel() {
+) : TransformViewModel(savedStateHandle) {
     val year = route.year
     val initialImageIndex = route.imageIndex ?: 0
 
@@ -73,7 +71,7 @@ class ArtistDetailsViewModel(
         requestedShowFallback or settings.showOutdatedCatalogs
     }
 
-    val entry by transform<Entry?>(null, viewModelScope) {
+    val entry by transform {
         val entryWithStampRallies by produceState<ArtistWithStampRalliesEntry?>(null) {
             when {
                 route.id == null && route.booth != null -> {
@@ -143,7 +141,7 @@ class ArtistDetailsViewModel(
         }
     }
 
-    val otherArtists by transform<List<ArtistEntry>>(emptyList(), viewModelScope) {
+    val otherArtists by transform {
         val booth = entry?.artist?.booth?.ifBlank { null } ?: return@transform emptyList()
         val artistId = id
         produceState(emptyList()) {
@@ -151,7 +149,7 @@ class ArtistDetailsViewModel(
         }.value
     }
 
-    val seriesInferred by transform<List<SeriesWithUserData>?>(null, viewModelScope) {
+    val seriesInferred by transform {
         val entry = entry ?: return@transform null
         produceState<List<SeriesWithUserData>?>(null, entry) {
             seriesEntryDao.observeSeriesByIdsWithUserData(entry.artist.seriesInferred)
@@ -159,7 +157,7 @@ class ArtistDetailsViewModel(
         }.value
     }
 
-    val seriesConfirmed by transform<List<SeriesWithUserData>?>(null, viewModelScope) {
+    val seriesConfirmed by transform {
         val entry = entry ?: return@transform null
         produceState<List<SeriesWithUserData>?>(null, entry) {
             seriesEntryDao.observeSeriesByIdsWithUserData(entry.artist.seriesConfirmed)
@@ -167,7 +165,7 @@ class ArtistDetailsViewModel(
         }.value
     }
 
-    val otherYears by transform<List<DataYear>>(emptyList(), viewModelScope) {
+    val otherYears by transform {
         val id = id ?: return@transform emptyList()
         produceState(emptyList()) {
             value = (DataYear.entries - year)
@@ -175,7 +173,7 @@ class ArtistDetailsViewModel(
         }.value
     }
 
-    val seriesImages by transform<Map<String, String>>(emptyMap(), viewModelScope) {
+    val seriesImages by transform {
         val seriesInferred = seriesInferred ?: return@transform emptyMap()
         val seriesConfirmed = seriesConfirmed ?: return@transform emptyMap()
         produceState(emptyMap(), seriesInferred, seriesConfirmed) {
@@ -190,7 +188,7 @@ class ArtistDetailsViewModel(
         mutableStateOf(TextFieldState())
     }
 
-    val userNotesUpdatedAt by transform<Instant?>(null, viewModelScope) {
+    val userNotesUpdatedAt by transform {
         produceState<Instant?>(null) {
             val id = snapshotFlow { id }.filterNotNull().first()
             userNotesDao.artistNotes(id, year).collectLatest { value = it?.updatedAt }

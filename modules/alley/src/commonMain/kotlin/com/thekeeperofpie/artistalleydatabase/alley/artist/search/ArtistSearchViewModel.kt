@@ -1,13 +1,10 @@
 package com.thekeeperofpie.artistalleydatabase.alley.artist.search
 
-import androidx.appstate.transform.transform
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.saveable
 import androidx.paging.Pager
@@ -26,6 +23,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.user.ArtistUserEntry
 import com.thekeeperofpie.artistalleydatabase.inject.NavigatorScope
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
 import com.thekeeperofpie.artistalleydatabase.utils.kotlin.CustomDispatchers
+import com.thekeeperofpie.artistalleydatabase.utils_app_state.TransformViewModel
 import com.thekeeperofpie.artistalleydatabase.utils_compose.getOrPut
 import com.thekeeperofpie.artistalleydatabase.utils_compose.paging.mapOnIO
 import com.thekeeperofpie.artistalleydatabase.utils_compose.state.Fixed
@@ -62,7 +60,7 @@ class ArtistSearchViewModel(
     @Assisted val lockedMerch: String?,
     @Assisted lockedSerializedBooths: String?,
     @Assisted savedStateHandle: SavedStateHandle,
-) : ViewModel() {
+) : TransformViewModel(savedStateHandle) {
 
     val lockedBooths = lockedSerializedBooths?.let { serializedBooths ->
         val booths = mutableSetOf<String>()
@@ -98,7 +96,7 @@ class ArtistSearchViewModel(
             }
         }
 
-    val lockedSeriesEntry by transform<SeriesInfo?>(null, viewModelScope) {
+    val lockedSeriesEntry by transform {
         produceState<SeriesInfo?>(null, lockedSeries) {
             if (lockedSeries != null) {
                 seriesEntryDao.getSeriesById(lockedSeries)
@@ -121,7 +119,7 @@ class ArtistSearchViewModel(
 
     val query by savedStateHandle.saveable(saver = TextFieldState.Saver.Fixed) { TextFieldState() }
 
-    val unfilteredCount by transform(0, viewModelScope) {
+    val unfilteredCount by transform {
         val year = year
         val query = query.text.toString()
         val lockedSeriesEntry = lockedSeriesEntry
@@ -171,7 +169,7 @@ class ArtistSearchViewModel(
         .flowOn(dispatchers.io)
         .cachedIn(viewModelScope)
 
-    val hasRallies by transform(false, viewModelScope) {
+    val hasRallies by transform {
         val year = year
         produceState(false, year) {
             if (lockedSeries != null) {

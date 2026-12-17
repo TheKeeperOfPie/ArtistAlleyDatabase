@@ -1,10 +1,7 @@
 package com.thekeeperofpie.artistalleydatabase.alley.map
 
-import androidx.appstate.transform.transform
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.thekeeperofpie.artistalleydatabase.alley.artist.ArtistEntryDao
 import com.thekeeperofpie.artistalleydatabase.alley.artist.ArtistEntryGridModel
@@ -17,6 +14,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.user.ArtistUserEntry
 import com.thekeeperofpie.artistalleydatabase.inject.NavigatorScope
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
 import com.thekeeperofpie.artistalleydatabase.utils.kotlin.CustomDispatchers
+import com.thekeeperofpie.artistalleydatabase.utils_app_state.TransformViewModel
 import com.thekeeperofpie.artistalleydatabase.utils_compose.LoadingResult
 import com.thekeeperofpie.artistalleydatabase.utils_compose.getOrPut
 import dev.zacsweers.metro.Assisted
@@ -40,8 +38,8 @@ class MapViewModel(
     private val settings: ArtistAlleySettings,
     @Assisted dataYear: () -> DataYear,
     @Assisted savedStateHandle: SavedStateHandle,
-) : ViewModel() {
-    val gridData by transform<LoadingResult<GridData>>(LoadingResult.loading(), viewModelScope) {
+) : TransformViewModel(savedStateHandle) {
+    val gridData by transform {
         val showOutdatedCatalogs = settings.showOutdatedCatalogs
         val showRandomCatalogImage = settings.showRandomCatalogImage
         val dataYear = dataYear()

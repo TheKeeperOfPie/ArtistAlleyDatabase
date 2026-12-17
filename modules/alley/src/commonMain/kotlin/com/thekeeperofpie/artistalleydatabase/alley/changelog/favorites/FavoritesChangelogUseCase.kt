@@ -1,9 +1,9 @@
 package com.thekeeperofpie.artistalleydatabase.alley.changelog.favorites
 
-import androidx.appstate.transform.transform
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.lifecycle.SavedStateHandle
 import com.thekeeperofpie.artistalleydatabase.alley.artist.ArtistEntryDao
 import com.thekeeperofpie.artistalleydatabase.alley.changelog.ChangelogEntry
 import com.thekeeperofpie.artistalleydatabase.alley.changelog.StampRallyChangelogEntry
@@ -12,6 +12,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.changelog.sortRalliesForChan
 import com.thekeeperofpie.artistalleydatabase.alley.changelog.toChangelogEntry
 import com.thekeeperofpie.artistalleydatabase.alley.rallies.StampRallyEntryDao
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
+import com.thekeeperofpie.artistalleydatabase.utils_app_state.AutomaticTransformScope
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -21,16 +22,16 @@ class FavoritesChangelogUseCase<Input>(
     artistEntryDao: ArtistEntryDao,
     stampRallyEntryDao: StampRallyEntryDao,
     @Assisted scope: CoroutineScope,
+    @Assisted savedStateHandle: SavedStateHandle,
     @Assisted randomSeed: Int,
     @Assisted dataYear: DataYear,
     @Assisted input: () -> Input,
     @Assisted private val filterArtist: ChangelogEntry.Artist.(Input) -> Boolean,
     @Assisted private val filterRally: StampRallyChangelogEntry.(Input) -> Boolean,
 ) {
-    private val changelog by transform<List<Pair<LocalDate, List<ChangelogEntry>>>>(
-        initialValue = emptyList(),
-        scope = scope,
-    ) {
+    private val transformScope = AutomaticTransformScope(scope, savedStateHandle, "FavoritesChangelogUseCase")
+
+    private val changelog by transformScope.transform {
         produceState(emptyList(), dataYear, randomSeed) {
             val artists = artistEntryDao.getChangelog(dataYear, false)
                 .map(ChangelogEntry::Artist)
@@ -110,6 +111,7 @@ class FavoritesChangelogUseCase<Input>(
     ) {
         fun <Input> create(
             @Assisted scope: CoroutineScope,
+            @Assisted savedStateHandle: SavedStateHandle,
             @Assisted dataYear: DataYear,
             @Assisted randomSeed: Int,
             @Assisted input: () -> Input,
@@ -119,6 +121,7 @@ class FavoritesChangelogUseCase<Input>(
             artistEntryDao = artistEntryDao,
             stampRallyEntryDao = stampRallyEntryDao,
             scope = scope,
+            savedStateHandle = savedStateHandle,
             dataYear = dataYear,
             randomSeed = randomSeed,
             input = input,

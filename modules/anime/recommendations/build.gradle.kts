@@ -17,10 +17,10 @@ kotlin {
             implementation(projects.modules.utils)
             implementation(projects.modules.utilsCompose)
 
+            implementation(libs.androidx.lifecycle.viewmodel.compose)
             implementation(libs.coil3.coil.compose)
             implementation(libs.compose.placeholder.material3)
             implementation(libs.jetBrainsAndroidX.navigation.compose)
-            implementation(libs.jetBrainsAndroidX.lifecycle.viewmodel.compose)
             implementation(libs.stately.concurrent.collections)
         }
     }

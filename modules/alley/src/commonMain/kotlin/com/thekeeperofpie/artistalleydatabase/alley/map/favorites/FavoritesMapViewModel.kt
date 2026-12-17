@@ -1,14 +1,10 @@
 package com.thekeeperofpie.artistalleydatabase.alley.map.favorites
 
-import androidx.appstate.transform.transform
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.saveable
 import com.thekeeperofpie.artistalleydatabase.alley.artist.ArtistEntryDao
 import com.thekeeperofpie.artistalleydatabase.alley.data.toMerchInfo
@@ -23,6 +19,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.tags.TagAutocomplete
 import com.thekeeperofpie.artistalleydatabase.inject.NavigatorScope
 import com.thekeeperofpie.artistalleydatabase.utils.kotlin.ApplicationScope
 import com.thekeeperofpie.artistalleydatabase.utils.kotlin.CustomDispatchers
+import com.thekeeperofpie.artistalleydatabase.utils_app_state.TransformViewModel
 import com.thekeeperofpie.artistalleydatabase.utils_compose.state.Fixed
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
@@ -42,7 +39,7 @@ class FavoritesMapViewModel(
     merchEntryDao: MerchEntryDao,
     seriesEntryDao: SeriesEntryDao,
     @Assisted savedStateHandle: SavedStateHandle,
-) : ViewModel() {
+) : TransformViewModel(savedStateHandle) {
 
     val tagAutocomplete = TagAutocomplete(
         applicationScope = applicationScope,
@@ -56,7 +53,7 @@ class FavoritesMapViewModel(
     var seriesRowIdIn by savedStateHandle.saveable { mutableStateOf(emptyList<SeriesRowId>()) }
     var merchIdIn by savedStateHandle.saveable { mutableStateOf(emptyList<String>()) }
 
-    val tagResults by transform(emptyList<MerchInfo>() to emptyList<SeriesInfo>(), viewModelScope) {
+    val tagResults by transform {
         val query = query.text.toString()
         produceState(emptyList<MerchInfo>() to emptyList(), query) {
             if (query.isNotEmpty()) {
@@ -69,7 +66,7 @@ class FavoritesMapViewModel(
         }.value
     }
 
-    val highlightedBooths by transform<Set<String>>(emptySet(), viewModelScope) {
+    val highlightedBooths by transform {
         val seriesRowIdIn = seriesRowIdIn
         val merchIdIn = merchIdIn
         if (seriesRowIdIn.isEmpty() && merchIdIn.isEmpty()) {

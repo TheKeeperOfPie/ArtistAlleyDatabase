@@ -1,17 +1,14 @@
 package com.thekeeperofpie.artistalleydatabase.alley.metrics
 
-import androidx.appstate.transform.transform
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.saveable
 import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesEntryCache
 import com.thekeeperofpie.artistalleydatabase.alley.settings.ArtistAlleySettings
 import com.thekeeperofpie.artistalleydatabase.inject.NavigatorScope
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
+import com.thekeeperofpie.artistalleydatabase.utils_app_state.TransformViewModel
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
@@ -25,7 +22,7 @@ class MetricsViewModel(
     private val metricsDao: MetricsDao,
     val seriesEntryCache: SeriesEntryCache,
     @Assisted savedStateHandle: SavedStateHandle,
-) : ViewModel() {
+) : TransformViewModel(savedStateHandle) {
 
     var dataYear: DataYear
         get() = settings.dataYear
@@ -33,7 +30,7 @@ class MetricsViewModel(
 
     var includeInferred by savedStateHandle.saveable { mutableStateOf(false) }
 
-    internal val data by transform(Data(), viewModelScope) {
+    internal val data by transform {
         val year = dataYear
         val includeInferred = includeInferred
         produceState(Data(), year, includeInferred) {

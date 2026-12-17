@@ -1,6 +1,5 @@
 package com.thekeeperofpie.artistalleydatabase.alley.favorite
 
-import androidx.appstate.transform.transform
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -8,7 +7,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.saveable
 import androidx.paging.Pager
@@ -54,6 +52,7 @@ import com.thekeeperofpie.artistalleydatabase.inject.NavigatorScope
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
 import com.thekeeperofpie.artistalleydatabase.utils.buildconfig.BuildConfig
 import com.thekeeperofpie.artistalleydatabase.utils.kotlin.CustomDispatchers
+import com.thekeeperofpie.artistalleydatabase.utils_app_state.TransformViewModel
 import com.thekeeperofpie.artistalleydatabase.utils_compose.getOrPut
 import com.thekeeperofpie.artistalleydatabase.utils_compose.paging.enforceUniqueIds
 import com.thekeeperofpie.artistalleydatabase.utils_compose.paging.mapOnIO
@@ -92,7 +91,7 @@ class FavoritesViewModel(
     private val navigator: AlleyNavigator,
     authUseCaseFactory: AlleyAuthUseCase.Factory,
     @Assisted savedStateHandle: SavedStateHandle,
-) : ViewModel() {
+) : TransformViewModel(savedStateHandle) {
 
     private var year
         get() = settings.dataYear
@@ -124,7 +123,7 @@ class FavoritesViewModel(
         Triple(query.text.toString(), year, settings.showOnlyConfirmedTags)
     }
 
-    private val artistsUnfilteredCount by transform(0, viewModelScope) {
+    private val artistsUnfilteredCount by transform {
         val year = year
         val query = query.text.toString()
         produceState(0, year, query) {
@@ -163,7 +162,7 @@ class FavoritesViewModel(
         .flowOn(dispatchers.io)
         .cachedIn(viewModelScope)
 
-    private val stampRallyUnfilteredCount by transform(0, viewModelScope) {
+    private val stampRallyUnfilteredCount by transform {
         val year = year
         val query = query.text.toString()
         produceState(0, year, query) {
@@ -253,7 +252,7 @@ class FavoritesViewModel(
     private val seriesMutationUpdates = MutableSharedFlow<SeriesUserEntry>(5, 5)
     private val merchMutationUpdates = MutableSharedFlow<MerchUserEntry>(5, 5)
 
-    private val authUseCase = authUseCaseFactory.create(viewModelScope)
+    private val authUseCase = authUseCaseFactory.create(viewModelScope, savedStateHandle)
 
     val state = State(
         randomSeed = randomSeed,

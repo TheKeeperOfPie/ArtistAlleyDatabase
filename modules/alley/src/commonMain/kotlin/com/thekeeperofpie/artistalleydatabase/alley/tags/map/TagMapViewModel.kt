@@ -1,15 +1,12 @@
 package com.thekeeperofpie.artistalleydatabase.alley.tags.map
 
-import androidx.appstate.transform.transform
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
 import com.thekeeperofpie.artistalleydatabase.alley.settings.ArtistAlleySettings
 import com.thekeeperofpie.artistalleydatabase.alley.tags.TagEntryDao
 import com.thekeeperofpie.artistalleydatabase.inject.NavigatorScope
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
+import com.thekeeperofpie.artistalleydatabase.utils_app_state.TransformViewModel
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
@@ -25,8 +22,8 @@ class TagMapViewModel(
     @Assisted series: String?,
     @Assisted merch: String?,
     @Assisted savedStateHandle: SavedStateHandle,
-) : ViewModel() {
-    val booths by transform<Set<String>>(emptySet(), viewModelScope) {
+) : TransformViewModel(savedStateHandle) {
+    val booths by transform {
         val dataYear = settings.dataYear
         val year = year ?: dataYear
         val showOnlyConfirmedTags = settings.showOnlyConfirmedTags

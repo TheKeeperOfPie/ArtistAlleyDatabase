@@ -1,7 +1,7 @@
 package com.thekeeperofpie.artistalleydatabase.alley.user
 
-import androidx.appstate.transform.transform
-import androidx.compose.runtime.getValue
+import androidx.lifecycle.SavedStateHandle
+import com.thekeeperofpie.artistalleydatabase.utils_app_state.AutomaticTransformScope
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedInject
 import kotlinx.coroutines.CoroutineScope
@@ -9,9 +9,12 @@ import kotlinx.coroutines.CoroutineScope
 @AssistedInject
 class AlleyAuthUseCase(
     @Assisted val scope: CoroutineScope,
+    @Assisted val savedStateHandle: SavedStateHandle,
     val userAuth: AlleyUserAuth,
 ) {
-    val state by transform(State(false, false), scope) {
+    private val transformScope = AutomaticTransformScope(scope, savedStateHandle, "AlleyAuthUseCase")
+
+    val state by transformScope.transform {
         val needsPassword = when (userAuth.passwordState) {
             AlleyUserPasswordState.NOT_NEEDED,
             AlleyUserPasswordState.CORRECT,

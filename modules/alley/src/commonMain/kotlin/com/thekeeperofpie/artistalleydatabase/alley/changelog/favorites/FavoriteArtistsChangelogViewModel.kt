@@ -1,11 +1,9 @@
 package com.thekeeperofpie.artistalleydatabase.alley.changelog.favorites
 
-import androidx.appstate.transform.transform
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.thekeeperofpie.artistalleydatabase.alley.changelog.ChangelogEntry
 import com.thekeeperofpie.artistalleydatabase.alley.changelog.toChangelogEntry
@@ -13,7 +11,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.database.UserEntryDao
 import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesEntryCache
 import com.thekeeperofpie.artistalleydatabase.inject.NavigatorScope
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
-import com.thekeeperofpie.artistalleydatabase.utils.kotlin.CustomDispatchers
+import com.thekeeperofpie.artistalleydatabase.utils_app_state.TransformViewModel
 import com.thekeeperofpie.artistalleydatabase.utils_compose.getOrPut
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
@@ -29,21 +27,17 @@ import kotlin.uuid.Uuid
 
 @AssistedInject
 class FavoriteArtistsChangelogViewModel(
-    dispatchers: CustomDispatchers,
     val seriesEntryCache: SeriesEntryCache,
     useCaseFactory: FavoritesChangelogUseCase.Factory,
     userEntryDao: UserEntryDao,
     @Assisted private val dataYear: DataYear,
     @Assisted savedStateHandle: SavedStateHandle,
-) : ViewModel() {
+) : TransformViewModel(savedStateHandle) {
 
     private val randomSeed =
         savedStateHandle.getOrPut("randomSeed") { Random.nextInt().absoluteValue }
 
-    private val input by transform<Input>(
-        initialValue = Input(emptySet(), emptySet(), emptySet()),
-        scope = viewModelScope,
-    ) {
+    private val input by transform {
         val artistFavorites by produceState(emptySet(), dataYear) {
             userEntryDao.getArtistFavorites(dataYear)
                 .mapLatest {
@@ -64,6 +58,7 @@ class FavoriteArtistsChangelogViewModel(
 
     val useCase = useCaseFactory.create(
         scope = viewModelScope,
+        savedStateHandle = savedStateHandle,
         dataYear = dataYear,
         randomSeed = randomSeed,
         input = ::input,

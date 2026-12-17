@@ -24,8 +24,8 @@ kotlin {
             implementation(projects.modules.icons)
             implementation(projects.modules.settings.ui)
 
+            implementation(libs.androidx.lifecycle.viewmodel.compose)
             implementation(libs.coil3.coil.compose)
-            implementation(libs.jetBrainsAndroidX.lifecycle.viewmodel.compose)
         }
     }
 }

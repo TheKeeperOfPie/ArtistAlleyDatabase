@@ -13,7 +13,7 @@ kotlin {
         commonMain.dependencies {
             api(projects.modules.utils)
             api(projects.modules.utilsCompose)
-            implementation(libs.jetBrainsAndroidX.lifecycle.viewmodel.compose)
+            implementation(libs.androidx.lifecycle.viewmodel.compose)
             implementation(libs.jetBrainsCompose.ui.tooling.preview)
             implementation(projects.modules.icons)
         }
