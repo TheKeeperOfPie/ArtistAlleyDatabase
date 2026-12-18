@@ -5,7 +5,7 @@ androidx-activity = "1.13.0"
 androidx-annotation = "1.11.0"
 androidx-appstate-transform = "1.0.0-alpha05"
 androidx-browser = "1.10.0"
-androidx-core = "1.19.1"
+androidx-core = "1.20.0"
 androidx-lifecycle = "2.12.0-rc01"
 androidx-media3 = "1.11.1"
 androidx-paging = "3.5.3"
@@ -24,14 +24,11 @@ apollo = "4.4.3"
 apolloKtor = "0.1.1"
 big-num = "0.4.0"
 build-konfig = "0.24.1"
-burst = "2.14.0"
-coil = "3.6.3"
+burst = "2.15.0"
+coil = "3.7.0"
 colormath = "3.7.1"
 composable-preview-scanner = "0.11.1"
-compose-unstyled = "2.10.2"
-# Compose Unstyled 2 removes a lot of APIs, need to migrate all ScrollAreas
-#noinspection NewerVersionAvailable
-compose-unstyled-legacy = "1.49.9"
+compose-unstyled = "2.11.0"
 concurrent-priority-queue = "1.3.6"
 diff-utils = "1.4.0"
 file-kit = "0.17.1"
@@ -46,28 +43,27 @@ graph-ql-java = "26.2"
 html-converter = "1.1.1"
 html-text = "1.6.0"
 human-readable = "2.0.0"
-jetbrains-androidx-lifecycle = "2.11.0"
 jetbrains-androidx-navigation = "2.10.0"
 jetbrains-androidx-navigation3 = "1.2.0"
 jetbrains-androidx-navigationevent = "1.1.0"
-jetbrains-compose-material3 = "1.13.0"
+jetbrains-compose-material3 = "1.14.0-alpha01"
 jetbrains-compose-material3-adaptive = "1.4.0-alpha01"
-jetbrains-compose-material3-adaptive-navigation-suite = "1.13.0"
-jetbrains-compose-multiplatform-plugin = "1.13.0"
-jetbrains-compose-multiplatform-runtime = "1.13.0"
-jetbrains-compose-multiplatform-window-sizeclass = "1.13.0"
+jetbrains-compose-material3-adaptive-navigation-suite = "1.14.0-alpha01"
+jetbrains-compose-multiplatform-plugin = "1.14.0-alpha01"
+jetbrains-compose-multiplatform-runtime = "1.14.0-alpha01"
+jetbrains-compose-multiplatform-window-sizeclass = "1.14.0-alpha01"
 jimfs = "1.3.2"
 json-tree = "2.8.0"
 jsoup = "1.24.1"
 junit = "4.13.2"
-kermit = "2.2.0"
+kermit = "2.2.1"
 kotest = "6.2.7"
 kotlin-core = "2.5.0"
 kotlin-coroutines = "1.11.0"
 kotlin-datetime = "0.8.0"
 kotlin-io = "0.9.3"
 kotlin-serialization = "1.13.0"
-kotlin-wrappers = "2026.12.0"
+kotlin-wrappers = "2026.12.1"
 kotlinx-browser = "0.6.1"
 ksoup = "0.2.6"
 ktor = "3.6.2"
@@ -81,8 +77,8 @@ multiplatform-markdown = "0.46.0"
 okhttp = "5.5.1"
 placeholder = "1.0.12"
 qrose = "1.3.1"
-roborazzi = "1.81.0"
-scrimage = "4.6.11"
+roborazzi = "1.82.0"
+scrimage = "4.6.13"
 shared = "0.0.1"
 #noinspection NewerVersionAvailable
 skrape-it = "1.3.0-alpha.1"
@@ -135,7 +131,6 @@ com-mikepenz-aboutlibraries-plugin-gradle-plugin = { group = "com.mikepenz.about
 composable-preview-scanner = { module = "io.github.sergio-sastre.ComposablePreviewScanner:android", version.ref = "composable-preview-scanner" }
 compose-compiler-gradle-plugin = { group = "org.jetbrains.kotlin", name = "compose-compiler-gradle-plugin", version.ref = "kotlin-core" }
 compose-placeholder-material3 = { group = "com.eygraber", name = "compose-placeholder-material3", version.ref = "placeholder" }
-composeunstyled-primitives = { group = "com.composables", name = "composeunstyled-primitives", version.ref = "compose-unstyled-legacy" }
 composeunstyled-scrollbars = { module = "com.composables:composeunstyled-scrollbars", version.ref = "compose-unstyled" }
 concurrent-priority-queue = { module = "io.github.karloti:concurrent-priority-queue", version.ref = "concurrent-priority-queue" }
 dev-zacsweers-metro-gradle-plugin = { group = "dev.zacsweers.metro", name = "dev.zacsweers.metro.gradle.plugin", version.ref = "metro" }
@@ -165,11 +160,15 @@ jetBrainsCompose-runtime = { group = "org.jetbrains.compose.runtime", name = "ru
 jetBrainsCompose-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "jetbrains-compose-multiplatform-runtime" }
 jetBrainsCompose-ui-backhandler = { group = "org.jetbrains.compose.ui", name = "ui-backhandler", version.ref = "jetbrains-compose-multiplatform-runtime" }
 jetBrainsCompose-ui-test = { module = "org.jetbrains.compose.ui:ui-test", version.ref = "jetbrains-compose-multiplatform-runtime" }
+# library-compose.gradle.kts
+#noinspection UnusedVersionCatalogEntry
 jetBrainsCompose-ui-tooling = { module = "org.jetbrains.compose.ui:ui-tooling", version.ref = "jetbrains-compose-multiplatform-runtime" }
 jetBrainsCompose-ui-tooling-preview = { module = "org.jetbrains.compose.ui:ui-tooling-preview", version.ref = "jetbrains-compose-multiplatform-runtime" }
 jimfs = { group = "com.google.jimfs", name = "jimfs", version.ref = "jimfs" }
 jsontree = { group = "com.sebastianneubauer.jsontree", name = "jsontree", version.ref = "json-tree" }
 jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }
+# library-compose.gradle.kts
+#noinspection UnusedVersionCatalogEntry
 junit = { module = "junit:junit", version.ref = "junit" }
 kermit = { group = "co.touchlab", name = "kermit", version.ref = "kermit" }
 kotest-assertions-core = { module = "io.kotest:kotest-assertions-core", version.ref = "kotest" }
