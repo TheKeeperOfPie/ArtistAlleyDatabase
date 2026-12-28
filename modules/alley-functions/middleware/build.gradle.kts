@@ -18,7 +18,6 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
-            implementation(projects.modules.secrets)
             npm("@cloudflare/pages-plugin-cloudflare-access", "1.0.5")
         }
     }

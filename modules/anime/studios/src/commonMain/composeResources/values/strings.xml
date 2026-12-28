@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="anime_studio_filter_sort_label">Sort</string>
-    <string name="anime_studio_media_filter_sort_label">Sort</string>
-    <string name="anime_studio_media_filter_main_label">Main studio</string>
-    <string name="anime_studio_media_filter_setting_title_language">Title language</string>
-
-    <string name="anime_studio_medias_error_loading">Error loading medias</string>
-</resources>

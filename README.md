@@ -1,66 +1,7 @@
-# Anichive
+# Artist Alley Directory
 
-Anime Archive (Anichive, formerly Artist Alley Database), is an app in two parts. It is an
-UNOFFICIAL client for [AniList.co](https://anilist.co), which allows the user to search and track
-anime/manga.
-
-__If you're looking for artistalley.directory, see `./alley-web/README.md`__
-
-It is also an app to catalog art prints obtained from anime conventions in an easily searchable
-format with support for tagging metadata like the series, characters, and artists of each piece.
-
-## Disclaimers
-
-Use of this app requires usage of the
-[AniList GraphQL API](https://anilist.gitbook.io/anilist-apiv2-docs/), and by using it, the user
-accepts the AniList [terms of service](https://anilist.co/terms).
-
-Release builds designed to be shipped to stores filter based on AniList's `isAdult` flag, but this
-is disabled when building debug/internal from source.
-
-There is no guarantee that imports and exports will work across versions until the format is
-stabilized, nor that the data is safe from corruption or bugs. Use and update at your own risk.
-
-All source is open and available on GitHub except signing keys and API secrets.
-
-## Features
-
-### AniList client
-Free features:
-- Full featured anime/manga search and filter
-- View details of anime, manga, characters, staff, studios, users, etc.
-- Get news through AnimeNewsNetwork and Crunchyroll News RSS integrations
-- See global user activity
-
-Features if optional ads are enabled:
-- Log in to AniList account
-- Edit and rate anime/manga entries
-- Search characters, staff, studios, users, activity
-- Watching/reading and user lists
-- Requires persistent banner ad on bottom of screen
-
-Features under paid subscription:
-- Completely remove ads
-- Databasing features used to track art prints, CDs, or merch in general from anime conventions
-- Import/export support for database
-- Comprehensive integration with AniList API to tag art/CDs with characters and staff
-- Search to quickly pull up art at conventions to prevent duplicates
-- These features are experimental
-
-### Databasing
-- Image associated with entry, which is copied into the application's private data dir
-- Fields including:
-  - Series (manga, anime, custom text)
-  - Characters (from AniList API, custom text)
-  - Source (unknown, convention, custom text)
-  - Artist
-  - Tags (generic text entries)
-  - Physical size (width by length in millimeters)
-  - Notes (generic long form text)
-- Ability to lock fields to prevent them from being accidentally edited
-- Rudimentary search by field
-- Browse by artist, series, characters, and tag
-- Export and import of entire database with images to/from a (mostly) user readable .zip file
+Backs https://artistalley.directory, implemented using Compose
+Multiplatform for Web.
 
 ## Build
 
@@ -68,34 +9,69 @@ Instructions assume Windows 11 environment using the latest Android Studio Canar
 
 ### Secrets
 
-Anichive expects some secrets at a `./secrets.properties` file in the project root. This should
-contain these values:
+The AA Directory expects some secrets at both `/modules/alley/secrets.properties` and
+`/modules/alley-app/secrets.properties`. These should contain these values:
+
+`/modules/alley/secrets.properties`
 ```properties
-# ID generated at https://anilist.gitbook.io/anilist-apiv2-docs/overview/oauth/getting-started#using-oauth
-aniListClientId=1234
-
-# Optional test account to automatically grant full access
-aniListTestAccountUserId=1234
-
-# If integrating with Unity Ads, the associated game project ID
-unityGameId=EXAMPLE
-
-# The specific ad unit to load
-unityBannerAdUnitId=EXAMPLE
-
-# Discord server link for user feedback
-discordServerInviteLink=https://example.org
-
-# Privacy policy link
-privacyPolicyLink=https://example.org
+# Latest convention year's sheet
+sheetLink=https://example.org
+# Author information, redacted from repo
+authorOneName=First Last
+authorOneUrl=https://example.org
+authorTwoName=First Last
+authorTwoUrl=https://example.org
+authorTwoUsername=@username
+authorAnycOneName=First Last
+authorAnycTwoName=First Last
+authorAnycThreeName=First Last
+authorAnycThreeUrl=https://example.org
+authorAnycHistoricalOneName=First Last
+# Discord server for user feedback
+serverName=Exmaple Discord
+serverUrl=https://example.org
+serverChannel=#example
+# Form links which are shown in headers/settings
+artistFormLink=https://example.org
+feedbackFormLink=https://example.org
+feedbackFormLinkAnimeNyc2025=https://example.org
+feedbackFormLink2026=https://example.org
 ```
 
-After creating this file with valid values (only `aniListClientId` is truly required), you'll also
-need to run `./gradlew downloadAniListApolloSchemaFromIntrospection` to sync the AniList GraphQL
-schema.
+`/modules/alley-app/secrets.properties`
+```properties
+# If running the editor backend, the Cloudflare R1 database ID to use
+artistAlleyDatabaseId=EXAMPLE
+```
 
-Then a normal `./gradlew :app:installInternal` will install the full access internal build of
-Anichive.
+### Database
+
+The backing database also needs to be synced. In the latest version, data is synced from an editor
+backend, but historical data can be downloaded from the
+[Google Drive folder](https://drive.google.com/drive/u/0/folders/1FYonpq0gjCMHyeHqBSHqvpmNWTea0jck).
+
+Each `.sql` file needs to be added to `/modules/alley/data/input` inside respective `artist`,
+`stampRallies`, and `tags` folders.
+
+This will not include images, which have to be manually copied from the Drive folders
+linked in each spreadsheet to `catalogs` and `rallies` folders under
+`/modules/alley/data/input/images/${convention}`.
+
+### Running
+
+`./gradlew :modules:alley-app:run` will launch the desktop JVM version of the site, for local
+testing. Note that you may need hit a SQLite driver error, which can only be fixed by re-running
+until it succeeds. Restarting the Gradle daemon by running `./gradlew --stop` first may help.
+
+For developing the site, use `./gradlew -Pdebug=true :modules:alley-app:webRelease`, which will
+generate a dev build `/modules/alley-app/build/dist/web/developmentExecutable`. You'll need
+Cloudflare's Wrangler installed, and then you can invoke `wrangler pages dev --local ./` from that
+folder to host the site locally.
+
+For publishing the site remove the debug property and just run
+`./gradlew :modules:alley-app:webRelease`, which will output to
+`/modules/alley-app/build/dist/web/productionExecutable`. This can be hosted directly on Cloudflare
+Pages.
 
 ### Gradle
 
@@ -106,12 +82,20 @@ exclusions and caching efforts, as all data is ideally read from just the projec
 A minor benefit of this is that by deleting the two folders (along with `.gradle`), a true clean
 build can be tested, where Gradle cannot reference anything it used previously.
 
-## Releasing
-1. Rename the top entry of [`changelog.md`](changelog.md) to the next release version name
-2. Create a new entry in [`changelog.md`](changelog.md) for the `Next ($versionCode)` release
-3. Increment the version code and name in [`app/build.gradle.kts`](app/build.gradle.kts)
-4. Studio toolbar > Build > Generate Signed App Bundle > auth for keystore > create `release`
-5. Upload release from [`/app/release`](app/release)
+
+### Releasing
+
+- Flip `RELEASE_FLAG` in `syncBackend.main.kts` to `true` and run it
+- Copy `/modules/alley/data/scripts/build/prod/inputs` to `Artist-Alley-Inputs`, commit, and push
+- Inside `/modules/alley/data/inputs`, pull the latest commit
+- Copy `/modules/alley/data/scripts/build/prod/images` to Git ignored `/modules/alley/data/images`
+- Run `./gradlew :modules:alley:data:generateArtistAlleyDatabase` to verify data processing and
+  fetch any embeds
+- Copy new `embeds.json` and `embedImages` from `/modules/alley/data/build/generated/alley-metadata`
+  into `Artist-Alley-Inputs`, commit, and push
+- Re-pull inside `/modules/alley/data/inputs`
+- Run the desktop build with `./gradlew :modules:alley-app:run`
+- Verify artist changelog, rally changelog, and some sampling of new/edited entries
 
 ## Licensing
 
