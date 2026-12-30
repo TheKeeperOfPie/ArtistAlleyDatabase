@@ -7,18 +7,12 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewmodel.compose.saveable
 import com.thekeeperofpie.artistalleydatabase.alley.artist.ArtistEntryDao
-import com.thekeeperofpie.artistalleydatabase.alley.data.toMerchInfo
-import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchEntryDao
 import com.thekeeperofpie.artistalleydatabase.alley.models.MerchInfo
 import com.thekeeperofpie.artistalleydatabase.alley.models.SeriesInfo
 import com.thekeeperofpie.artistalleydatabase.alley.models.SeriesRowId
-import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesEntryDao
-import com.thekeeperofpie.artistalleydatabase.alley.series.toSeriesInfo
 import com.thekeeperofpie.artistalleydatabase.alley.settings.ArtistAlleySettings
 import com.thekeeperofpie.artistalleydatabase.alley.tags.TagAutocomplete
 import com.thekeeperofpie.artistalleydatabase.inject.NavigatorScope
-import com.thekeeperofpie.artistalleydatabase.utils.kotlin.ApplicationScope
-import com.thekeeperofpie.artistalleydatabase.utils.kotlin.CustomDispatchers
 import com.thekeeperofpie.artistalleydatabase.utils_app_state.TransformViewModel
 import com.thekeeperofpie.artistalleydatabase.utils_compose.state.Fixed
 import dev.zacsweers.metro.Assisted
@@ -32,21 +26,11 @@ import kotlinx.coroutines.flow.combine
 
 @AssistedInject
 class FavoritesMapViewModel(
-    applicationScope: ApplicationScope,
     artistEntryDao: ArtistEntryDao,
-    dispatchers: CustomDispatchers,
     val settings: ArtistAlleySettings,
-    merchEntryDao: MerchEntryDao,
-    seriesEntryDao: SeriesEntryDao,
+    internal val tagAutocomplete: TagAutocomplete,
     @Assisted savedStateHandle: SavedStateHandle,
 ) : TransformViewModel(savedStateHandle) {
-
-    val tagAutocomplete = TagAutocomplete(
-        applicationScope = applicationScope,
-        dispatchers = dispatchers,
-        loadSeries = { seriesEntryDao.getSeries().map { it.toSeriesInfo() }.associateBy { it.id } },
-        loadMerch = { merchEntryDao.getMerch().map { it.toMerchInfo() }.associateBy { it.name } },
-    )
 
     val query by savedStateHandle.saveable(saver = TextFieldState.Saver.Fixed, { TextFieldState() })
 
@@ -97,7 +81,7 @@ class FavoritesMapViewModel(
         val id = seriesInfo.rowid
         seriesRowIdIn = if (selected) {
             if (id in seriesRowIdIn) {
-                seriesRowIdIn
+                seriesRowIdIn - id
             } else {
                 seriesRowIdIn + id
             }
@@ -110,7 +94,7 @@ class FavoritesMapViewModel(
         val id = merchInfo.name
         merchIdIn = if (selected) {
             if (id in merchIdIn) {
-                merchIdIn
+                merchIdIn - id
             } else {
                 merchIdIn + id
             }

@@ -8,36 +8,24 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.clearText
-import androidx.compose.material3.DockedSearchBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.SheetState
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberSearchBarWithGapState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -46,11 +34,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.createSavedStateHandle
 import artistalleydatabase.modules.alley.generated.resources.Res
-import artistalleydatabase.modules.alley.generated.resources.alley_map_search
-import artistalleydatabase.modules.alley.generated.resources.alley_map_search_close
 import artistalleydatabase.modules.alley.generated.resources.alley_map_search_tags_clear
 import com.thekeeperofpie.artistalleydatabase.alley.artist.ArtistEntryGridModel
-import com.thekeeperofpie.artistalleydatabase.alley.artist.SeriesPrediction
 import com.thekeeperofpie.artistalleydatabase.alley.map.HighlightedTableCell
 import com.thekeeperofpie.artistalleydatabase.alley.map.MapScreen
 import com.thekeeperofpie.artistalleydatabase.alley.map.MapViewModel
@@ -59,10 +44,11 @@ import com.thekeeperofpie.artistalleydatabase.alley.models.SeriesInfo
 import com.thekeeperofpie.artistalleydatabase.alley.models.SeriesRowId
 import com.thekeeperofpie.artistalleydatabase.alley.series.name
 import com.thekeeperofpie.artistalleydatabase.alley.settings.ArtistAlleySettings
+import com.thekeeperofpie.artistalleydatabase.alley.ui.AlleyTagAutocompleteSearchBar
 import com.thekeeperofpie.artistalleydatabase.anilist.data.LocalLanguageOptionMedia
 import com.thekeeperofpie.artistalleydatabase.icons.Icons
 import com.thekeeperofpie.artistalleydatabase.icons.filled.Clear
-import com.thekeeperofpie.artistalleydatabase.icons.filled.Search
+import com.thekeeperofpie.artistalleydatabase.utils_compose.filter.hideOrPartiallyExpand
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -133,7 +119,7 @@ object FavoritesMapScreen {
                 }
             }
             val scope = rememberCoroutineScope()
-            var searchExpanded by rememberSaveable { mutableStateOf(false) }
+            val searchBarState = rememberSearchBarWithGapState()
             MapScreen(
                 viewModel = mapViewModel,
                 transformState = mapTransformState,
@@ -145,10 +131,8 @@ object FavoritesMapScreen {
                         val event =
                             awaitPointerEvent(pass = PointerEventPass.Initial)
                         if (event.changes.any { it.pressed }) {
-                            searchExpanded = false
-                            if (bottomSheetState.targetValue != SheetValue.Hidden) {
-                                scope.launch { bottomSheetState.hide() }
-                            }
+                            scope.launch { searchBarState.animateToCollapsed() }
+                            scope.launch { bottomSheetState.hideOrPartiallyExpand() }
                         }
                     }
                 }
@@ -179,100 +163,13 @@ object FavoritesMapScreen {
                     .width(600.dp)
                     .align(Alignment.TopCenter)
             ) {
-                DockedSearchBar(
-                    inputField = {
-                        SearchBarDefaults.InputField(
-                            state = query,
-                            onSearch = {
-                                val [merchResults, seriesResults] = tagResults()
-                                if (merchResults.isNotEmpty()) {
-                                    onMerchSelected(merchResults.first(), true)
-                                    query.clearText()
-                                } else if (seriesResults.isNotEmpty()) {
-                                    onSeriesSelected(seriesResults.first(), true)
-                                    query.clearText()
-                                }
-                            },
-                            expanded = searchExpanded,
-                            onExpandedChange = { searchExpanded = it },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Default.Search,
-                                    contentDescription = stringResource(Res.string.alley_map_search),
-                                )
-                            },
-                            trailingIcon = {
-                                IconButton(onClick = {
-                                    searchExpanded = false
-                                    query.clearText()
-                                }) {
-                                    Icon(
-                                        imageVector = Icons.Default.Clear,
-                                        contentDescription = stringResource(Res.string.alley_map_search_close),
-                                    )
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    },
-                    expanded = searchExpanded,
-                    onExpandedChange = { searchExpanded = it },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    val (merchResults, seriesResults) = tagResults()
-                    val listState = rememberLazyListState()
-                    LaunchedEffect(merchResults, seriesResults) {
-                        listState.scrollToItem(0, 0)
-                    }
-                    LazyColumn(state = listState) {
-                        items(
-                            items = merchResults,
-                            key = { "merch_${it.name}" },
-                            contentType = { "merch" },
-                        ) { merch ->
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        onMerchSelected(merch, true)
-                                        searchExpanded = false
-                                        query.clearText()
-                                    }
-                                    .padding(horizontal = 16.dp, vertical = 8.dp)
-                            ) {
-                                Text(text = merch.name)
-                                val notes = merch.notes
-                                if (!notes.isNullOrBlank()) {
-                                    Text(
-                                        text = notes,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        modifier = Modifier.padding(start = 24.dp)
-                                    )
-                                }
-                            }
-                            HorizontalDivider()
-                        }
-                        items(
-                            items = seriesResults,
-                            key = { "series_${it.id}" },
-                            contentType = { "series" },
-                        ) { series ->
-                            SeriesPrediction(
-                                query = query.text.toString(),
-                                series = series,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        onSeriesSelected(series, true)
-                                        searchExpanded = false
-                                        query.clearText()
-                                    }
-                                    .padding(horizontal = 16.dp, vertical = 8.dp)
-                            )
-                            HorizontalDivider()
-                        }
-                    }
-                }
+                AlleyTagAutocompleteSearchBar(
+                    query = query,
+                    tagResults = tagResults,
+                    onSeriesSelected = onSeriesSelected,
+                    onMerchSelected = onMerchSelected,
+                    searchBarState = searchBarState,
+                )
 
                 val seriesIdIn = seriesIdIn()
                 val merchIdIn = merchIdIn()

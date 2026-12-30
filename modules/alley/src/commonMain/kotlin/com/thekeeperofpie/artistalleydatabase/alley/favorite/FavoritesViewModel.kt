@@ -120,7 +120,7 @@ class FavoritesViewModel(
         savedStateHandle.getOrPut("randomSeed") { Random.nextInt().absoluteValue }
 
     private val inputs by derivedStateOf {
-        Triple(query.text.toString(), year, settings.showOnlyConfirmedTags)
+        Triple(query.text.toString(), year, artistSortFilterController.filterParams)
     }
 
     private val artistsUnfilteredCount by transform {
@@ -131,7 +131,7 @@ class FavoritesViewModel(
                 year = year,
                 searchQuery = ArtistSearchQuery(
                     query = query,
-                    ArtistSortFilterParams.unfiltered(),
+                    filterParams = ArtistSortFilterParams.unfiltered(),
                     randomSeed = randomSeed,
                 ),
                 onlyFavorites = true,
@@ -139,9 +139,8 @@ class FavoritesViewModel(
         }.value
     }
 
-    private val artistEntries = snapshotFlow { inputs to artistSortFilterController.filterParams }
-        .flatMapLatest { [inputs, filterParams] ->
-            val [query, year, showOnlyConfirmedTags] = inputs
+    private val artistEntries = snapshotFlow { inputs }
+        .flatMapLatest { [query, year, filterParams] ->
             Pager(PagingConfig(pageSize = PlatformSpecificConfig.defaultPageSize)) {
                 artistEntryDao.searchPagingSource(
                     year = year,
@@ -153,7 +152,7 @@ class FavoritesViewModel(
                     it.mapOnIO {
                         ArtistEntryGridModel.buildFromEntry(
                             randomSeed = randomSeed,
-                            showOnlyConfirmedTags = showOnlyConfirmedTags,
+                            showOnlyConfirmedTags = filterParams.showOnlyConfirmedTags,
                             entry = it,
                         )
                     }

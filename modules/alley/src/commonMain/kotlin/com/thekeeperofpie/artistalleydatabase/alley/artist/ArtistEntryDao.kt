@@ -238,10 +238,7 @@ class ArtistEntryDao(
 
             // TODO: Locked series/merch doesn't enforce AND
             if (filterParams.seriesIn.isNotEmpty()) {
-                val flag = TagYearFlag.getFlag(
-                    year,
-                    confirmed = filterParams.showOnlyConfirmedTags
-                )
+                val flag = TagYearFlag.getFlag(year, confirmed = filterParams.showOnlyConfirmedTags)
                 val yearFilter = "(artistSeriesConnection.yearFlags & $flag) != 0 AND "
 
                 val seriesList = filterParams.seriesIn.joinToString(separator = ",") {
@@ -254,10 +251,7 @@ class ArtistEntryDao(
             }
 
             if (filterParams.merchIn.isNotEmpty()) {
-                val flag = TagYearFlag.getFlag(
-                    year,
-                    confirmed = filterParams.showOnlyConfirmedTags,
-                )
+                val flag = TagYearFlag.getFlag(year, confirmed = filterParams.showOnlyConfirmedTags)
                 val yearFilter = "(artistMerchConnection.yearFlags & $flag) != 0 AND "
 
                 val merchList = filterParams.merchIn.joinToString(separator = ",") {
@@ -353,15 +347,11 @@ class ArtistEntryDao(
             "name",
             "summary",
             "notes",
-        ).let {
-
-            it + listOfNotNull(
-                "seriesInferred".takeUnless { filterParams.showOnlyConfirmedTags },
-                "seriesConfirmed",
-                "merchInferred".takeUnless { filterParams.showOnlyConfirmedTags },
-                "merchConfirmed",
-            )
-        }
+            "seriesInferred".takeUnless { filterParams.showOnlyConfirmedTags },
+            "seriesConfirmed",
+            "merchInferred".takeUnless { filterParams.showOnlyConfirmedTags },
+            "merchConfirmed",
+        )
 
         val matchOptions = mutableListOf<String>()
         val matchQuery = buildString {
@@ -449,10 +439,7 @@ class ArtistEntryDao(
         val andClauses = mutableListOf<String>().apply {
             this += "artistEntry.dataYear = '${year.serializedName}'"
             if (seriesIds.isNotEmpty()) {
-                val flag = TagYearFlag.getFlag(
-                    year,
-                    confirmed = showOnlyConfirmedTags
-                )
+                val flag = TagYearFlag.getFlag(year, confirmed = showOnlyConfirmedTags)
                 val yearFilter = "(artistSeriesConnection.yearFlags & $flag) != 0 AND "
 
                 val seriesList = seriesIds.joinToString(separator = ",") {

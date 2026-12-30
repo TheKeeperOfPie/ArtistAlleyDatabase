@@ -3,12 +3,17 @@ package com.thekeeperofpie.artistalleydatabase.alley.tags
 import androidx.compose.ui.util.fastCoerceAtLeast
 import com.github.terrakok.fuzzykot.MicroFuzz
 import com.hoc081098.flowext.flowFromSuspend
+import com.thekeeperofpie.artistalleydatabase.alley.data.toMerchInfo
+import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchEntryDao
 import com.thekeeperofpie.artistalleydatabase.alley.models.MerchInfo
 import com.thekeeperofpie.artistalleydatabase.alley.models.SeriesInfo
+import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesEntryDao
+import com.thekeeperofpie.artistalleydatabase.alley.series.toSeriesInfo
 import com.thekeeperofpie.artistalleydatabase.utils.kotlin.ApplicationScope
 import com.thekeeperofpie.artistalleydatabase.utils.kotlin.CustomDispatchers
 import com.thekeeperofpie.artistalleydatabase.utils.kotlin.mapState
 import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.github.karloti.cpq.ConcurrentPriorityQueue
 import kotlinx.coroutines.flow.SharingStarted
@@ -24,6 +29,19 @@ open class TagAutocomplete(
     loadSeries: suspend () -> Map<String, SeriesInfo>,
     loadMerch: suspend () -> Map<String, MerchInfo>,
 ) {
+    @Inject
+    constructor(
+        applicationScope: ApplicationScope,
+        dispatchers: CustomDispatchers,
+        seriesEntryDao: SeriesEntryDao,
+        merchEntryDao: MerchEntryDao,
+    ) : this(
+        applicationScope = applicationScope,
+        dispatchers = dispatchers,
+        loadSeries = { seriesEntryDao.getSeries().map { it.toSeriesInfo() }.associateBy { it.id } },
+        loadMerch = { merchEntryDao.getMerch().map { it.toMerchInfo() }.associateBy { it.name } },
+    )
+
     val seriesById = flowFromSuspend { loadSeries() }
         .stateIn(applicationScope, SharingStarted.Eagerly, emptyMap())
 

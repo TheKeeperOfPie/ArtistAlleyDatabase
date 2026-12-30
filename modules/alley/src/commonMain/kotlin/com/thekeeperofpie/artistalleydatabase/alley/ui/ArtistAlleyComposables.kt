@@ -30,35 +30,46 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.progressSemantics
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
+import androidx.compose.material3.AppBarWithSearch
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExpandedDockedSearchBarWithGap
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
+import androidx.compose.material3.SearchBarDefaults
+import androidx.compose.material3.SearchBarScrollBehavior
+import androidx.compose.material3.SearchBarState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.TooltipState
 import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.rememberSearchBarWithGapState
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -98,6 +109,8 @@ import artistalleydatabase.modules.alley.generated.resources.alley_artist_catalo
 import artistalleydatabase.modules.alley.generated.resources.alley_changelog
 import artistalleydatabase.modules.alley.generated.resources.alley_con_upcoming_show_qr
 import artistalleydatabase.modules.alley.generated.resources.alley_con_upcoming_suffix
+import artistalleydatabase.modules.alley.generated.resources.alley_map_search
+import artistalleydatabase.modules.alley.generated.resources.alley_map_search_close
 import artistalleydatabase.modules.alley.generated.resources.alley_settings
 import artistalleydatabase.modules.alley.generated.resources.alley_switch_data_year_convention
 import artistalleydatabase.modules.alley.generated.resources.alley_switch_data_year_year
@@ -105,7 +118,10 @@ import artistalleydatabase.modules.alley.generated.resources.alley_unrecognized_
 import artistalleydatabase.modules.entry.generated.resources.entry_search_clear
 import artistalleydatabase.modules.entry.generated.resources.entry_search_hint
 import artistalleydatabase.modules.entry.generated.resources.entry_search_hint_with_entry_count
+import com.thekeeperofpie.artistalleydatabase.alley.artist.SeriesPrediction
 import com.thekeeperofpie.artistalleydatabase.alley.fullName
+import com.thekeeperofpie.artistalleydatabase.alley.models.MerchInfo
+import com.thekeeperofpie.artistalleydatabase.alley.models.SeriesInfo
 import com.thekeeperofpie.artistalleydatabase.alley.secrets.BuildKonfig
 import com.thekeeperofpie.artistalleydatabase.alley.shortName
 import com.thekeeperofpie.artistalleydatabase.alley.utils.end
@@ -115,6 +131,7 @@ import com.thekeeperofpie.artistalleydatabase.icons.Icons
 import com.thekeeperofpie.artistalleydatabase.icons.filled.ChangeHistory
 import com.thekeeperofpie.artistalleydatabase.icons.filled.Clear
 import com.thekeeperofpie.artistalleydatabase.icons.filled.Error
+import com.thekeeperofpie.artistalleydatabase.icons.filled.Search
 import com.thekeeperofpie.artistalleydatabase.icons.filled.Settings
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
 import com.thekeeperofpie.artistalleydatabase.utils_compose.AppThemeSetting
@@ -688,6 +705,122 @@ fun AlleySearchBar(
                 .fillMaxWidth()
                 .padding(top = 4.dp),
         )
+    }
+}
+
+@Composable
+fun AlleyTagAutocompleteSearchBar(
+    query: TextFieldState,
+    tagResults: () -> Pair<List<MerchInfo>, List<SeriesInfo>>,
+    onSeriesSelected: (SeriesInfo, Boolean) -> Unit,
+    onMerchSelected: (MerchInfo, Boolean) -> Unit,
+    searchBarState: SearchBarState = rememberSearchBarWithGapState(),
+    scrollBehavior: SearchBarScrollBehavior? = null,
+    placeholder: @Composable (() -> Unit)? = null,
+) {
+    Column {
+        val scope = rememberCoroutineScope()
+
+        val inputField = @Composable {
+            SearchBarDefaults.InputField(
+                textFieldState = query,
+                searchBarState = searchBarState,
+                onSearch = {
+                    val [merchResults, seriesResults] = tagResults()
+                    if (merchResults.isNotEmpty()) {
+                        onMerchSelected(merchResults.first(), true)
+                        query.clearText()
+                    } else if (seriesResults.isNotEmpty()) {
+                        onSeriesSelected(seriesResults.first(), true)
+                        query.clearText()
+                    }
+                },
+                placeholder = placeholder,
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Default.Search,
+                        contentDescription = stringResource(Res.string.alley_map_search),
+                    )
+                },
+                trailingIcon = {
+                    IconButton(onClick = {
+                        scope.launch { searchBarState.animateToCollapsed() }
+                        query.clearText()
+                    }) {
+                        Icon(
+                            imageVector = Icons.Default.Clear,
+                            contentDescription = stringResource(Res.string.alley_map_search_close),
+                        )
+                    }
+                },
+            )
+        }
+        val searchTopAppBarColors = SearchBarDefaults.appBarWithSearchColors(
+            appBarContainerColor = Color.Transparent,
+        )
+        // TODO: API changed in more recent M3 code
+        AppBarWithSearch(
+            scrollBehavior = scrollBehavior,
+            state = searchBarState,
+            colors = searchTopAppBarColors,
+            inputField = inputField,
+        )
+        ExpandedDockedSearchBarWithGap(state = searchBarState, inputField = inputField) {
+            val [merchResults, seriesResults] = tagResults()
+            val listState = rememberLazyListState()
+            LaunchedEffect(merchResults, seriesResults) {
+                listState.scrollToItem(0, 0)
+            }
+            if (query.text.isBlank()) return@ExpandedDockedSearchBarWithGap
+            LazyColumn(state = listState) {
+                items(
+                    items = merchResults,
+                    key = { "merch_${it.name}" },
+                    contentType = { "merch" },
+                ) { merch ->
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                onMerchSelected(merch, true)
+                                scope.launch { searchBarState.animateToCollapsed() }
+                                query.clearText()
+                            }
+                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                    ) {
+                        Text(text = merch.name)
+                        val notes = merch.notes
+                        if (!notes.isNullOrBlank()) {
+                            Text(
+                                text = notes,
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.padding(start = 24.dp)
+                            )
+                        }
+                    }
+                    HorizontalDivider()
+                }
+                items(
+                    items = seriesResults,
+                    key = { "series_${it.id}" },
+                    contentType = { "series" },
+                ) { series ->
+                    SeriesPrediction(
+                        query = query.text.toString(),
+                        series = series,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                onSeriesSelected(series, true)
+                                scope.launch { searchBarState.animateToCollapsed() }
+                                query.clearText()
+                            }
+                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                    )
+                    HorizontalDivider()
+                }
+            }
+        }
     }
 }
 

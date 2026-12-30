@@ -1071,3 +1071,13 @@ suspend fun SheetState.toggle() {
         expand()
     }
 }
+
+suspend fun SheetState.hideOrPartiallyExpand() {
+    if (hasPartiallyExpandedState) {
+        if (targetValue != SheetValue.PartiallyExpanded) {
+            partialExpand()
+        }
+    } else if (targetValue != SheetValue.Hidden) {
+        hide()
+    }
+}
