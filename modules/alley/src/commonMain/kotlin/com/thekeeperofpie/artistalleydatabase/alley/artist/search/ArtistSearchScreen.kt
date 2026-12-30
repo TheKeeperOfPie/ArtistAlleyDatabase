@@ -53,6 +53,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.database.GetSeriesTitles
 import com.thekeeperofpie.artistalleydatabase.alley.links.CommissionModel
 import com.thekeeperofpie.artistalleydatabase.alley.links.text
 import com.thekeeperofpie.artistalleydatabase.alley.links.tooltip
+import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchTitle
 import com.thekeeperofpie.artistalleydatabase.alley.models.SeriesInfo
 import com.thekeeperofpie.artistalleydatabase.alley.search.SearchDisplayType
 import com.thekeeperofpie.artistalleydatabase.alley.search.SearchList
@@ -74,6 +75,8 @@ import com.thekeeperofpie.artistalleydatabase.icons.filled.ArrowDropUp
 import com.thekeeperofpie.artistalleydatabase.icons.filled.Link
 import com.thekeeperofpie.artistalleydatabase.icons.filled.UnfoldMore
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.MerchId
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
 import com.thekeeperofpie.artistalleydatabase.utils_compose.AutoSizeText
 import com.thekeeperofpie.artistalleydatabase.utils_compose.EnterAlwaysTopBarScaffold
 import com.thekeeperofpie.artistalleydatabase.utils_compose.TooltipIconButton
@@ -106,6 +109,7 @@ fun RootArtistSearchScreen(viewModel: ArtistSearchViewModel) {
                 header = { Header(state, viewModel::onEvent) },
                 entries = entries,
                 series = state.series,
+                merch = state.merch,
                 unfilteredCount = state.unfilteredCount,
                 displayType = state.displayType,
                 eventSink = viewModel::onEvent,
@@ -145,6 +149,7 @@ fun ArtistSearchScreen(
                 header = header,
                 entries = entries,
                 series = state.series,
+                merch = state.merch,
                 unfilteredCount = state.unfilteredCount,
                 displayType = state.displayType,
                 eventSink = eventSink,
@@ -198,7 +203,8 @@ internal fun ArtistSearchScreenContent(
     baseContentPadding: () -> PaddingValues,
     header: @Composable () -> Unit,
     entries: LazyPagingItems<ArtistEntryGridModel>,
-    series: () -> Map<String, GetSeriesTitles>,
+    series: () -> Map<SeriesId, GetSeriesTitles>,
+    merch: () -> Map<MerchId, MerchTitle>,
     unfilteredCount: () -> Int,
     displayType: () -> SearchDisplayType,
     eventSink: (Event) -> Unit,
@@ -226,6 +232,7 @@ internal fun ArtistSearchScreenContent(
                     row = row,
                     column = column,
                     series = series,
+                    merch = merch,
                     onEntryClick = { entry, imageIndex ->
                         eventSink(Event.OpenEntry(entry, imageIndex))
                     },
@@ -278,8 +285,8 @@ internal fun ArtistSearchScreenContent(
                         TagsRow(
                             seriesHighlighted = entry.seriesHighlighted.mapNotNull { series()[it] },
                             seriesRemaining = entry.seriesRemaining.mapNotNull { series()[it] },
-                            merchHighlighted = entry.merchHighlighted,
-                            merchRemaining = entry.merchRemaining,
+                            merchHighlighted = entry.merchHighlighted.mapNotNull { merch()[it] },
+                            merchRemaining = entry.merchRemaining.mapNotNull { merch()[it] },
                             onSeriesClick = { eventSink(Event.OpenSeries(it)) },
                             onMerchClick = { eventSink(Event.OpenMerch(it)) },
                             onMoreClick = { eventSink(Event.OpenEntry(entry, 1)) },
@@ -323,11 +330,12 @@ private fun Header(state: State, eventSink: (Event) -> Unit) {
 }
 
 @Composable
-private fun TagsCell(
+private fun <T> TagsCell(
     column: ArtistSearchColumn,
-    tags: List<String>,
+    tags: List<T>,
+    label: (T) -> String,
     moreContentDescription: StringResource,
-    onTagClick: (String) -> Unit,
+    onTagClick: (T) -> Unit,
     onMoreClick: () -> Unit,
 ) {
     if (tags.isEmpty()) return
@@ -336,7 +344,7 @@ private fun TagsCell(
             .forEach {
                 SuggestionChip(
                     onClick = { onTagClick(it) },
-                    label = { Text(text = it, modifier = Modifier.padding(vertical = 4.dp)) },
+                    label = { Text(text = label(it), modifier = Modifier.padding(vertical = 4.dp)) },
                     modifier = Modifier.widthIn(max = column.size - 16.dp)
                 )
             }
@@ -441,10 +449,11 @@ object ArtistSearchScreen {
     fun TableCell(
         row: ArtistEntryGridModel?,
         column: ArtistSearchColumn,
-        series: () -> Map<String, GetSeriesTitles>,
+        series: () -> Map<SeriesId, GetSeriesTitles>,
+        merch: () -> Map<MerchId, MerchTitle>,
         onEntryClick: (ArtistEntryGridModel, imageIndex: Int) -> Unit,
-        onSeriesClick: (String) -> Unit,
-        onMerchClick: (String) -> Unit,
+        onSeriesClick: (SeriesId) -> Unit,
+        onMerchClick: (MerchId) -> Unit,
     ) {
         val clickableCellModifier = Modifier.fillMaxSize()
             .width(IntrinsicSize.Min)
@@ -464,17 +473,12 @@ object ArtistSearchScreen {
             }
             ArtistSearchColumn.SERIES -> {
                 val languageOption = LocalLanguageOptionMedia.current
-                val series = series()
                 val seriesHighlighted = row?.seriesHighlighted
                 val seriesRemaining = row?.seriesRemaining
-                val seriesNames =
-                    remember(seriesHighlighted, seriesRemaining, series, languageOption) {
-                        (seriesHighlighted.orEmpty() + seriesRemaining.orEmpty())
-                            .map { series[it]?.name(languageOption) ?: it }
-                    }
                 TagsCell(
                     column = column,
-                    tags = seriesNames,
+                    tags = seriesHighlighted.orEmpty() + seriesRemaining.orEmpty(),
+                    label = { series()[it]?.name(languageOption).orEmpty() },
                     moreContentDescription = Res.string.alley_expand_series,
                     onTagClick = onSeriesClick,
                     onMoreClick = { if (row != null) onEntryClick(row, 1) },
@@ -483,12 +487,10 @@ object ArtistSearchScreen {
             ArtistSearchColumn.MERCH -> {
                 val merchHighlighted = row?.merchHighlighted
                 val merchRemaining = row?.merchRemaining
-                val merch = remember(merchHighlighted, merchRemaining) {
-                    merchHighlighted.orEmpty() + merchRemaining.orEmpty()
-                }
                 TagsCell(
                     column = column,
-                    tags = merch,
+                    tags = merchHighlighted.orEmpty() + merchRemaining.orEmpty(),
+                    label = { merch()[it]?.title.orEmpty() },
                     moreContentDescription = Res.string.alley_expand_merch,
                     onTagClick = onMerchClick,
                     onMoreClick = { if (row != null) onEntryClick(row, 1) },
@@ -565,7 +567,8 @@ object ArtistSearchScreen {
         val unfilteredCount: () -> Int,
         val sortFilterState: ArtistSortFilterState,
         val displayType: () -> SearchDisplayType,
-        val series: () -> Map<String, GetSeriesTitles>,
+        val series: () -> Map<SeriesId, GetSeriesTitles>,
+        val merch: () -> Map<MerchId, MerchTitle>,
     )
 
     sealed interface Event {
@@ -573,8 +576,8 @@ object ArtistSearchScreen {
         data class IgnoreToggle(val entry: ArtistEntryGridModel, val ignored: Boolean) : Event
         data class OpenEntry(val entry: ArtistEntryGridModel, val imageIndex: Int) : Event
         data class OpenImageFullscreen(val entry: ArtistEntryGridModel, val imageIndex: Int) : Event
-        data class OpenMerch(val merch: String) : Event
-        data class OpenSeries(val series: String) : Event
+        data class OpenMerch(val merch: MerchId) : Event
+        data class OpenSeries(val series: SeriesId) : Event
         data object Back : Event
         data object ClearFilters : Event
         data object OpenChangelog : Event
@@ -593,6 +596,8 @@ private fun Preview() {
                 randomSeed = 1,
                 showOnlyConfirmedTags = false,
                 entry = it,
+                allSeries = emptyMap(),
+                allMerch = emptyMap(),
                 seriesIdsToHighlight = emptySet(),
                 merchIdsToHighlight = emptySet(),
             )
@@ -612,6 +617,7 @@ private fun Preview() {
             sortFilterState = sortFilterState,
             displayType = { SearchDisplayType.CARD },
             series = { emptyMap() },
+            merch = { emptyMap() },
         )
     }
 

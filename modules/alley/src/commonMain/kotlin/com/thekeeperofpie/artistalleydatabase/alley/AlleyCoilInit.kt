@@ -11,7 +11,7 @@ import coil3.toUri
 import com.eygraber.uri.Uri
 import com.thekeeperofpie.artistalleydatabase.alley.images.CatalogImage
 import com.thekeeperofpie.artistalleydatabase.alley.models.SeriesInfo
-import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesId
+import com.thekeeperofpie.artistalleydatabase.alley.series.LegacySeriesId
 import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesImageInfo
 import com.thekeeperofpie.artistalleydatabase.alley.tags.SeriesImageLoader
 import com.thekeeperofpie.artistalleydatabase.utils.ImageWithDimensions
@@ -33,11 +33,11 @@ class AlleyCoilInit(
             add(Keyer<KmpUri> { data, _ -> data.toString() })
             add(Keyer<CatalogImage> { data, _ -> data.coilImageModel.toString() })
             add(Keyer<ImageWithDimensions> { data, _ -> (data.coilImageModel as? Uri).toString() })
-            add(Keyer<SeriesId> { data, _ -> "series-image-${data.id}" })
+            add(Keyer<LegacySeriesId> { data, _ -> "series-image-${data.id}" })
             add(Keyer<SeriesInfo> { data, _ -> "series-image-${data.id}" })
             add(Keyer<SeriesImageInfo> { data, _ -> "series-image-${data.id}" })
 
-            add(DelegateFetcherFactory<SeriesId> {
+            add(DelegateFetcherFactory<LegacySeriesId> {
                 seriesImageLoader.getSeriesImage(it.id)
                     ?: snapshotFlow { seriesImageLoader.getSeriesImage(it.id) }.first { it != null }
             })

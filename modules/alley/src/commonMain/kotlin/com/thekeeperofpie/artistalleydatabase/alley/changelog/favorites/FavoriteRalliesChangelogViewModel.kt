@@ -7,9 +7,12 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.thekeeperofpie.artistalleydatabase.alley.changelog.sortRalliesForChangelog
 import com.thekeeperofpie.artistalleydatabase.alley.database.UserEntryDao
+import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchCache
 import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesEntryCache
 import com.thekeeperofpie.artistalleydatabase.inject.NavigatorScope
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.MerchId
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
 import com.thekeeperofpie.artistalleydatabase.utils_app_state.TransformViewModel
 import com.thekeeperofpie.artistalleydatabase.utils_compose.getOrPut
 import dev.zacsweers.metro.Assisted
@@ -24,6 +27,7 @@ import kotlin.random.Random
 
 @AssistedInject
 class FavoriteRalliesChangelogViewModel(
+    internal val merchCache: MerchCache,
     val seriesEntryCache: SeriesEntryCache,
     useCaseFactory: FavoritesChangelogUseCase.Factory,
     userEntryDao: UserEntryDao,
@@ -55,9 +59,9 @@ class FavoriteRalliesChangelogViewModel(
         randomSeed = randomSeed,
         input = ::input,
         filterArtist = { false },
-        filterRally = {
+        filterRally = { _, _, input ->
             // TODO: 2023 stamp rallies should crash because of not being UUIDs
-            stampRallyId.toString() in it.favoriteRallyIds
+            stampRallyId.toString() in input.favoriteRallyIds
         },
     )
 
@@ -77,8 +81,8 @@ class FavoriteRalliesChangelogViewModel(
 
     data class Input(
         val favoriteRallyIds: Set<String>,
-        val favoriteSeriesIds: Set<String>,
-        val favoriteMerchIds: Set<String>,
+        val favoriteSeriesIds: Set<SeriesId>,
+        val favoriteMerchIds: Set<MerchId>,
     )
 
     @AssistedFactory

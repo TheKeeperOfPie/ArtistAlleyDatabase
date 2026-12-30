@@ -26,7 +26,10 @@ import com.thekeeperofpie.artistalleydatabase.alley.changelog.changelogDayHeader
 import com.thekeeperofpie.artistalleydatabase.alley.changelog.stampRallyChangelogDay
 import com.thekeeperofpie.artistalleydatabase.alley.database.GetSeriesTitles
 import com.thekeeperofpie.artistalleydatabase.alley.images.CatalogImage
+import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchTitle
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.MerchId
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
 import com.thekeeperofpie.artistalleydatabase.utils_compose.ArrowBackIconButton
 import com.thekeeperofpie.artistalleydatabase.utils_compose.filter.SortAndFilterComposables
 import com.thekeeperofpie.artistalleydatabase.utils_scrollbars.PrimaryVerticalScrollbar
@@ -42,8 +45,8 @@ object FavoritesChangelogScreen {
         onClickBack: () -> Unit,
         onClickArtist: (ArtistChangelogEntry) -> Unit,
         onClickStampRally: (StampRallyChangelogEntry) -> Unit,
-        onClickSeries: (String) -> Unit,
-        onClickMerch: (String) -> Unit,
+        onClickSeries: (SeriesId) -> Unit,
+        onClickMerch: (MerchId) -> Unit,
         onClickArtistImage: (ArtistChangelogEntry, CatalogImage) -> Unit,
         onClickStampRallyImage: (StampRallyChangelogEntry, CatalogImage) -> Unit,
         viewModel: FavoritesChangelogViewModel = assistedMetroViewModel<FavoritesChangelogViewModel, FavoritesChangelogViewModel.Factory> {
@@ -56,7 +59,8 @@ object FavoritesChangelogScreen {
         FavoritesChangelogScreen(
             dataYear = dataYear,
             changes = viewModel::changes,
-            seriesTitles = viewModel.seriesEntryCache::series,
+            seriesTitles = viewModel.seriesEntryCache::seriesById,
+            merchTitles = viewModel.merchCache::merchTitles,
             showOnlyConfirmedTags = viewModel::showOnlyConfirmedTags,
             onChangeShowOnlyConfirmedTags = { viewModel.showOnlyConfirmedTags = it },
             onClickBack = onClickBack,
@@ -73,14 +77,15 @@ object FavoritesChangelogScreen {
     operator fun invoke(
         dataYear: DataYear,
         changes: () -> List<DayChange>,
-        seriesTitles: () -> Map<String, GetSeriesTitles>,
+        seriesTitles: () -> Map<SeriesId, GetSeriesTitles>,
+        merchTitles: () -> Map<MerchId, MerchTitle>,
         showOnlyConfirmedTags: (() -> Boolean)?,
         onChangeShowOnlyConfirmedTags: (Boolean) -> Unit,
         onClickBack: () -> Unit,
         onClickArtist: (ArtistChangelogEntry) -> Unit,
         onClickStampRally: (StampRallyChangelogEntry) -> Unit,
-        onClickSeries: (String) -> Unit,
-        onClickMerch: (String) -> Unit,
+        onClickSeries: (SeriesId) -> Unit,
+        onClickMerch: (MerchId) -> Unit,
         onClickArtistImage: (ArtistChangelogEntry, CatalogImage) -> Unit,
         onClickStampRallyImage: (StampRallyChangelogEntry, CatalogImage) -> Unit,
         title: @Composable () -> Unit = { Text(stringResource(Res.string.alley_changelog_title)) },
@@ -121,6 +126,7 @@ object FavoritesChangelogScreen {
                             added = it.addedArtists,
                             updated = it.updatedArtists,
                             seriesTitles = seriesTitles,
+                            merchTitles = merchTitles,
                             onClickArtist = onClickArtist,
                             onClickSeries = onClickSeries,
                             onClickMerch = onClickMerch,
@@ -131,6 +137,7 @@ object FavoritesChangelogScreen {
                             added = it.addedRallies,
                             updated = it.updatedRallies,
                             seriesTitles = seriesTitles,
+                            merchTitles = merchTitles,
                             onClickStampRally = onClickStampRally,
                             onClickSeries = onClickSeries,
                             onClickMerch = onClickMerch,

@@ -21,6 +21,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.models.SeriesRowId
 import com.thekeeperofpie.artistalleydatabase.alley.user.SeriesUserEntry
 import com.thekeeperofpie.artistalleydatabase.anilist.data.AniListLanguageOption
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesSource
 import com.thekeeperofpie.artistalleydatabase.utils.kotlin.PlatformDispatchers
 import dev.zacsweers.metro.AppScope
@@ -172,6 +173,9 @@ class SeriesEntryDao(
                 it.getSeriesByIdWithUserData(id).asFlow().mapToOneOrNull(PlatformDispatchers.IO)
             }
             .mapLatest { it?.toSeriesWithUserData() ?: fallbackSeriesWithUserData(id) }
+
+    fun getSeriesByIdWithUserData(id: SeriesId): Flow<SeriesWithUserData> =
+        getSeriesByIdWithUserData(id.legacyId)
 
     suspend fun observeSeriesByIdsWithUserData(ids: List<String>): Flow<List<SeriesWithUserData>> {
         if (ids.isEmpty()) return flowOf(emptyList())
@@ -335,7 +339,7 @@ class SeriesEntryDao(
         val statement = DaoUtils.buildSearchStatement(
             tableName = "seriesEntry",
             ftsTableName = "seriesEntry_fts",
-            select = "$selectFields, seriesUserEntry.favorite",
+            select = "$selectFields, seriesUserEntry.favorite, seriesUserEntry.updatedAt",
             idField = "id",
             likeOrderBy = "",
             orderBy = sortSuffix,

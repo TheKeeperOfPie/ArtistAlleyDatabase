@@ -28,9 +28,13 @@ import com.thekeeperofpie.artistalleydatabase.alley.artist.search.ArtistSearchQu
 import com.thekeeperofpie.artistalleydatabase.alley.artist.search.ArtistSearchScreenEventHandler
 import com.thekeeperofpie.artistalleydatabase.alley.artist.search.ArtistSortFilterController
 import com.thekeeperofpie.artistalleydatabase.alley.artist.search.ArtistSortFilterParams
+import com.thekeeperofpie.artistalleydatabase.alley.data.MerchEntry
+import com.thekeeperofpie.artistalleydatabase.alley.database.GetSeriesTitles
 import com.thekeeperofpie.artistalleydatabase.alley.database.UserEntryDao
 import com.thekeeperofpie.artistalleydatabase.alley.favorite.FavoritesScreen.State
+import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchCache
 import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchEntryDao
+import com.thekeeperofpie.artistalleydatabase.alley.models.SeriesInfo
 import com.thekeeperofpie.artistalleydatabase.alley.navigation.AlleyNavigator
 import com.thekeeperofpie.artistalleydatabase.alley.rallies.StampRallyEntryDao
 import com.thekeeperofpie.artistalleydatabase.alley.rallies.search.StampRallyFilterParams
@@ -50,6 +54,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.utils.AlleyUtils
 import com.thekeeperofpie.artistalleydatabase.anilist.data.AniListLanguageOption
 import com.thekeeperofpie.artistalleydatabase.inject.NavigatorScope
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.MerchId
 import com.thekeeperofpie.artistalleydatabase.utils.buildconfig.BuildConfig
 import com.thekeeperofpie.artistalleydatabase.utils.kotlin.CustomDispatchers
 import com.thekeeperofpie.artistalleydatabase.utils_app_state.TransformViewModel
@@ -76,6 +81,7 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.launch
 import kotlin.math.absoluteValue
 import kotlin.random.Random
+import kotlin.uuid.Uuid
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @AssistedInject
@@ -83,6 +89,7 @@ class FavoritesViewModel(
     artistEntryDao: ArtistEntryDao,
     private val buildConfig: BuildConfig,
     stampRallyEntryDao: StampRallyEntryDao,
+    internal val merchCache: MerchCache,
     merchEntryDao: MerchEntryDao,
     val seriesEntryCache: SeriesEntryCache,
     seriesEntryDao: SeriesEntryDao,
@@ -159,13 +166,28 @@ class FavoritesViewModel(
             merchEntryDao.searchMerchForAutocomplete(
                 query = query,
                 dataYear = dataYear,
-            ).map { it.name }
+            ).map { MerchId(Uuid.parse(it.uuid), it.name) }
         }
         .stateInForCompose(emptyList())
 
+    private data class Inputs(
+        val inputs: Triple<String, DataYear, ArtistSortFilterParams>,
+        val seriesByQuery: List<SeriesInfo>,
+        val merchByQuery: List<MerchId>,
+        val allSeries: Map<String, GetSeriesTitles>,
+        val allMerch: Map<String, MerchEntry>,
+    )
+
     private val artistEntries =
-        combine(snapshotFlow { inputs }, seriesByQuery, merchByQuery, ::Triple)
-            .flatMapLatest { [inputs, seriesByQuery, merchByQuery] ->
+        combine(
+            snapshotFlow { inputs },
+            seriesByQuery,
+            merchByQuery,
+            snapshotFlow { seriesEntryCache.series },
+            merchCache.allMerch,
+            ::Inputs
+        )
+            .flatMapLatest { (inputs, seriesByQuery, merchByQuery, allSeries, allMerch) ->
                 val [query, year, filterParams] = inputs
                 val searchQuery = ArtistSearchQuery(
                     query = query,
@@ -187,6 +209,8 @@ class FavoritesViewModel(
                                 randomSeed = randomSeed,
                                 showOnlyConfirmedTags = filterParams.showOnlyConfirmedTags,
                                 entry = it,
+                                allSeries = allSeries,
+                                allMerch = allMerch,
                                 seriesIdsToHighlight = searchQuery.seriesIdsByQuery,
                                 merchIdsToHighlight = searchQuery.merchByQuerySet,
                             )

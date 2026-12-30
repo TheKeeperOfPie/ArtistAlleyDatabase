@@ -32,6 +32,9 @@ import com.composeunstyled.rememberScrollbarState
 import com.thekeeperofpie.artistalleydatabase.alley.AlleyDestination
 import com.thekeeperofpie.artistalleydatabase.alley.database.GetSeriesTitles
 import com.thekeeperofpie.artistalleydatabase.alley.images.CatalogImage
+import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchTitle
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.MerchId
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
 import com.thekeeperofpie.artistalleydatabase.utils_compose.ArrowBackIconButton
 import com.thekeeperofpie.artistalleydatabase.utils_compose.collectAsMutableStateWithLifecycle
 import com.thekeeperofpie.artistalleydatabase.utils_scrollbars.PrimaryVerticalScrollbar
@@ -46,8 +49,8 @@ internal object ArtistChangelogScreen {
         route: AlleyDestination.ArtistChangelog,
         onClickBack: () -> Unit,
         onClickArtist: (ArtistChangelogEntry) -> Unit,
-        onClickSeries: (String) -> Unit,
-        onClickMerch: (String) -> Unit,
+        onClickSeries: (SeriesId) -> Unit,
+        onClickMerch: (MerchId) -> Unit,
         onClickImage: (ArtistChangelogEntry, CatalogImage) -> Unit,
         viewModel: ArtistChangelogViewModel = assistedMetroViewModel<ArtistChangelogViewModel, ArtistChangelogViewModel.Factory> {
             create(route.year, it.createSavedStateHandle())
@@ -57,7 +60,8 @@ internal object ArtistChangelogScreen {
         var catalogsOnly by viewModel.catalogsOnly.collectAsMutableStateWithLifecycle()
         ArtistChangelogScreen(
             changes = { changes },
-            seriesTitles = viewModel.seriesEntryCache::series,
+            seriesTitles = viewModel.seriesEntryCache::seriesById,
+            merchTitles = viewModel.merchCache::merchTitles,
             catalogsOnly = { catalogsOnly },
             onChangeCatalogsOnly = { catalogsOnly = it },
             onClickBack = onClickBack,
@@ -71,13 +75,14 @@ internal object ArtistChangelogScreen {
     @Composable
     operator fun invoke(
         changes: () -> List<DayChange>,
-        seriesTitles: () -> Map<String, GetSeriesTitles>,
+        seriesTitles: () -> Map<SeriesId, GetSeriesTitles>,
+        merchTitles: () -> Map<MerchId, MerchTitle>,
         catalogsOnly: () -> Boolean,
         onChangeCatalogsOnly: (Boolean) -> Unit,
         onClickBack: () -> Unit,
         onClickArtist: (ArtistChangelogEntry) -> Unit,
-        onClickSeries: (String) -> Unit,
-        onClickMerch: (String) -> Unit,
+        onClickSeries: (SeriesId) -> Unit,
+        onClickMerch: (MerchId) -> Unit,
         onClickImage: (ArtistChangelogEntry, CatalogImage) -> Unit,
     ) {
         Scaffold(
@@ -109,6 +114,7 @@ internal object ArtistChangelogScreen {
                             added = it.added,
                             updated = it.updated,
                             seriesTitles = seriesTitles,
+                            merchTitles = merchTitles,
                             onClickArtist = onClickArtist,
                             onClickSeries = onClickSeries,
                             onClickMerch = onClickMerch,

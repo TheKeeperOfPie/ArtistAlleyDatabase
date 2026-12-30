@@ -1,6 +1,7 @@
 package com.thekeeperofpie.artistalleydatabase.alley.map
 
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.thekeeperofpie.artistalleydatabase.alley.artist.ArtistEntryDao
@@ -8,7 +9,9 @@ import com.thekeeperofpie.artistalleydatabase.alley.artist.ArtistEntryGridModel
 import com.thekeeperofpie.artistalleydatabase.alley.database.BoothWithFavorite
 import com.thekeeperofpie.artistalleydatabase.alley.database.UserEntryDao
 import com.thekeeperofpie.artistalleydatabase.alley.images.AlleyImageUtils
+import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchCache
 import com.thekeeperofpie.artistalleydatabase.alley.models.Booth
+import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesEntryCache
 import com.thekeeperofpie.artistalleydatabase.alley.settings.ArtistAlleySettings
 import com.thekeeperofpie.artistalleydatabase.alley.user.ArtistUserEntry
 import com.thekeeperofpie.artistalleydatabase.inject.NavigatorScope
@@ -25,6 +28,7 @@ import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.launch
@@ -36,6 +40,8 @@ class MapViewModel(
     private val artistEntryDao: ArtistEntryDao,
     private val userEntryDao: UserEntryDao,
     private val settings: ArtistAlleySettings,
+    private val merchCache: MerchCache,
+    private val seriesEntryCache: SeriesEntryCache,
     @Assisted dataYear: () -> DataYear,
     @Assisted savedStateHandle: SavedStateHandle,
 ) : TransformViewModel(savedStateHandle) {
@@ -456,13 +462,20 @@ class MapViewModel(
     }
 
     fun tableEntry(year: DataYear, artistId: String) =
-        artistEntryDao.getEntry(year, artistId)
-            .filterNotNull()
-            .mapLatest {
+        combine(
+            artistEntryDao.getEntry(year, artistId)
+                .filterNotNull(),
+            snapshotFlow { seriesEntryCache.series },
+            merchCache.allMerch,
+            ::Triple,
+        )
+            .mapLatest { [entry, allSeries, allMerch] ->
                 ArtistEntryGridModel.buildFromEntry(
                     randomSeed = randomSeed,
                     showOnlyConfirmedTags = false, // This shouldn't matter here
-                    entry = it,
+                    entry = entry,
+                    allSeries = allSeries,
+                    allMerch = allMerch,
                 )
             }
 

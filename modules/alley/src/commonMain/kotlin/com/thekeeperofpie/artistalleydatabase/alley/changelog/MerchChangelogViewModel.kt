@@ -12,7 +12,6 @@ import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
-import kotlinx.datetime.LocalDate
 
 @AssistedInject
 class MerchChangelogViewModel(
@@ -25,7 +24,7 @@ class MerchChangelogViewModel(
             .sortedByDescending { it.date }
             .map {
                 MerchChangelogScreen.DayChange(
-                    date = LocalDate.parse(it.date),
+                    date = it.date,
                     merchIds = it.merchIds?.sorted().orEmpty(),
                 )
             }

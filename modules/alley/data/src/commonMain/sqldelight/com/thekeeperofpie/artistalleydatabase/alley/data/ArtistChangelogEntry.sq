@@ -5,6 +5,8 @@ import kotlin.collections.Set;
 import kotlin.uuid.Uuid;
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DatabaseImage;
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear;
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.MerchId;
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId;
 
 CREATE TABLE
     IF NOT EXISTS artistChangelogEntry (
@@ -13,10 +15,10 @@ CREATE TABLE
         date TEXT NOT NULL,
         booth TEXT,
         name TEXT NOT NULL,
-        seriesInferred TEXT AS Set<String>,
-        seriesConfirmed TEXT AS Set<String>,
-        merchInferred TEXT AS Set<String>,
-        merchConfirmed TEXT AS Set<String>,
+        seriesInferred TEXT AS Set<SeriesId>,
+        seriesConfirmed TEXT AS Set<SeriesId>,
+        merchInferred TEXT AS Set<MerchId>,
+        merchConfirmed TEXT AS Set<MerchId>,
         isBrandNew INTEGER AS Boolean NOT NULL DEFAULT 0,
         images TEXT AS List<DatabaseImage>,
         isTempImages INTEGER AS Boolean NOT NULL DEFAULT 0,

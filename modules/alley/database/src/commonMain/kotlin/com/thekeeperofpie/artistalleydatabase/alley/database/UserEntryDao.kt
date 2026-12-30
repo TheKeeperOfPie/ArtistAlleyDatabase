@@ -13,6 +13,8 @@ import com.thekeeperofpie.artistalleydatabase.alley.user.MerchUserEntry
 import com.thekeeperofpie.artistalleydatabase.alley.user.SeriesUserEntry
 import com.thekeeperofpie.artistalleydatabase.alley.user.StampRallyUserEntry
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.MerchId
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.UserDataSyncPayload
 import com.thekeeperofpie.artistalleydatabase.utils.kotlin.PlatformDispatchers
 import dev.zacsweers.metro.AppScope
@@ -25,6 +27,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.uuid.Uuid
 
 private fun GetBoothsWithFavorites.toBoothWithFavorite() =
     BoothWithFavorite(
@@ -248,13 +251,31 @@ class UserEntryDao(
     fun getSeriesFavorites() = flowFromSuspend(seriesUserEntryDao)
         .flatMapLatest {
             it.getSeriesFavorites().asFlow()
-                .mapLatest { it.awaitAsList().mapNotNull { it.id }.toSet() }
+                .mapLatest {
+                    it.awaitAsList()
+                        .mapNotNull {
+                            val uuid = it.uuid ?: return@mapNotNull null
+                            val id = it.id ?: return@mapNotNull null
+                            uuid to id
+                        }
+                        .map { [uuid, id] -> SeriesId(Uuid.parse(uuid), id) }
+                        .toSet()
+                }
         }
 
     fun getMerchFavorites() = flowFromSuspend(merchUserEntryDao)
         .flatMapLatest {
             it.getMerchFavorites().asFlow()
-                .mapLatest { it.awaitAsList().mapNotNull { it.name }.toSet() }
+                .mapLatest {
+                    it.awaitAsList()
+                        .mapNotNull {
+                            val uuid = it.uuid ?: return@mapNotNull null
+                            val name = it.name ?: return@mapNotNull null
+                            uuid to name
+                        }
+                        .map { [uuid, name] -> MerchId(Uuid.parse(uuid), name) }
+                        .toSet()
+                }
         }
 
     fun getRallyFavorites() = flowFromSuspend(rallyUserEntryDao)
@@ -264,7 +285,7 @@ class UserEntryDao(
         }
 
     data class TagFavorites(
-        val seriesIds: Set<String>,
-        val merchIds: Set<String>,
+        val seriesIds: Set<SeriesId>,
+        val merchIds: Set<MerchId>,
     )
 }

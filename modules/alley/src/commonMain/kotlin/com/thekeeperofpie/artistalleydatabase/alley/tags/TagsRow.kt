@@ -14,10 +14,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.thekeeperofpie.artistalleydatabase.alley.database.GetSeriesTitles
+import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchTitle
 import com.thekeeperofpie.artistalleydatabase.alley.series.name
 import com.thekeeperofpie.artistalleydatabase.anilist.data.AniListLanguageOption
 import com.thekeeperofpie.artistalleydatabase.anilist.data.LocalLanguageOptionMedia
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.MerchId
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
 import com.thekeeperofpie.artistalleydatabase.utils_compose.fadingEdgeEnd
+import kotlin.uuid.Uuid
 
 private val ChipHeightModifier = Modifier.height(24.dp)
 
@@ -25,10 +29,10 @@ private val ChipHeightModifier = Modifier.height(24.dp)
 internal fun TagsRow(
     seriesHighlighted: List<GetSeriesTitles>,
     seriesRemaining: List<GetSeriesTitles>,
-    merchHighlighted: List<String>,
-    merchRemaining: List<String>,
-    onSeriesClick: (String) -> Unit,
-    onMerchClick: (String) -> Unit,
+    merchHighlighted: List<MerchTitle>,
+    merchRemaining: List<MerchTitle>,
+    onSeriesClick: (SeriesId) -> Unit,
+    onMerchClick: (MerchId) -> Unit,
     onMoreClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -43,8 +47,8 @@ internal fun TagsRow(
         tagsRemaining = tagsRemaining,
         onTagClick = {
             when (it) {
-                is Tag.Merch -> onMerchClick(it.name)
-                is Tag.Series -> onSeriesClick(it.titles.id)
+                is Tag.Merch -> onMerchClick(it.title.id)
+                is Tag.Series -> onSeriesClick(SeriesId(Uuid.parse(it.titles.uuid), it.titles.id))
             }
         },
         onMoreClick = onMoreClick,
@@ -123,7 +127,7 @@ private sealed interface Tag {
         override fun name(languageOption: AniListLanguageOption) = titles.name(languageOption)
     }
 
-    data class Merch(val name: String) : Tag {
-        override fun name(languageOption: AniListLanguageOption) = name
+    data class Merch(val title: MerchTitle) : Tag {
+        override fun name(languageOption: AniListLanguageOption) = title.title
     }
 }

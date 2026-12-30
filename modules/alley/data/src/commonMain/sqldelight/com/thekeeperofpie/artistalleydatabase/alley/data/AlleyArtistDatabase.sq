@@ -2,7 +2,10 @@ import kotlin.String;
 import kotlin.collections.List;
 import kotlin.collections.Set;
 import kotlin.uuid.Uuid;
+import kotlinx.datetime.LocalDate;
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear;
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.MerchId;
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId;
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesSource;
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.TmdbType;
 
@@ -128,8 +131,9 @@ CREATE VIRTUAL TABLE IF NOT EXISTS seriesEntry_fts USING FTS5 (
 
 CREATE TABLE
     IF NOT EXISTS seriesEntryChangelog (
-        date TEXT NOT NULL,
+        date TEXT AS LocalDate NOT NULL,
         seriesIds TEXT AS Set<String>,
+        seriesUuids TEXT AS Set<SeriesId>,
         PRIMARY KEY (date)
     );
 
@@ -154,7 +158,8 @@ CREATE VIRTUAL TABLE IF NOT EXISTS merchEntry_fts USING FTS5 (
 
 CREATE TABLE
     IF NOT EXISTS merchEntryChangelog (
-        date TEXT NOT NULL,
+        date TEXT AS LocalDate NOT NULL,
         merchIds TEXT AS Set<String>,
+        merchUuids TEXT AS Set<MerchId>,
         PRIMARY KEY (date)
     );

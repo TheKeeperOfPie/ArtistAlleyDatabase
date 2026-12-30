@@ -7,7 +7,7 @@ INSERT OR REPLACE INTO merchUserEntry
 VALUES ?;
 
 getMerchFavorites:
-SELECT merchEntry.name FROM merchUserEntry
+SELECT merchEntry.name, merchEntry.uuid FROM merchUserEntry
 LEFT OUTER JOIN merchEntry
 ON merchEntry.uuid = merchUserEntry.merchId
 WHERE merchUserEntry.favorite = 1;

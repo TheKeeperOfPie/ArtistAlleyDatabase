@@ -33,6 +33,8 @@ import com.thekeeperofpie.artistalleydatabase.shared.alley.data.CommissionType
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DatabaseImage
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.Link
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.MerchId
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.TagYearFlag
 import com.thekeeperofpie.artistalleydatabase.utils.DatabaseUtils
 import com.thekeeperofpie.artistalleydatabase.utils.kotlin.PlatformDispatchers
@@ -380,7 +382,7 @@ class ArtistEntryDao(
             val yearFilter = "(artistMerchConnection.yearFlags & $flag) != 0 AND "
 
             val merchList = searchQuery.merchByQuery.joinToString(separator = ",") {
-                DatabaseUtils.sqlEscapeString(it)
+                DatabaseUtils.sqlEscapeString(it.legacyId)
             }
 
             likeStatement += " OR ("
@@ -607,10 +609,10 @@ class ArtistEntryDao(
         val date: String,
         val booth: String?,
         val name: String,
-        val seriesInferred: Set<String>?,
-        val seriesConfirmed: Set<String>?,
-        val merchInferred: Set<String>?,
-        val merchConfirmed: Set<String>?,
+        val seriesInferred: Set<SeriesId>?,
+        val seriesConfirmed: Set<SeriesId>?,
+        val merchInferred: Set<MerchId>?,
+        val merchConfirmed: Set<MerchId>?,
         val isBrandNew: Boolean,
         val images: List<DatabaseImage>?,
         val isTempImages: Boolean,

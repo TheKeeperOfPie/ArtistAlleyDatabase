@@ -66,6 +66,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.artist.search.ArtistSearchSc
 import com.thekeeperofpie.artistalleydatabase.alley.artist.search.ArtistSortFilterSheetContent
 import com.thekeeperofpie.artistalleydatabase.alley.artist.search.ArtistSortFilterState
 import com.thekeeperofpie.artistalleydatabase.alley.database.GetSeriesTitles
+import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchTitle
 import com.thekeeperofpie.artistalleydatabase.alley.models.Logo
 import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchWithUserData
 import com.thekeeperofpie.artistalleydatabase.alley.rallies.StampRallyWithUserData
@@ -90,6 +91,8 @@ import com.thekeeperofpie.artistalleydatabase.alley.user.ui.AlleyUserDiscordLogi
 import com.thekeeperofpie.artistalleydatabase.icons.Icons
 import com.thekeeperofpie.artistalleydatabase.icons.filled.QrCode2
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.MerchId
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
 import com.thekeeperofpie.artistalleydatabase.utils_compose.EnterAlwaysTopBarScaffold
 import com.thekeeperofpie.artistalleydatabase.utils_compose.FilledTonalButton
 import com.thekeeperofpie.artistalleydatabase.utils_compose.animation.animateEnterExit
@@ -112,7 +115,8 @@ object FavoritesScreen {
     ) {
         FavoritesScreen(
             state = viewModel.state,
-            series = viewModel.seriesEntryCache::series,
+            series = viewModel.seriesEntryCache::seriesById,
+            merch = viewModel.merchCache::merchTitles,
             eventSink = {
                 viewModel.onEvent(
                     event = it,
@@ -128,7 +132,8 @@ object FavoritesScreen {
     @Composable
     operator fun invoke(
         state: State,
-        series: () -> Map<String, GetSeriesTitles>,
+        series: () -> Map<SeriesId, GetSeriesTitles>,
+        merch: () -> Map<MerchId, MerchTitle>,
         eventSink: (Event) -> Unit,
     ) {
         CompositionLocalProvider(LocalStableRandomSeed provides state.randomSeed) {
@@ -188,6 +193,7 @@ object FavoritesScreen {
                                 sortFilterState = state.artistsSortFilterState,
                                 entries = artistsEntries,
                                 series = series,
+                                merch = merch,
                                 eventSink = eventSink,
                                 header = header,
                                 noResultsItem = { NoResultsItem(EntryTab.ARTISTS, eventSink) },
@@ -249,7 +255,8 @@ object FavoritesScreen {
         sortFilterState: ArtistSortFilterState,
         baseContentPadding: () -> PaddingValues,
         entries: LazyPagingItems<ArtistEntryGridModel>,
-        series: () -> Map<String, GetSeriesTitles>,
+        series: () -> Map<SeriesId, GetSeriesTitles>,
+        merch: () -> Map<MerchId, MerchTitle>,
         eventSink: (Event) -> Unit,
         header: @Composable () -> Unit,
         noResultsItem: @Composable () -> Unit,
@@ -261,6 +268,7 @@ object FavoritesScreen {
             header = header,
             entries = entries,
             series = series,
+            merch = merch,
             unfilteredCount = state.artistsUnfilteredCount,
             displayType = state.displayType,
             eventSink = { eventSink(Event.ArtistSearchEvent(it)) },

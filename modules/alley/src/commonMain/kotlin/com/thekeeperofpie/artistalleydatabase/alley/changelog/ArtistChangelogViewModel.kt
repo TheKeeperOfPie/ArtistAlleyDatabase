@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.thekeeperofpie.artistalleydatabase.alley.artist.ArtistEntryDao
 import com.thekeeperofpie.artistalleydatabase.alley.database.UserEntryDao
+import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchCache
 import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesEntryCache
 import com.thekeeperofpie.artistalleydatabase.alley.settings.ArtistAlleySettings
 import com.thekeeperofpie.artistalleydatabase.inject.NavigatorScope
@@ -29,6 +30,7 @@ import kotlin.random.Random
 class ArtistChangelogViewModel(
     artistEntryDao: ArtistEntryDao,
     dispatchers: CustomDispatchers,
+    internal val merchCache: MerchCache,
     val seriesEntryCache: SeriesEntryCache,
     val settings: ArtistAlleySettings,
     userEntryDao: UserEntryDao,

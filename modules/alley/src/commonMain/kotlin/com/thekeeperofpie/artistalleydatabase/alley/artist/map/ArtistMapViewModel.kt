@@ -1,5 +1,7 @@
 package com.thekeeperofpie.artistalleydatabase.alley.artist.map
 
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
@@ -7,6 +9,8 @@ import com.thekeeperofpie.artistalleydatabase.alley.AlleyDestination
 import com.thekeeperofpie.artistalleydatabase.alley.artist.ArtistEntryDao
 import com.thekeeperofpie.artistalleydatabase.alley.artist.ArtistEntryGridModel
 import com.thekeeperofpie.artistalleydatabase.alley.database.UserEntryDao
+import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchCache
+import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesEntryCache
 import com.thekeeperofpie.artistalleydatabase.alley.settings.ArtistAlleySettings
 import com.thekeeperofpie.artistalleydatabase.alley.user.ArtistUserEntry
 import com.thekeeperofpie.artistalleydatabase.inject.NavigatorScope
@@ -32,6 +36,8 @@ import kotlin.random.Random
 @AssistedInject
 class ArtistMapViewModel(
     artistEntryDao: ArtistEntryDao,
+    merchCache: MerchCache,
+    seriesEntryCache: SeriesEntryCache,
     userEntryDao: UserEntryDao,
     settings: ArtistAlleySettings,
     @Assisted route: AlleyDestination.ArtistMap,
@@ -41,7 +47,9 @@ class ArtistMapViewModel(
 
     val artist by transform {
         val showOnlyConfirmedTags = settings.showOnlyConfirmedTags
-        produceState<ArtistEntryGridModel?>(null, showOnlyConfirmedTags) {
+        val allSeries = seriesEntryCache.series
+        val allMerch by merchCache.allMerch.collectAsState()
+        produceState<ArtistEntryGridModel?>(null, allSeries, allMerch, showOnlyConfirmedTags) {
             // Need to observe updates since it's possible to
             // toggle favorite from inside the map
             artistEntryDao.getEntry(route.year, id)
@@ -50,6 +58,8 @@ class ArtistMapViewModel(
                     ArtistEntryGridModel.buildFromEntry(
                         randomSeed = randomSeed,
                         showOnlyConfirmedTags = showOnlyConfirmedTags,
+                        allSeries = allSeries,
+                        allMerch = allMerch,
                         entry = it,
                     )
                 }

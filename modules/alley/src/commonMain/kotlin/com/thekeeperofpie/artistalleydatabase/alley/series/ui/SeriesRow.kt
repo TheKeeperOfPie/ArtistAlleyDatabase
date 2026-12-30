@@ -44,13 +44,14 @@ import com.thekeeperofpie.artistalleydatabase.icons.Icons
 import com.thekeeperofpie.artistalleydatabase.icons.filled.Book
 import com.thekeeperofpie.artistalleydatabase.icons.filled.Link
 import com.thekeeperofpie.artistalleydatabase.icons.filled.Monitor
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
 import com.thekeeperofpie.artistalleydatabase.utils_compose.TooltipIconButton
 import com.thekeeperofpie.artistalleydatabase.utils_compose.optionalClickable
 
 @Composable
 internal fun SeriesRow(
     series: List<GetSeriesTitles>,
-    onSeriesClick: (String) -> Unit,
+    onSeriesClick: (SeriesId) -> Unit,
     onMoreClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) = SeriesRow(
@@ -65,7 +66,7 @@ internal fun SeriesRow(
 internal fun SeriesRow(
     seriesHighlighted: List<GetSeriesTitles>,
     seriesRemaining: List<GetSeriesTitles>,
-    onSeriesClick: (String) -> Unit,
+    onSeriesClick: (SeriesId) -> Unit,
     onMoreClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {

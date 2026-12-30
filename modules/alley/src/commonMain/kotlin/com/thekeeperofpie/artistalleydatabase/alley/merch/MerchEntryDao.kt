@@ -17,6 +17,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.database.MerchQueries
 import com.thekeeperofpie.artistalleydatabase.alley.database.getBooleanFixed
 import com.thekeeperofpie.artistalleydatabase.alley.user.MerchUserEntry
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.MerchId
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.TagYearFlag
 import com.thekeeperofpie.artistalleydatabase.utils.kotlin.PlatformDispatchers
 import dev.zacsweers.metro.AppScope
@@ -95,6 +96,8 @@ class MerchEntryDao(
             it.getMerchById(id).asFlow().mapToOneOrNull(PlatformDispatchers.IO)
         }
         .mapLatest { it?.toMerchWithUserData() }
+
+    fun getMerchById(id: MerchId) = getMerchById(id.legacyId)
 
     fun getMerch(
         year: DataYear,

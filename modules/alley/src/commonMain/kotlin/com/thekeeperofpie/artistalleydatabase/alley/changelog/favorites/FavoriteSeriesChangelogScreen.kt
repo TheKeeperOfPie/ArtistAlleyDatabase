@@ -9,6 +9,8 @@ import com.thekeeperofpie.artistalleydatabase.alley.changelog.ArtistChangelogEnt
 import com.thekeeperofpie.artistalleydatabase.alley.changelog.StampRallyChangelogEntry
 import com.thekeeperofpie.artistalleydatabase.alley.images.CatalogImage
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.MerchId
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import org.jetbrains.compose.resources.stringResource
 
@@ -20,8 +22,8 @@ object FavoriteSeriesChangelogScreen {
         onClickBack: () -> Unit,
         onClickArtist: (ArtistChangelogEntry) -> Unit,
         onClickStampRally: (StampRallyChangelogEntry) -> Unit,
-        onClickSeries: (String) -> Unit,
-        onClickMerch: (String) -> Unit,
+        onClickSeries: (SeriesId) -> Unit,
+        onClickMerch: (MerchId) -> Unit,
         onClickArtistImage: (ArtistChangelogEntry, CatalogImage) -> Unit,
         onClickStampRallyImage: (StampRallyChangelogEntry, CatalogImage) -> Unit,
         viewModel: FavoriteSeriesChangelogViewModel = assistedMetroViewModel<FavoriteSeriesChangelogViewModel, FavoriteSeriesChangelogViewModel.Factory> {
@@ -34,7 +36,8 @@ object FavoriteSeriesChangelogScreen {
         FavoritesChangelogScreen(
             dataYear = dataYear,
             changes = viewModel::changes,
-            seriesTitles = viewModel.seriesEntryCache::series,
+            seriesTitles = viewModel.seriesEntryCache::seriesById,
+            merchTitles = viewModel.merchCache::merchTitles,
             showOnlyConfirmedTags = viewModel::showOnlyConfirmedTags,
             onChangeShowOnlyConfirmedTags = { viewModel.showOnlyConfirmedTags = it },
             onClickBack = onClickBack,

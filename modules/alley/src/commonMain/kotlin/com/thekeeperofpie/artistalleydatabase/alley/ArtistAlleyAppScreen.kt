@@ -38,12 +38,10 @@ import com.thekeeperofpie.artistalleydatabase.alley.changelog.favorites.Favorite
 import com.thekeeperofpie.artistalleydatabase.alley.changelog.favorites.FavoritesChangelogScreen
 import com.thekeeperofpie.artistalleydatabase.alley.export.QrCodeScreen
 import com.thekeeperofpie.artistalleydatabase.alley.home.AlleyHomeScreen
-import com.thekeeperofpie.artistalleydatabase.alley.images.AlleyImageUtils
 import com.thekeeperofpie.artistalleydatabase.alley.images.CatalogImage
 import com.thekeeperofpie.artistalleydatabase.alley.images.ImagesScreen
 import com.thekeeperofpie.artistalleydatabase.alley.import.ImportScreen
 import com.thekeeperofpie.artistalleydatabase.alley.metrics.MetricsScreen
-import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyDatabaseEntry
 import com.thekeeperofpie.artistalleydatabase.alley.navigation.AlleyNavStack
 import com.thekeeperofpie.artistalleydatabase.alley.navigation.LocalAlleyNavigator
 import com.thekeeperofpie.artistalleydatabase.alley.navigation.rememberAlleyNavStack
@@ -57,6 +55,8 @@ import com.thekeeperofpie.artistalleydatabase.alley.settings.AlleySettingsScreen
 import com.thekeeperofpie.artistalleydatabase.alley.tags.map.TagMapScreen
 import com.thekeeperofpie.artistalleydatabase.anilist.data.LocalLanguageOptionMedia
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.MerchId
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
 import com.thekeeperofpie.artistalleydatabase.utils_compose.animation.LocalSharedTransitionScope
 import com.thekeeperofpie.artistalleydatabase.utils_compose.navigation.LocalNavigationResults
 import com.thekeeperofpie.artistalleydatabase.utils_compose.navigation.rememberDecoratedNavEntries
@@ -138,47 +138,25 @@ object ArtistAlleyAppScreen {
                 AlleyDestination.Series(year, series)
             )
         }
+        val onOpenSeriesById = { year: DataYear?, series: SeriesId ->
+            navStack.navigate(
+                AlleyDestination.Series(year, series.legacyId)
+            )
+        }
         val onOpenMerch = { year: DataYear?, merch: String ->
             navStack.navigate(
                 AlleyDestination.Merch(year, merch)
             )
         }
-        val onOpenStampRally = { entry: StampRallyDatabaseEntry, initialImageIndex: Int? ->
+        val onOpenMerchById = { year: DataYear?, merch: MerchId ->
             navStack.navigate(
-                AlleyDestination.StampRallyDetails(
-                    entry = entry,
-                    initialImageIndex = initialImageIndex,
-                )
+                AlleyDestination.Merch(year, merch.legacyId)
             )
         }
-        val onOpenStampRallyImageFullscreen =
-            { entry: StampRallyDatabaseEntry, initialImageIndex: Int? ->
-                navStack.navigate(
-                    AlleyDestination.Images(
-                        year = entry.year,
-                        id = entry.id,
-                        type = AlleyDestination.Images.Type.StampRally(
-                            id = entry.id,
-                            hostTable = entry.hostTable,
-                            fandom = entry.fandom,
-                        ),
-                        images = AlleyImageUtils.getRallyImages(
-                            year = entry.year,
-                            images = entry.images,
-                        ),
-                        initialImageIndex = initialImageIndex,
-                        showOpenButton = true,
-                    )
-                )
-            }
-        val onOpenArtistChangelog: (DataYear) -> Unit =
-            { navStack.navigate(AlleyDestination.ArtistChangelog(it)) }
         val onOpenSeriesTagChangelog: (String) -> Unit =
             { navStack.navigate(AlleyDestination.SeriesTagChangelog(it)) }
         val onOpenMerchTagChangelog: (String) -> Unit =
             { navStack.navigate(AlleyDestination.MerchTagChangelog(it)) }
-        val onOpenStampRallyChangelog: (DataYear) -> Unit =
-            { navStack.navigate(AlleyDestination.StampRallyChangelog(it)) }
 
         val onClickChangelogArtist: (DataYear, ArtistChangelogEntry) -> Unit =
             { year, artist ->
@@ -274,8 +252,8 @@ object ArtistAlleyAppScreen {
                 ArtistChangelogScreen(
                     route = it,
                     onClickBack = navStack::onBack,
-                    onClickSeries = { onOpenSeries(year, it) },
-                    onClickMerch = { onOpenMerch(year, it) },
+                    onClickSeries = { onOpenSeriesById(year, it) },
+                    onClickMerch = { onOpenMerchById(year, it) },
                     onClickArtist = { onClickChangelogArtist(year, it) },
                     onClickImage = { changelogEntry, image ->
                         onClickChangelogArtistImage(year, changelogEntry, image)
@@ -288,8 +266,8 @@ object ArtistAlleyAppScreen {
                 FavoritesChangelogScreen(
                     dataYear = year,
                     onClickBack = navStack::onBack,
-                    onClickSeries = { onOpenSeries(year, it) },
-                    onClickMerch = { onOpenMerch(year, it) },
+                    onClickSeries = { onOpenSeriesById(year, it) },
+                    onClickMerch = { onOpenMerchById(year, it) },
                     onClickArtist = { onClickChangelogArtist(year, it) },
                     onClickArtistImage = { changelogEntry, image ->
                         onClickChangelogArtistImage(year, changelogEntry, image)
@@ -306,8 +284,8 @@ object ArtistAlleyAppScreen {
                 FavoriteArtistsChangelogScreen(
                     dataYear = year,
                     onClickBack = navStack::onBack,
-                    onClickSeries = { onOpenSeries(year, it) },
-                    onClickMerch = { onOpenMerch(year, it) },
+                    onClickSeries = { onOpenSeriesById(year, it) },
+                    onClickMerch = { onOpenMerchById(year, it) },
                     onClickArtist = { onClickChangelogArtist(year, it) },
                     onClickArtistImage = { changelogEntry, image ->
                         onClickChangelogArtistImage(year, changelogEntry, image)
@@ -324,8 +302,8 @@ object ArtistAlleyAppScreen {
                 FavoriteSeriesChangelogScreen(
                     dataYear = year,
                     onClickBack = navStack::onBack,
-                    onClickSeries = { onOpenSeries(year, it) },
-                    onClickMerch = { onOpenMerch(year, it) },
+                    onClickSeries = { onOpenSeriesById(year, it) },
+                    onClickMerch = { onOpenMerchById(year, it) },
                     onClickArtist = { onClickChangelogArtist(year, it) },
                     onClickArtistImage = { changelogEntry, image ->
                         onClickChangelogArtistImage(year, changelogEntry, image)
@@ -342,8 +320,8 @@ object ArtistAlleyAppScreen {
                 FavoriteMerchChangelogScreen(
                     dataYear = year,
                     onClickBack = navStack::onBack,
-                    onClickSeries = { onOpenSeries(year, it) },
-                    onClickMerch = { onOpenMerch(year, it) },
+                    onClickSeries = { onOpenSeriesById(year, it) },
+                    onClickMerch = { onOpenMerchById(year, it) },
                     onClickArtist = { onClickChangelogArtist(year, it) },
                     onClickArtistImage = { changelogEntry, image ->
                         onClickChangelogArtistImage(year, changelogEntry, image)
@@ -360,8 +338,8 @@ object ArtistAlleyAppScreen {
                 FavoriteRalliesChangelogScreen(
                     dataYear = year,
                     onClickBack = navStack::onBack,
-                    onClickSeries = { onOpenSeries(year, it) },
-                    onClickMerch = { onOpenMerch(year, it) },
+                    onClickSeries = { onOpenSeriesById(year, it) },
+                    onClickMerch = { onOpenMerchById(year, it) },
                     onClickStampRally = { onClickChangelogStampRally(year, it) },
                     onClickStampRallyImage = { changelog, image ->
                         onClickChangelogStampRallyImage(year, changelog, image)
@@ -449,8 +427,8 @@ object ArtistAlleyAppScreen {
                 StampRallyChangelogScreen(
                     dataYear = year,
                     onClickBack = navStack::onBack,
-                    onClickSeries = { onOpenSeries(year, it) },
-                    onClickMerch = { onOpenMerch(year, it) },
+                    onClickSeries = { onOpenSeriesById(year, it) },
+                    onClickMerch = { onOpenMerchById(year, it) },
                     onClickStampRally = { onClickChangelogStampRally(year, it) },
                     onClickImage = { changelog, image ->
                         onClickChangelogStampRallyImage(year, changelog, image)
@@ -542,8 +520,8 @@ object ArtistAlleyAppScreen {
                     seriesId = route.series,
                     merchId = null,
                     onClickBack = navStack::onBack,
-                    onClickSeries = { onOpenSeries(year, it) },
-                    onClickMerch = { onOpenMerch(year, it) },
+                    onClickSeries = { onOpenSeriesById(year, it) },
+                    onClickMerch = { onOpenMerchById(year, it) },
                     onClickArtist = { onClickChangelogArtist(year, it) },
                     onClickArtistImage = { changelogEntry, image ->
                         onClickChangelogArtistImage(year, changelogEntry, image)
@@ -588,8 +566,8 @@ object ArtistAlleyAppScreen {
                     seriesId = null,
                     merchId = route.merch,
                     onClickBack = navStack::onBack,
-                    onClickSeries = { onOpenSeries(year, it) },
-                    onClickMerch = { onOpenMerch(year, it) },
+                    onClickSeries = { onOpenSeriesById(year, it) },
+                    onClickMerch = { onOpenMerchById(year, it) },
                     onClickArtist = { onClickChangelogArtist(year, it) },
                     onClickArtistImage = { changelogEntry, image ->
                         onClickChangelogArtistImage(year, changelogEntry, image)

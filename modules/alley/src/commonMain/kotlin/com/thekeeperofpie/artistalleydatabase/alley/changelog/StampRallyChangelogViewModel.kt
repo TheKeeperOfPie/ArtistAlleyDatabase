@@ -1,10 +1,15 @@
 package com.thekeeperofpie.artistalleydatabase.alley.changelog
 
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hoc081098.flowext.flowFromSuspend
+import com.thekeeperofpie.artistalleydatabase.alley.data.MerchEntry
+import com.thekeeperofpie.artistalleydatabase.alley.data.StampRallyEntry
+import com.thekeeperofpie.artistalleydatabase.alley.database.GetSeriesTitles
 import com.thekeeperofpie.artistalleydatabase.alley.database.UserEntryDao
+import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchCache
 import com.thekeeperofpie.artistalleydatabase.alley.rallies.StampRallyEntryDao
 import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesEntryCache
 import com.thekeeperofpie.artistalleydatabase.inject.NavigatorScope
@@ -24,12 +29,14 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlin.math.absoluteValue
 import kotlin.random.Random
+import kotlin.uuid.Uuid
 
 @AssistedInject
 class StampRallyChangelogViewModel(
     stampRallyEntryDao: StampRallyEntryDao,
     dispatchers: CustomDispatchers,
     val seriesEntryCache: SeriesEntryCache,
+    internal val merchCache: MerchCache,
     userEntryDao: UserEntryDao,
     @Assisted dataYear: DataYear,
     @Assisted savedStateHandle: SavedStateHandle,
@@ -38,17 +45,29 @@ class StampRallyChangelogViewModel(
     private val randomSeed =
         savedStateHandle.getOrPut("randomSeed") { Random.nextInt().absoluteValue }
 
+    private data class Inputs(
+        val tagFavorites: UserEntryDao.TagFavorites,
+        val allRallies: Map<Uuid, StampRallyEntry>,
+        val allSeries: Map<String, GetSeriesTitles>,
+        val allMerch: Map<String, MerchEntry>,
+    )
+
     internal val changes = combine(
         userEntryDao.getTagFavorites(),
         flowFromSuspend { stampRallyEntryDao.getAllEntriesForChangelog(dataYear) },
-        ::Pair
+
+        snapshotFlow { seriesEntryCache.series },
+        merchCache.allMerch,
+        ::Inputs
     )
-        .mapLatest { (tagFavorites, allRallies) ->
+        .mapLatest { [tagFavorites, allRallies, allSeries, allMerch] ->
             stampRallyEntryDao.getChangelog(dataYear)
                 .mapNotNull {
                     it.toChangelogEntry(
                         dataYear = dataYear,
                         allRallies = allRallies,
+                        allSeries = allSeries,
+                        allMerch = allMerch,
                         randomSeed = randomSeed,
                         seriesIdsToHighlight = tagFavorites.seriesIds,
                         merchIdsToHighlight = tagFavorites.merchIds,

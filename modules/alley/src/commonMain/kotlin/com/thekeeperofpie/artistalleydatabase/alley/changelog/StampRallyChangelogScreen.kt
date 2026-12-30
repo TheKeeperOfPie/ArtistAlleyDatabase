@@ -22,7 +22,10 @@ import artistalleydatabase.modules.alley.generated.resources.alley_changelog_tit
 import com.composeunstyled.rememberScrollbarState
 import com.thekeeperofpie.artistalleydatabase.alley.database.GetSeriesTitles
 import com.thekeeperofpie.artistalleydatabase.alley.images.CatalogImage
+import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchTitle
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.MerchId
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
 import com.thekeeperofpie.artistalleydatabase.utils_compose.ArrowBackIconButton
 import com.thekeeperofpie.artistalleydatabase.utils_scrollbars.PrimaryVerticalScrollbar
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
@@ -36,8 +39,8 @@ internal object StampRallyChangelogScreen {
         dataYear: DataYear,
         onClickBack: () -> Unit,
         onClickStampRally: (StampRallyChangelogEntry) -> Unit,
-        onClickSeries: (String) -> Unit,
-        onClickMerch: (String) -> Unit,
+        onClickSeries: (SeriesId) -> Unit,
+        onClickMerch: (MerchId) -> Unit,
         onClickImage: (StampRallyChangelogEntry, CatalogImage) -> Unit,
         viewModel: StampRallyChangelogViewModel = assistedMetroViewModel<StampRallyChangelogViewModel, StampRallyChangelogViewModel.Factory> {
             create(dataYear = dataYear, savedStateHandle = it.createSavedStateHandle())
@@ -46,7 +49,8 @@ internal object StampRallyChangelogScreen {
         val changes by viewModel.changes.collectAsStateWithLifecycle()
         StampRallyChangelogScreen(
             changes = { changes },
-            seriesTitles = viewModel.seriesEntryCache::series,
+            seriesTitles = viewModel.seriesEntryCache::seriesById,
+            merchTitles = viewModel.merchCache::merchTitles,
             onClickBack = onClickBack,
             onClickStampRally = onClickStampRally,
             onClickSeries = onClickSeries,
@@ -58,11 +62,12 @@ internal object StampRallyChangelogScreen {
     @Composable
     operator fun invoke(
         changes: () -> List<DayChange>,
-        seriesTitles: () -> Map<String, GetSeriesTitles>,
+        seriesTitles: () -> Map<SeriesId, GetSeriesTitles>,
+        merchTitles: () -> Map<MerchId, MerchTitle>,
         onClickBack: () -> Unit,
         onClickStampRally: (StampRallyChangelogEntry) -> Unit,
-        onClickSeries: (String) -> Unit,
-        onClickMerch: (String) -> Unit,
+        onClickSeries: (SeriesId) -> Unit,
+        onClickMerch: (MerchId) -> Unit,
         onClickImage: (StampRallyChangelogEntry, CatalogImage) -> Unit,
     ) {
         Scaffold(
@@ -90,6 +95,7 @@ internal object StampRallyChangelogScreen {
                             added = it.added,
                             updated = it.updated,
                             seriesTitles = seriesTitles,
+                            merchTitles = merchTitles,
                             onClickStampRally = onClickStampRally,
                             onClickSeries = onClickSeries,
                             onClickMerch = onClickMerch,

@@ -1,6 +1,7 @@
 package com.thekeeperofpie.artistalleydatabase.alley.series
 
 import kotlin.jvm.JvmInline
+import kotlin.uuid.Uuid
 
 @JvmInline
-value class SeriesId(val id: String)
+value class LegacySeriesId(val id: String)

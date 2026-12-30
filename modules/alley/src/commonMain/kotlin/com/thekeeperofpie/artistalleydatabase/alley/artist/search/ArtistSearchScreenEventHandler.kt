@@ -44,9 +44,9 @@ internal object ArtistSearchScreenEventHandler {
                     )
                 )
             is ArtistSearchScreen.Event.OpenMerch ->
-                navigator.navigate(AlleyDestination.Merch(year(), event.merch))
+                navigator.navigate(AlleyDestination.Merch(year(), event.merch.legacyId))
             is ArtistSearchScreen.Event.OpenSeries ->
-                navigator.navigate(AlleyDestination.Series(year(), event.series))
+                navigator.navigate(AlleyDestination.Series(year(), event.series.legacyId))
             ArtistSearchScreen.Event.OpenSettings -> navigator.navigate(AlleyDestination.Settings)
         }
     }

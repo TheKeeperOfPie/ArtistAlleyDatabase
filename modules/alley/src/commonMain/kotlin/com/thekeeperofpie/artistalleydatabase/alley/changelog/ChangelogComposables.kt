@@ -58,9 +58,10 @@ import coil3.request.ImageRequest
 import com.thekeeperofpie.artistalleydatabase.alley.artist.MerchRow
 import com.thekeeperofpie.artistalleydatabase.alley.database.GetSeriesTitles
 import com.thekeeperofpie.artistalleydatabase.alley.images.CatalogImage
+import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchTitle
 import com.thekeeperofpie.artistalleydatabase.alley.rallies.StampRallySeriesImage
 import com.thekeeperofpie.artistalleydatabase.alley.rallies.startTableOrDefault
-import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesId
+import com.thekeeperofpie.artistalleydatabase.alley.series.LegacySeriesId
 import com.thekeeperofpie.artistalleydatabase.alley.series.ui.SeriesRow
 import com.thekeeperofpie.artistalleydatabase.alley.ui.rememberSharedContentState
 import com.thekeeperofpie.artistalleydatabase.alley.ui.sharedElement
@@ -68,6 +69,8 @@ import com.thekeeperofpie.artistalleydatabase.icons.Icons
 import com.thekeeperofpie.artistalleydatabase.icons.automirrored.filled.ArrowLeft
 import com.thekeeperofpie.artistalleydatabase.icons.automirrored.filled.ArrowRight
 import com.thekeeperofpie.artistalleydatabase.icons.filled.ImageNotSupported
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.MerchId
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
 import com.thekeeperofpie.artistalleydatabase.utils_compose.animation.sharedElement
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
@@ -198,13 +201,14 @@ fun ChangelogImages(
 
 @Composable
 private fun SeriesAndMerchRows(
-    seriesHighlighted: List<String>,
-    seriesRemaining: List<String>,
-    seriesTitles: () -> Map<String, GetSeriesTitles>,
-    merchHighlighted: List<String>,
-    merchRemaining: List<String>,
-    onClickSeries: (String) -> Unit,
-    onClickMerch: (String) -> Unit,
+    seriesHighlighted: List<SeriesId>,
+    seriesRemaining: List<SeriesId>,
+    seriesTitles: () -> Map<SeriesId, GetSeriesTitles>,
+    merchHighlighted: List<MerchId>,
+    merchRemaining: List<MerchId>,
+    merchTitles: () -> Map<MerchId, MerchTitle>,
+    onClickSeries: (SeriesId) -> Unit,
+    onClickMerch: (MerchId) -> Unit,
     onMoreClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -224,8 +228,8 @@ private fun SeriesAndMerchRows(
 
         if (hasMerch) {
             MerchRow(
-                merchHighlighted = merchHighlighted,
-                merchRemaining = merchRemaining,
+                merchHighlighted = merchHighlighted.mapNotNull { merchTitles()[it] },
+                merchRemaining = merchRemaining.mapNotNull { merchTitles()[it] },
                 onMerchClick = onClickMerch,
                 onMoreClick = onMoreClick,
                 modifier = Modifier.padding(start = 16.dp)
@@ -238,10 +242,11 @@ private fun SeriesAndMerchRows(
 fun ChangelogArtistRow(
     artist: ArtistChangelogEntry,
     isLast: Boolean,
-    seriesTitles: () -> Map<String, GetSeriesTitles>,
+    seriesTitles: () -> Map<SeriesId, GetSeriesTitles>,
+    merchTitles: () -> Map<MerchId, MerchTitle>,
     onClick: () -> Unit,
-    onClickSeries: (String) -> Unit,
-    onClickMerch: (String) -> Unit,
+    onClickSeries: (SeriesId) -> Unit,
+    onClickMerch: (MerchId) -> Unit,
     onClickImage: (CatalogImage) -> Unit,
 ) {
     Column(
@@ -304,6 +309,7 @@ fun ChangelogArtistRow(
             seriesTitles = seriesTitles,
             merchHighlighted = artist.merchHighlighted,
             merchRemaining = artist.merchRemaining,
+            merchTitles = merchTitles,
             onClickSeries = onClickSeries,
             onClickMerch = onClickMerch,
             onMoreClick = onClick,
@@ -320,10 +326,11 @@ fun ChangelogArtistRow(
 fun ChangelogStampRallyRow(
     stampRally: StampRallyChangelogEntry,
     isLast: Boolean,
-    seriesTitles: () -> Map<String, GetSeriesTitles>,
+    seriesTitles: () -> Map<SeriesId, GetSeriesTitles>,
+    merchTitles: () -> Map<MerchId, MerchTitle>,
     onClick: () -> Unit,
-    onClickSeries: (String) -> Unit,
-    onClickMerch: (String) -> Unit,
+    onClickSeries: (SeriesId) -> Unit,
+    onClickMerch: (MerchId) -> Unit,
     onClickImage: (CatalogImage) -> Unit,
 ) {
     Column(
@@ -376,7 +383,7 @@ fun ChangelogStampRallyRow(
                 stampRallyId = stampRally.rally.id,
                 seriesId = seriesId,
                 startTable = stampRally.rally.startTableOrDefault,
-                image = { seriesId?.let(::SeriesId) }
+                image = { seriesId?.let(::LegacySeriesId) }
             )
 
             SeriesAndMerchRows(
@@ -385,6 +392,7 @@ fun ChangelogStampRallyRow(
                 seriesTitles = seriesTitles,
                 merchHighlighted = stampRally.merchHighlighted,
                 merchRemaining = stampRally.merchRemaining,
+                merchTitles = merchTitles,
                 onClickSeries = onClickSeries,
                 onClickMerch = onClickMerch,
                 onMoreClick = onClick,
@@ -433,10 +441,11 @@ fun LazyListScope.artistChangelogDay(
     date: LocalDate,
     added: List<ArtistChangelogEntry>,
     updated: List<ArtistChangelogEntry>,
-    seriesTitles: () -> Map<String, GetSeriesTitles>,
+    seriesTitles: () -> Map<SeriesId, GetSeriesTitles>,
+    merchTitles: () -> Map<MerchId, MerchTitle>,
     onClickArtist: (ArtistChangelogEntry) -> Unit,
-    onClickSeries: (String) -> Unit,
-    onClickMerch: (String) -> Unit,
+    onClickSeries: (SeriesId) -> Unit,
+    onClickMerch: (MerchId) -> Unit,
     onClickImage: (ArtistChangelogEntry, CatalogImage) -> Unit,
 ) {
     if (added.isNotEmpty()) {
@@ -457,6 +466,7 @@ fun LazyListScope.artistChangelogDay(
                 artist = change,
                 isLast = index == added.lastIndex,
                 seriesTitles = seriesTitles,
+                merchTitles = merchTitles,
                 onClick = { onClickArtist(change) },
                 onClickSeries = onClickSeries,
                 onClickMerch = onClickMerch,
@@ -491,6 +501,7 @@ fun LazyListScope.artistChangelogDay(
                 artist = change,
                 isLast = index == updated.lastIndex,
                 seriesTitles = seriesTitles,
+                merchTitles = merchTitles,
                 onClick = { onClickArtist(change) },
                 onClickSeries = onClickSeries,
                 onClickMerch = onClickMerch,
@@ -508,10 +519,11 @@ fun LazyListScope.stampRallyChangelogDay(
     date: LocalDate,
     added: List<StampRallyChangelogEntry>,
     updated: List<StampRallyChangelogEntry>,
-    seriesTitles: () -> Map<String, GetSeriesTitles>,
+    seriesTitles: () -> Map<SeriesId, GetSeriesTitles>,
+    merchTitles: () -> Map<MerchId, MerchTitle>,
     onClickStampRally: (StampRallyChangelogEntry) -> Unit,
-    onClickSeries: (String) -> Unit,
-    onClickMerch: (String) -> Unit,
+    onClickSeries: (SeriesId) -> Unit,
+    onClickMerch: (MerchId) -> Unit,
     onClickImage: (StampRallyChangelogEntry, CatalogImage) -> Unit,
 ) {
     if (added.isNotEmpty()) {
@@ -532,6 +544,7 @@ fun LazyListScope.stampRallyChangelogDay(
                 stampRally = change,
                 isLast = index == added.lastIndex,
                 seriesTitles = seriesTitles,
+                merchTitles = merchTitles,
                 onClick = { onClickStampRally(change) },
                 onClickSeries = onClickSeries,
                 onClickMerch = onClickMerch,
@@ -566,6 +579,7 @@ fun LazyListScope.stampRallyChangelogDay(
                 stampRally = change,
                 isLast = index == updated.lastIndex,
                 seriesTitles = seriesTitles,
+                merchTitles = merchTitles,
                 onClick = { onClickStampRally(change) },
                 onClickSeries = onClickSeries,
                 onClickMerch = onClickMerch,

@@ -27,6 +27,7 @@ import com.composeunstyled.rememberScrollbarState
 import com.thekeeperofpie.artistalleydatabase.alley.database.GetSeriesTitles
 import com.thekeeperofpie.artistalleydatabase.alley.fullName
 import com.thekeeperofpie.artistalleydatabase.alley.images.CatalogImage
+import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchTitle
 import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchWithUserData
 import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesWithUserData
 import com.thekeeperofpie.artistalleydatabase.alley.series.name
@@ -34,6 +35,8 @@ import com.thekeeperofpie.artistalleydatabase.alley.series.ui.SeriesRow
 import com.thekeeperofpie.artistalleydatabase.alley.tags.MerchRow
 import com.thekeeperofpie.artistalleydatabase.anilist.data.LocalLanguageOptionMedia
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.MerchId
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
 import com.thekeeperofpie.artistalleydatabase.utils_compose.ArrowBackIconButton
 import com.thekeeperofpie.artistalleydatabase.utils_compose.filter.SortAndFilterComposables
 import com.thekeeperofpie.artistalleydatabase.utils_scrollbars.PrimaryVerticalScrollbar
@@ -51,8 +54,8 @@ object TagChangelogScreen {
         onClickBack: () -> Unit,
         onClickArtist: (ArtistChangelogEntry) -> Unit,
         onClickStampRally: (StampRallyChangelogEntry) -> Unit,
-        onClickSeries: (String) -> Unit,
-        onClickMerch: (String) -> Unit,
+        onClickSeries: (SeriesId) -> Unit,
+        onClickMerch: (MerchId) -> Unit,
         onClickArtistImage: (ArtistChangelogEntry, CatalogImage) -> Unit,
         onClickStampRallyImage: (StampRallyChangelogEntry, CatalogImage) -> Unit,
         viewModel: TagChangelogViewModel = assistedMetroViewModel<TagChangelogViewModel, TagChangelogViewModel.Factory> {
@@ -69,7 +72,8 @@ object TagChangelogScreen {
             changes = viewModel::changes,
             series = viewModel::series,
             merch = viewModel::merch,
-            seriesTitles = viewModel.seriesEntryCache::series,
+            seriesTitles = viewModel.seriesEntryCache::seriesById,
+            merchTitles = viewModel.merchCache::merchTitles,
             showOnlyConfirmedTags = viewModel::showOnlyConfirmedTags,
             onChangeShowOnlyConfirmedTags = { viewModel.showOnlyConfirmedTags = it },
             onClickBack = onClickBack,
@@ -88,7 +92,8 @@ object TagChangelogScreen {
     operator fun invoke(
         dataYear: DataYear,
         changes: () -> List<DayChange>,
-        seriesTitles: () -> Map<String, GetSeriesTitles>,
+        seriesTitles: () -> Map<SeriesId, GetSeriesTitles>,
+        merchTitles: () -> Map<MerchId, MerchTitle>,
         series: () -> SeriesWithUserData?,
         merch: () -> MerchWithUserData?,
         showOnlyConfirmedTags: () -> Boolean,
@@ -96,8 +101,8 @@ object TagChangelogScreen {
         onClickBack: () -> Unit,
         onClickArtist: (ArtistChangelogEntry) -> Unit,
         onClickStampRally: (StampRallyChangelogEntry) -> Unit,
-        onClickSeries: (String) -> Unit,
-        onClickMerch: (String) -> Unit,
+        onClickSeries: (SeriesId) -> Unit,
+        onClickMerch: (MerchId) -> Unit,
         onClickArtistImage: (ArtistChangelogEntry, CatalogImage) -> Unit,
         onClickStampRallyImage: (StampRallyChangelogEntry, CatalogImage) -> Unit,
         onSeriesFavoriteToggle: (SeriesWithUserData, Boolean) -> Unit,
@@ -149,6 +154,7 @@ object TagChangelogScreen {
                             added = it.addedArtists,
                             updated = it.updatedArtists,
                             seriesTitles = seriesTitles,
+                            merchTitles = merchTitles,
                             onClickArtist = onClickArtist,
                             onClickSeries = onClickSeries,
                             onClickMerch = onClickMerch,
@@ -159,6 +165,7 @@ object TagChangelogScreen {
                             added = it.addedRallies,
                             updated = it.updatedRallies,
                             seriesTitles = seriesTitles,
+                            merchTitles = merchTitles,
                             onClickStampRally = onClickStampRally,
                             onClickSeries = onClickSeries,
                             onClickMerch = onClickMerch,

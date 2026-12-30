@@ -4,9 +4,12 @@ import app.cash.sqldelight.ColumnAdapter
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.ArtistStatus
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DatabaseImage
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.MerchId
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesSource
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.TableMin
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.TmdbType
+import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.Json
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
@@ -68,6 +71,12 @@ object ColumnAdapters {
         override fun encode(value: Instant) = value.epochSeconds
     }
 
+    private val localDateAdapter = object : ColumnAdapter<LocalDate, String> {
+        override fun decode(databaseValue: String) = LocalDate.parse(databaseValue)
+
+        override fun encode(value: LocalDate) = value.toString()
+    }
+
     val uuidAdapter = object : ColumnAdapter<Uuid, String> {
         override fun decode(databaseValue: String) = Uuid.parse(databaseValue)
 
@@ -94,6 +103,18 @@ object ColumnAdapters {
         override fun encode(value: Map<String, DatabaseImage>) = Json.encodeToString(value)
     }
 
+    private val setSeriesIdAdapter = object : ColumnAdapter<Set<SeriesId>, String> {
+        override fun decode(databaseValue: String) = Json.decodeFromString<Set<SeriesId>>(databaseValue)
+
+        override fun encode(value: Set<SeriesId>) = Json.encodeToString(value)
+    }
+
+    private val setMerchIdAdapter = object : ColumnAdapter<Set<MerchId>, String> {
+        override fun decode(databaseValue: String) = Json.decodeFromString<Set<MerchId>>(databaseValue)
+
+        override fun encode(value: Set<MerchId>) = Json.encodeToString(value)
+    }
+
     val artistEntryAdapter = ArtistEntry.Adapter(
         idAdapter = uuidAdapter,
         dataYearAdapter = dataYearAdapter,
@@ -117,10 +138,10 @@ object ColumnAdapters {
     val artistChangelogEntryAdapter = ArtistChangelogEntry.Adapter(
         artistIdAdapter = uuidAdapter,
         dataYearAdapter = dataYearAdapter,
-        seriesInferredAdapter = setStringAdapter,
-        seriesConfirmedAdapter = setStringAdapter,
-        merchInferredAdapter = setStringAdapter,
-        merchConfirmedAdapter = setStringAdapter,
+        seriesInferredAdapter = setSeriesIdAdapter,
+        seriesConfirmedAdapter = setSeriesIdAdapter,
+        merchInferredAdapter = setMerchIdAdapter,
+        merchConfirmedAdapter = setMerchIdAdapter,
         imagesAdapter = listDatabaseImageAdapter,
     )
     val stampRallyEntryAdapter = StampRallyEntry.Adapter(
@@ -156,7 +177,9 @@ object ColumnAdapters {
     )
 
     val seriesEntryChangelogAdapter = SeriesEntryChangelog.Adapter(
+        dateAdapter = localDateAdapter,
         seriesIdsAdapter = setStringAdapter,
+        seriesUuidsAdapter = setSeriesIdAdapter,
     )
 
     val stampRallySeriesConnectionAdapter = StampRallySeriesConnection.Adapter(
@@ -178,6 +201,8 @@ object ColumnAdapters {
     )
 
     val merchEntryChangelogAdapter = MerchEntryChangelog.Adapter(
+        dateAdapter = localDateAdapter,
         merchIdsAdapter = setStringAdapter,
+        merchUuidsAdapter = setMerchIdAdapter,
     )
 }

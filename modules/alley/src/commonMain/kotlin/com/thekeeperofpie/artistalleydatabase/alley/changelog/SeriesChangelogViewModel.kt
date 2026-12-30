@@ -15,7 +15,6 @@ import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
-import kotlinx.datetime.LocalDate
 
 @AssistedInject
 class SeriesChangelogViewModel(
@@ -33,7 +32,7 @@ class SeriesChangelogViewModel(
         seriesChangelog.sortedByDescending { it.date }
             .map {
                 SeriesChangelogScreen.DayChange(
-                    date = LocalDate.parse(it.date),
+                    date = it.date,
                     seriesIds = it.seriesIds?.sorted().orEmpty().mapNotNull {
                         seriesTitles[it]
                     },

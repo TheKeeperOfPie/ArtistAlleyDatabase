@@ -8,6 +8,8 @@ import com.thekeeperofpie.artistalleydatabase.buildlogic.edit.LegacyQueries
 import com.thekeeperofpie.artistalleydatabase.buildlogic.edit.StampRallyEntryAnimeExpo2026
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DatabaseImage
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.MerchId
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -97,11 +99,11 @@ abstract class ArtistAlleyChangelogTask : DefaultTask() {
                             animeExpo2026ArtistLastEditTimes,
                             animeExpo2026RallyLastEditTimes,
                             animeExpo2026Diffs,
-                        ) = parseAnimeExpo2026()
+                        ) = parseAnimeExpo2026(tagDiffs)
                         val (
                             animeNyc2026ArtistLastEditTimes,
                             animeNyc2026Diffs,
-                        ) = parseAnimeNyc2026()
+                        ) = parseAnimeNyc2026(tagDiffs)
 
                         outputFile.get().asFile.outputStream().use {
                             // TODO: Filter to values that still exist in the latest snapshot, to
@@ -143,8 +145,8 @@ abstract class ArtistAlleyChangelogTask : DefaultTask() {
             .sortedBy { it.timestamp }
             .toList()
 
-        val latestSeriesIds = mutableSetOf<String>()
-        val latestMerchIds = mutableSetOf<String>()
+        val latestSeriesIds = mutableMapOf<String, SeriesId>()
+        val latestMerchIds = mutableMapOf<String, MerchId>()
         val latestSnapshot = snapshotFiles.lastOrNull()
             ?.let { readTagSnapshot(it) }
         if (latestSnapshot != null) {
@@ -156,12 +158,6 @@ abstract class ArtistAlleyChangelogTask : DefaultTask() {
             snapshotFiles
                 .map { async { readTagSnapshot(it) } }
                 .awaitAll()
-                .also {
-                    if (it.any { it == null }) {
-                        throw IllegalStateException("Failed to read snapshot files")
-                    }
-                }
-                .filterNotNull()
                 .fold(
                     TagDiffs(
                         latestSeriesIds = legacySeriesIds,
@@ -189,7 +185,7 @@ abstract class ArtistAlleyChangelogTask : DefaultTask() {
         }
     }
 
-    private suspend fun parseAnimeExpo2026() = coroutineScope {
+    private suspend fun parseAnimeExpo2026(tagDiffs: TagDiffs) = coroutineScope {
         val artistLastEditTimes = mutableMapOf<Uuid, Instant>()
         val rallyLastEditTimes = mutableMapOf<Uuid, Instant>()
         if (!animeExpo2026SnapshotsDirectory.get().asFile.exists()) {
@@ -211,7 +207,9 @@ abstract class ArtistAlleyChangelogTask : DefaultTask() {
                 readSnapshot(
                     snapshotFile = it,
                     artists = {
-                        getAllArtistEntryAnimeExpo2026().executeAsList().map(::ArtistEntry)
+                        getAllArtistEntryAnimeExpo2026().executeAsList().map {
+                            ArtistEntry(it, tagDiffs.latestSeriesIds, tagDiffs.latestMerchIds)
+                        }
                     },
                     rallies = { getStampRalliesAnimeExpo2026().executeAsList() },
                 )
@@ -232,19 +230,19 @@ abstract class ArtistAlleyChangelogTask : DefaultTask() {
                         readSnapshot(
                             snapshotFile = it,
                             artists = {
-                                getAllArtistEntryAnimeExpo2026().executeAsList().map(::ArtistEntry)
+                                getAllArtistEntryAnimeExpo2026().executeAsList().map {
+                                    ArtistEntry(
+                                        entry = it,
+                                        series = tagDiffs.latestSeriesIds,
+                                        merch = tagDiffs.latestMerchIds
+                                    )
+                                }
                             },
                             rallies = { getStampRalliesAnimeExpo2026().executeAsList() },
                         )
                     }
                 }
                 .awaitAll()
-                .also {
-                    if (it.any { it == null }) {
-                        throw IllegalStateException("Failed to read snapshot files")
-                    }
-                }
-                .filterNotNull()
                 .fold(DataYearDiffs()) { before, current ->
                     val artistDiffs = diffArtists(
                         lastEditTimes = artistLastEditTimes,
@@ -273,7 +271,7 @@ abstract class ArtistAlleyChangelogTask : DefaultTask() {
         Triple(artistLastEditTimes, rallyLastEditTimes, diffs)
     }
 
-    private suspend fun parseAnimeNyc2026() = coroutineScope {
+    private suspend fun parseAnimeNyc2026(tagDiffs: TagDiffs) = coroutineScope {
         val artistLastEditTimes = mutableMapOf<Uuid, Instant>()
         if (!animeNyc2026SnapshotsDirectory.get().asFile.exists()) {
             return@coroutineScope artistLastEditTimes to DataYearDiffs()
@@ -293,7 +291,9 @@ abstract class ArtistAlleyChangelogTask : DefaultTask() {
                 readSnapshot(
                     snapshotFile = it,
                     artists = {
-                        getAllArtistEntryAnimeNyc2026().executeAsList().map(::ArtistEntry)
+                        getAllArtistEntryAnimeNyc2026().executeAsList().map {
+                            ArtistEntry(it, tagDiffs.latestSeriesIds, tagDiffs.latestMerchIds)
+                        }
                     },
                     rallies = { emptyList() },
                 )
@@ -312,19 +312,19 @@ abstract class ArtistAlleyChangelogTask : DefaultTask() {
                         readSnapshot(
                             snapshotFile = it,
                             artists = {
-                                getAllArtistEntryAnimeNyc2026().executeAsList().map(::ArtistEntry)
+                                getAllArtistEntryAnimeNyc2026().executeAsList().map {
+                                    ArtistEntry(
+                                        entry = it,
+                                        series = tagDiffs.latestSeriesIds,
+                                        merch = tagDiffs.latestMerchIds,
+                                    )
+                                }
                             },
                             rallies = { emptyList() },
                         )
                     }
                 }
                 .awaitAll()
-                .also {
-                    if (it.any { it == null }) {
-                        throw IllegalStateException("Failed to read snapshot files")
-                    }
-                }
-                .filterNotNull()
                 .fold(DataYearDiffs()) { before, current ->
                     val artistDiffs = diffArtists(
                         lastEditTimes = artistLastEditTimes,
@@ -359,7 +359,10 @@ abstract class ArtistAlleyChangelogTask : DefaultTask() {
         )
     }
 
-    private suspend fun readSqlFile(file: File, filter: Boolean = true): Pair<SqlDriver, BuildLogicEditDatabase>? {
+    private suspend fun readSqlFile(
+        file: File,
+        filter: Boolean = true,
+    ): Pair<SqlDriver, BuildLogicEditDatabase> {
         val driver = try {
             JdbcSqliteDriver("jdbc:sqlite::memory:")
         } catch (_: Throwable) {
@@ -378,18 +381,16 @@ abstract class ArtistAlleyChangelogTask : DefaultTask() {
         return driver to database
     }
 
-    private suspend fun readTagSnapshot(snapshotFile: SnapshotFile): TagSnapshotData? {
-        val (driver, database) = readSqlFile(snapshotFile.file) ?: return null
+    private suspend fun readTagSnapshot(snapshotFile: SnapshotFile): TagSnapshotData {
+        val (driver, database) = readSqlFile(snapshotFile.file)
         return driver.use {
             val mutationQueries = database.mutationQueries
             val seriesIds = mutationQueries.getSeries()
                 .executeAsList()
-                .map { it.id }
-                .toSet()
+                .associate { it.id to SeriesId(Uuid.parse(it.uuid), it.id) }
             val merchIds = mutationQueries.getMerch()
                 .executeAsList()
-                .map { it.name }
-                .toSet()
+                .associate { it.name to MerchId(Uuid.parse(it.uuid), it.name) }
             TagSnapshotData(
                 timestamp = snapshotFile.timestamp,
                 date = snapshotFile.date,
@@ -403,8 +404,8 @@ abstract class ArtistAlleyChangelogTask : DefaultTask() {
         snapshotFile: SnapshotFile,
         artists: LegacyQueries.() -> List<ArtistEntry>,
         rallies: LegacyQueries.() -> List<StampRallyEntryAnimeExpo2026>,
-    ): DataYearSnapshotData? {
-        val (driver, database) = readSqlFile(snapshotFile.file) ?: return null
+    ): DataYearSnapshotData {
+        val (driver, database) = readSqlFile(snapshotFile.file)
         return driver.use {
             val legacyQueries = database.legacyQueries
             DataYearSnapshotData(
@@ -416,21 +417,21 @@ abstract class ArtistAlleyChangelogTask : DefaultTask() {
         }
     }
 
-    private suspend fun loadLegacySeriesIds(): Set<String> {
+    private suspend fun loadLegacySeriesIds(): Map<String, SeriesId> {
         val seriesLegacySql = legacySeriesFile.get().asFile
         val (driver, database) = readSqlFile(seriesLegacySql, filter = false)
-            ?: throw IllegalStateException("Failed to read ${seriesLegacySql.absolutePath}")
         return driver.use {
-            database.mutationQueries.getSeries().executeAsList().map { it.id }.toSet()
+            database.mutationQueries.getSeries().executeAsList()
+                .associate { it.id to SeriesId(Uuid.parse(it.uuid), it.id) }
         }
     }
 
-    private suspend fun loadLegacyMerchIds(): Set<String> {
+    private suspend fun loadLegacyMerchIds(): Map<String, MerchId> {
         val merchLegacySql = legacyMerchFile.get().asFile
         val (driver, database) = readSqlFile(merchLegacySql, filter = false)
-            ?: throw IllegalStateException("Failed to read ${merchLegacySql.absolutePath}")
         return driver.use {
-            database.mutationQueries.getMerch().executeAsList().map { it.name }.toSet()
+            database.mutationQueries.getMerch().executeAsList()
+                .associate { it.name to MerchId(Uuid.parse(it.uuid), it.name) }
         }
     }
 
@@ -570,23 +571,23 @@ abstract class ArtistAlleyChangelogTask : DefaultTask() {
     private fun diffSeries(
         before: TagDiffs,
         current: TagSnapshotData,
-        latestSeriesIds: Set<String>,
+        latestSeriesIds: Map<String, SeriesId>,
     ): SeriesDiff? {
-        val diff = (current.seriesIds - before.latestSeriesIds).toMutableSet()
-        diff.retainAll(latestSeriesIds)
+        val diff = (current.seriesIds.entries - before.latestSeriesIds.entries).toMutableSet()
+        diff.retainAll(latestSeriesIds.entries)
         if (diff.isEmpty()) return null
-        return SeriesDiff(date = current.date, diff)
+        return SeriesDiff(date = current.date, diff.associate { it.key to it.value })
     }
 
     private fun diffMerch(
         before: TagDiffs,
         current: TagSnapshotData,
-        latestMerchIds: Set<String>,
+        latestMerchIds: Map<String, MerchId>,
     ): MerchDiff? {
-        val diff = (current.merchIds - before.latestMerchIds).toMutableSet()
-        diff.retainAll(latestMerchIds)
+        val diff = (current.merchIds.entries - before.latestMerchIds.entries).toMutableSet()
+        diff.retainAll(latestMerchIds.entries)
         if (diff.isEmpty()) return null
-        return MerchDiff(date = current.date, diff)
+        return MerchDiff(date = current.date, diff.associate { it.key to it.value })
     }
 
     private data class SnapshotFile(
@@ -605,8 +606,8 @@ abstract class ArtistAlleyChangelogTask : DefaultTask() {
     private data class TagSnapshotData(
         val timestamp: Instant,
         val date: LocalDate,
-        val seriesIds: Set<String>,
-        val merchIds: Set<String>,
+        val seriesIds: Map<String, SeriesId>,
+        val merchIds: Map<String, MerchId>,
     )
 
     private data class DataYearDiffs(
@@ -619,39 +620,47 @@ abstract class ArtistAlleyChangelogTask : DefaultTask() {
     private data class TagDiffs(
         val seriesDiffs: List<SeriesDiff> = emptyList(),
         val merchDiffs: List<MerchDiff> = emptyList(),
-        val latestSeriesIds: Set<String> = emptySet(),
-        val latestMerchIds: Set<String> = emptySet(),
+        val latestSeriesIds: Map<String, SeriesId> = emptyMap(),
+        val latestMerchIds: Map<String, MerchId> = emptyMap(),
     )
 
     private data class ArtistEntry(
         val id: String,
         val booth: String?,
         val name: String,
-        val seriesInferred: List<String>,
-        val seriesConfirmed: List<String>,
-        val merchInferred: List<String>,
-        val merchConfirmed: List<String>,
+        val seriesInferred: List<SeriesId>,
+        val seriesConfirmed: List<SeriesId>,
+        val merchInferred: List<MerchId>,
+        val merchConfirmed: List<MerchId>,
         val images: List<DatabaseImage>,
     ) {
-        constructor(entry: ArtistEntryAnimeExpo2026) : this(
+        constructor(
+            entry: ArtistEntryAnimeExpo2026,
+            series: Map<String, SeriesId>,
+            merch: Map<String, MerchId>,
+        ) : this(
             id = entry.id,
             booth = entry.booth,
             name = entry.name,
-            seriesInferred = entry.seriesInferred,
-            seriesConfirmed = entry.seriesConfirmed,
-            merchInferred = entry.merchInferred,
-            merchConfirmed = entry.merchConfirmed,
+            seriesInferred = entry.seriesInferred.map { series[it]!! },
+            seriesConfirmed = entry.seriesConfirmed.map { series[it]!! },
+            merchInferred = entry.merchInferred.map { merch[it]!! },
+            merchConfirmed = entry.merchConfirmed.map { merch[it]!! },
             images = entry.images,
         )
 
-        constructor(entry: ArtistEntryAnimeNyc2026) : this(
+        constructor(
+            entry: ArtistEntryAnimeNyc2026,
+            series: Map<String, SeriesId>,
+            merch: Map<String, MerchId>,
+        ) : this(
             id = entry.id,
             booth = entry.booth,
             name = entry.name,
-            seriesInferred = entry.seriesInferred,
-            seriesConfirmed = entry.seriesConfirmed,
-            merchInferred = entry.merchInferred,
-            merchConfirmed = entry.merchConfirmed,
+            seriesInferred = entry.seriesInferred.map { series[it]!! },
+            seriesConfirmed = entry.seriesConfirmed.map { series[it]!! },
+            merchInferred = entry.merchInferred.map { merch[it]!! },
+            merchConfirmed = entry.merchConfirmed.map { merch[it]!! },
             images = entry.images,
         )
     }

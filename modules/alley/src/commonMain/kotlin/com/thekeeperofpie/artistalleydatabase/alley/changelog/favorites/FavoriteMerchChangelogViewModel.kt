@@ -10,10 +10,12 @@ import androidx.lifecycle.viewmodel.compose.saveable
 import com.thekeeperofpie.artistalleydatabase.alley.changelog.ChangelogEntry
 import com.thekeeperofpie.artistalleydatabase.alley.changelog.toChangelogEntry
 import com.thekeeperofpie.artistalleydatabase.alley.database.UserEntryDao
+import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchCache
 import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesEntryCache
 import com.thekeeperofpie.artistalleydatabase.alley.settings.ArtistAlleySettings
 import com.thekeeperofpie.artistalleydatabase.inject.NavigatorScope
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.MerchId
 import com.thekeeperofpie.artistalleydatabase.utils_app_state.TransformViewModel
 import com.thekeeperofpie.artistalleydatabase.utils_compose.getOrPut
 import dev.zacsweers.metro.Assisted
@@ -25,9 +27,11 @@ import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.absoluteValue
 import kotlin.random.Random
+import kotlin.uuid.Uuid
 
 @AssistedInject
 class FavoriteMerchChangelogViewModel(
+    internal val merchCache: MerchCache,
     val seriesEntryCache: SeriesEntryCache,
     settings: ArtistAlleySettings,
     useCaseFactory: FavoritesChangelogUseCase.Factory,
@@ -58,8 +62,13 @@ class FavoriteMerchChangelogViewModel(
             (artist.merchConfirmed?.any { it in input.favoriteMerchIds } == true) ||
                     (!input.showOnlyConfirmedTags && (artist.merchInferred?.any { it in input.favoriteMerchIds } == true))
         },
-        filterRally = { input ->
-            rally.merch.any { it in input.favoriteMerchIds }
+        filterRally = { _, allMerch, input ->
+            rally.merch
+                .map {
+                    val merch = allMerch[it]!!
+                    MerchId(Uuid.parse(merch.uuid), merch.name)
+                }
+                .any { it in input.favoriteMerchIds }
         },
     )
 
@@ -87,7 +96,7 @@ class FavoriteMerchChangelogViewModel(
 
     data class Input(
         val showOnlyConfirmedTags: Boolean,
-        val favoriteMerchIds: Set<String>,
+        val favoriteMerchIds: Set<MerchId>,
     )
 
     @AssistedFactory

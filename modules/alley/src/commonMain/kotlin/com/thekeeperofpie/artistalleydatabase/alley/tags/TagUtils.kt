@@ -64,13 +64,13 @@ fun previewSeriesWithUserData(id: String): SeriesWithUserData {
 
 internal object TagUtils {
     const val TAGS_TO_SHOW = 5
-    fun combineForDisplay(
-        inferred: List<String>,
-        confirmed: List<String>,
+    fun <T> combineForDisplay(
+        inferred: List<T>,
+        confirmed: List<T>,
         randomSeed: Int,
         showOnlyConfirmedTags: Boolean = false,
-        highlight: Set<String>,
-    ): Pair<List<String>, List<String>> {
+        highlight: Set<T>,
+    ): Pair<List<T>, List<T>> {
         val random = Random(randomSeed)
         var tags = confirmed.shuffled(random)
         if (!showOnlyConfirmedTags && tags.size < TAGS_TO_SHOW) {

@@ -36,11 +36,14 @@ import com.thekeeperofpie.artistalleydatabase.buildlogic.edit.StampRallyEntryAni
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.ArtistStatus
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DatabaseImage
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.MerchId
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesSource
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.TableMin
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.TmdbType
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.Json
 import org.gradle.api.Project
 import org.gradle.api.Task
@@ -112,6 +115,12 @@ internal object Utils {
         override fun encode(value: Instant) = value.toString()
     }
 
+    private val localDateAdapter = object : ColumnAdapter<LocalDate, String> {
+        override fun decode(databaseValue: String) = LocalDate.parse(databaseValue)
+
+        override fun encode(value: LocalDate) = value.toString()
+    }
+
     val uuidAdapter = object : ColumnAdapter<Uuid, String> {
         override fun decode(databaseValue: String) = Uuid.parse(databaseValue)
 
@@ -129,6 +138,18 @@ internal object Utils {
             Json.decodeFromString<Map<String, DatabaseImage>>(databaseValue)
 
         override fun encode(value: Map<String, DatabaseImage>) = Json.encodeToString(value)
+    }
+
+    private val setSeriesIdAdapter = object : ColumnAdapter<Set<SeriesId>, String> {
+        override fun decode(databaseValue: String) = Json.decodeFromString<Set<SeriesId>>(databaseValue)
+
+        override fun encode(value: Set<SeriesId>) = Json.encodeToString(value)
+    }
+
+    private val setMerchIdAdapter = object : ColumnAdapter<Set<MerchId>, String> {
+        override fun decode(databaseValue: String) = Json.decodeFromString<Set<MerchId>>(databaseValue)
+
+        override fun encode(value: Set<MerchId>) = Json.encodeToString(value)
     }
 
     fun hash(file: File, vararg inputs: Any): Long {
@@ -327,10 +348,10 @@ internal object Utils {
             artistChangelogEntryAdapter = ArtistChangelogEntry.Adapter(
                 artistIdAdapter = uuidAdapter,
                 dataYearAdapter = dataYearAdapter,
-                seriesInferredAdapter = setStringAdapter,
-                seriesConfirmedAdapter = setStringAdapter,
-                merchInferredAdapter = setStringAdapter,
-                merchConfirmedAdapter = setStringAdapter,
+                seriesInferredAdapter = setSeriesIdAdapter,
+                seriesConfirmedAdapter = setSeriesIdAdapter,
+                merchInferredAdapter = setMerchIdAdapter,
+                merchConfirmedAdapter = setMerchIdAdapter,
                 imagesAdapter = listDatabaseImageAdapter,
             ),
             stampRallyEntry2023Adapter = StampRallyEntry2023.Adapter(
@@ -407,7 +428,9 @@ internal object Utils {
                 },
             ),
             seriesEntryChangelogAdapter = SeriesEntryChangelog.Adapter(
+                dateAdapter = localDateAdapter,
                 seriesIdsAdapter = setStringAdapter,
+                seriesUuidsAdapter = setSeriesIdAdapter,
             ),
             seriesUserEntryAdapter = SeriesUserEntry.Adapter(
                 updatedAtAdapter = instantAdapter,
@@ -428,7 +451,9 @@ internal object Utils {
                 updatedAtAdapter = instantAdapter,
             ),
             merchEntryChangelogAdapter = MerchEntryChangelog.Adapter(
+                dateAdapter = localDateAdapter,
                 merchIdsAdapter = setStringAdapter,
+                merchUuidsAdapter = setMerchIdAdapter,
             ),
             merchUserEntryAdapter = MerchUserEntry.Adapter(
                 updatedAtAdapter = instantAdapter,

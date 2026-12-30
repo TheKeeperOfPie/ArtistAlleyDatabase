@@ -13,7 +13,10 @@ import androidx.paging.cachedIn
 import com.thekeeperofpie.artistalleydatabase.alley.PlatformSpecificConfig
 import com.thekeeperofpie.artistalleydatabase.alley.artist.ArtistEntryDao
 import com.thekeeperofpie.artistalleydatabase.alley.artist.ArtistEntryGridModel
+import com.thekeeperofpie.artistalleydatabase.alley.data.MerchEntry
+import com.thekeeperofpie.artistalleydatabase.alley.database.GetSeriesTitles
 import com.thekeeperofpie.artistalleydatabase.alley.database.UserEntryDao
+import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchCache
 import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchEntryDao
 import com.thekeeperofpie.artistalleydatabase.alley.models.SeriesInfo
 import com.thekeeperofpie.artistalleydatabase.alley.navigation.AlleyNavigator
@@ -23,6 +26,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.settings.ArtistAlleySettings
 import com.thekeeperofpie.artistalleydatabase.alley.user.ArtistUserEntry
 import com.thekeeperofpie.artistalleydatabase.inject.NavigatorScope
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.MerchId
 import com.thekeeperofpie.artistalleydatabase.utils.kotlin.CustomDispatchers
 import com.thekeeperofpie.artistalleydatabase.utils_app_state.TransformViewModel
 import com.thekeeperofpie.artistalleydatabase.utils_compose.getOrPut
@@ -46,6 +50,7 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.launch
 import kotlin.math.absoluteValue
 import kotlin.random.Random
+import kotlin.uuid.Uuid
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @AssistedInject
@@ -58,6 +63,7 @@ class ArtistSearchViewModel(
     private val userEntryDao: UserEntryDao,
     val settings: ArtistAlleySettings,
     private val navigator: AlleyNavigator,
+    merchCache: MerchCache,
     artistSortFilterControllerFactory: ArtistSortFilterController.Factory,
     @Assisted private val isRoot: Boolean,
     @Assisted val lockedYear: DataYear?,
@@ -165,13 +171,28 @@ class ArtistSearchViewModel(
             merchEntryDao.searchMerchForAutocomplete(
                 query = query,
                 dataYear = dataYear,
-            ).map { it.name }
+            ).map { MerchId(Uuid.parse(it.uuid), it.name) }
         }
         .stateInForCompose(emptyList())
 
-    val results = combine(snapshotFlow { filterValues }, seriesByQuery, merchByQuery, ::Triple)
-        .mapLatest { [filterValues, seriesByQuery, merchByQuery] ->
-            SearchParams(
+    data class Inputs(
+        val filterValues: Triple<String, DataYear, ArtistSortFilterParams>,
+        val seriesByQuery: List<SeriesInfo>,
+        val merchByQuery: List<MerchId>,
+        val allSeries: Map<String, GetSeriesTitles>,
+        val allMerch: Map<String, MerchEntry>,
+    )
+
+    val results = combine(
+        snapshotFlow { filterValues },
+        seriesByQuery,
+        merchByQuery,
+        snapshotFlow { seriesEntryCache.series },
+        merchCache.allMerch,
+        ::Inputs
+    )
+        .flatMapLatest { (filterValues, seriesByQuery, merchByQuery, allSeries, allMerch) ->
+            val searchParams = SearchParams(
                 year = filterValues.second,
                 searchQuery = ArtistSearchQuery(
                     query = filterValues.first,
@@ -181,11 +202,10 @@ class ArtistSearchViewModel(
                     randomSeed = randomSeed,
                 ),
             )
-        }.flatMapLatest { (year, searchQuery) ->
             Pager(PagingConfig(pageSize = PlatformSpecificConfig.defaultPageSize)) {
                 artistEntryDao.searchPagingSource(
                     year = year,
-                    searchQuery = searchQuery,
+                    searchQuery = searchParams.searchQuery,
                     lockedBooths = lockedBooths,
                 )
             }.flow
@@ -193,10 +213,12 @@ class ArtistSearchViewModel(
                     it.mapOnIO {
                         ArtistEntryGridModel.buildFromEntry(
                             randomSeed = randomSeed,
-                            showOnlyConfirmedTags = searchQuery.filterParams.showOnlyConfirmedTags,
+                            showOnlyConfirmedTags = searchParams.searchQuery.filterParams.showOnlyConfirmedTags,
                             entry = it,
-                            seriesIdsToHighlight = searchQuery.seriesIdsByQuery,
-                            merchIdsToHighlight = searchQuery.merchByQuerySet,
+                            allSeries = allSeries,
+                            allMerch = allMerch,
+                            seriesIdsToHighlight = searchParams.searchQuery.seriesIdsByQuery,
+                            merchIdsToHighlight = searchParams.searchQuery.merchByQuerySet,
                         )
                     }
                 }
@@ -232,7 +254,8 @@ class ArtistSearchViewModel(
         unfilteredCount = ::unfilteredCount,
         sortFilterState = sortFilterController.state,
         displayType = { settings.displayType },
-        series = seriesEntryCache::series,
+        series = seriesEntryCache::seriesById,
+        merch = merchCache::merchTitles,
     )
 
     init {

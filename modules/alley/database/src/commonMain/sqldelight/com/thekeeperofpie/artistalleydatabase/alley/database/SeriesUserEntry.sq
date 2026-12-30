@@ -7,7 +7,7 @@ INSERT OR REPLACE INTO seriesUserEntry
 VALUES ?;
 
 getSeriesFavorites:
-SELECT seriesEntry.id FROM seriesUserEntry
+SELECT seriesEntry.id, seriesEntry.uuid FROM seriesUserEntry
 LEFT OUTER JOIN seriesEntry
 ON seriesEntry.uuid = seriesUserEntry.seriesId
 WHERE seriesUserEntry.favorite = 1;

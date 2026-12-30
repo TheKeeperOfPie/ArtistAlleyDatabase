@@ -1003,8 +1003,9 @@ abstract class ArtistAlleyDatabaseTask : DefaultTask() {
             alleyChangelog.seriesDiffs.forEach {
                 database.mutationQueries.insertSeriesChangelog(
                     SeriesEntryChangelog(
-                        date = it.date.toString(),
-                        seriesIds = it.seriesIds,
+                        date = it.date,
+                        seriesIds = it.seriesIds.keys,
+                        seriesUuids = it.seriesIds.values.toSet(),
                     )
                 )
             }
@@ -1014,8 +1015,9 @@ abstract class ArtistAlleyDatabaseTask : DefaultTask() {
             alleyChangelog.merchDiffs.forEach {
                 database.mutationQueries.insertMerchChangelog(
                     MerchEntryChangelog(
-                        date = it.date.toString(),
-                        merchIds = it.merchIds,
+                        date = it.date,
+                        merchIds = it.merchIds.keys,
+                        merchUuids = it.merchIds.values.toSet(),
                     )
                 )
             }

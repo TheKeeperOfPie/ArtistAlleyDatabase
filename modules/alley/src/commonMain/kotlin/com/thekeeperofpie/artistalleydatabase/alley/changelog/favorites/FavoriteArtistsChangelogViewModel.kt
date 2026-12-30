@@ -8,9 +8,12 @@ import androidx.lifecycle.viewModelScope
 import com.thekeeperofpie.artistalleydatabase.alley.changelog.ChangelogEntry
 import com.thekeeperofpie.artistalleydatabase.alley.changelog.toChangelogEntry
 import com.thekeeperofpie.artistalleydatabase.alley.database.UserEntryDao
+import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchCache
 import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesEntryCache
 import com.thekeeperofpie.artistalleydatabase.inject.NavigatorScope
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.MerchId
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
 import com.thekeeperofpie.artistalleydatabase.utils_app_state.TransformViewModel
 import com.thekeeperofpie.artistalleydatabase.utils_compose.getOrPut
 import dev.zacsweers.metro.Assisted
@@ -27,6 +30,7 @@ import kotlin.uuid.Uuid
 
 @AssistedInject
 class FavoriteArtistsChangelogViewModel(
+    internal val merchCache: MerchCache,
     val seriesEntryCache: SeriesEntryCache,
     useCaseFactory: FavoritesChangelogUseCase.Factory,
     userEntryDao: UserEntryDao,
@@ -65,7 +69,7 @@ class FavoriteArtistsChangelogViewModel(
         filterArtist = { input ->
             this.artist.artistId in input.favoriteArtistIds
         },
-        filterRally = {
+        filterRally = { _, _, _ ->
             // TODO: Include rallies by favorite artists
             false
         },
@@ -95,8 +99,8 @@ class FavoriteArtistsChangelogViewModel(
 
     data class Input(
         val favoriteArtistIds: Set<Uuid>,
-        val favoriteSeriesIds: Set<String>,
-        val favoriteMerchIds: Set<String>,
+        val favoriteSeriesIds: Set<SeriesId>,
+        val favoriteMerchIds: Set<MerchId>,
     )
 
     @AssistedFactory

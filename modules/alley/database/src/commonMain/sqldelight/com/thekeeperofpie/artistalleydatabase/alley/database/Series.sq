@@ -25,7 +25,7 @@ ON seriesEntry.uuid = seriesUserEntry.seriesId
 WHERE id IN :ids;
 
 getSeriesTitles:
-SELECT id, titlePreferred, titleEnglish, titleRomaji, titleNative FROM seriesEntry;
+SELECT id, uuid, titlePreferred, titleEnglish, titleRomaji, titleNative FROM seriesEntry;
 
 getBoothsBySeriesId:
 SELECT artistEntry.booth FROM artistSeriesConnection

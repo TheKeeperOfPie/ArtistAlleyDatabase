@@ -42,7 +42,7 @@ import artistalleydatabase.modules.alley.generated.resources.alley_metrics_title
 import coil3.compose.AsyncImage
 import com.thekeeperofpie.artistalleydatabase.alley.artist.ArtistWithUserDataProvider
 import com.thekeeperofpie.artistalleydatabase.alley.database.GetSeriesTitles
-import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesId
+import com.thekeeperofpie.artistalleydatabase.alley.series.LegacySeriesId
 import com.thekeeperofpie.artistalleydatabase.alley.series.name
 import com.thekeeperofpie.artistalleydatabase.alley.ui.DataYearHeader
 import com.thekeeperofpie.artistalleydatabase.alley.ui.DataYearHeaderState
@@ -153,7 +153,7 @@ internal fun MetricsScreen(
                     ) {
                         IndexText(index)
                         AsyncImage(
-                            model = SeriesId(series.id),
+                            model = LegacySeriesId(series.id),
                             null,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxHeight()

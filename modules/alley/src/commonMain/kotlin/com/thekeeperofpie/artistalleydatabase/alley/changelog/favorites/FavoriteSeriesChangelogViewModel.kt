@@ -10,10 +10,12 @@ import androidx.lifecycle.viewmodel.compose.saveable
 import com.thekeeperofpie.artistalleydatabase.alley.changelog.ChangelogEntry
 import com.thekeeperofpie.artistalleydatabase.alley.changelog.toChangelogEntry
 import com.thekeeperofpie.artistalleydatabase.alley.database.UserEntryDao
+import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchCache
 import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesEntryCache
 import com.thekeeperofpie.artistalleydatabase.alley.settings.ArtistAlleySettings
 import com.thekeeperofpie.artistalleydatabase.inject.NavigatorScope
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
 import com.thekeeperofpie.artistalleydatabase.utils_app_state.TransformViewModel
 import com.thekeeperofpie.artistalleydatabase.utils_compose.getOrPut
 import dev.zacsweers.metro.Assisted
@@ -25,9 +27,11 @@ import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.absoluteValue
 import kotlin.random.Random
+import kotlin.uuid.Uuid
 
 @AssistedInject
 class FavoriteSeriesChangelogViewModel(
+    internal val merchCache: MerchCache,
     val seriesEntryCache: SeriesEntryCache,
     settings: ArtistAlleySettings,
     useCaseFactory: FavoritesChangelogUseCase.Factory,
@@ -59,8 +63,13 @@ class FavoriteSeriesChangelogViewModel(
             (artist.seriesConfirmed?.any { it in input.favoriteSeriesIds } == true) ||
                     (!input.showOnlyConfirmedTags && (artist.seriesInferred?.any { it in input.favoriteSeriesIds } == true))
         },
-        filterRally = { input ->
-            rally.series.any { it in input.favoriteSeriesIds }
+        filterRally = { allSeries, _, input ->
+            rally.series
+                .map {
+                    val series = allSeries[it]!!
+                    SeriesId(Uuid.parse(series.uuid), series.id)
+                }
+                .any { it in input.favoriteSeriesIds }
         },
     )
 
@@ -89,7 +98,7 @@ class FavoriteSeriesChangelogViewModel(
 
     data class Input(
         val showOnlyConfirmedTags: Boolean,
-        val favoriteSeriesIds: Set<String>,
+        val favoriteSeriesIds: Set<SeriesId>,
     )
 
     @AssistedFactory
