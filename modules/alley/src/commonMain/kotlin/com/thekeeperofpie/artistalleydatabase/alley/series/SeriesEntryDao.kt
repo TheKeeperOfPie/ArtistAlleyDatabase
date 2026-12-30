@@ -368,6 +368,7 @@ class SeriesEntryDao(
             "titleEnglish",
             "titleRomaji",
             "titleNative",
+            "synonyms",
         )
         val matchQuery = buildString {
             append("'{ ${targetColumns.joinToString(separator = " ")} } : $matchOrQuery'")

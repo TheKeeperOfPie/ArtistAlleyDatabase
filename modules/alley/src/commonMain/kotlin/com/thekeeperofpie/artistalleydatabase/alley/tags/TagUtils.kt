@@ -69,12 +69,13 @@ internal object TagUtils {
         confirmed: List<String>,
         randomSeed: Int,
         showOnlyConfirmedTags: Boolean = false,
-    ): List<String> {
+        highlight: Set<String>,
+    ): Pair<List<String>, List<String>> {
         val random = Random(randomSeed)
         var tags = confirmed.shuffled(random)
         if (!showOnlyConfirmedTags && tags.size < TAGS_TO_SHOW) {
             tags = tags + inferred.shuffled(random)
         }
-        return tags
+        return tags.partition { it in highlight }
     }
 }

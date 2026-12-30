@@ -2,7 +2,6 @@ package com.thekeeperofpie.artistalleydatabase.alley.artist
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -10,15 +9,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -46,13 +42,12 @@ import com.thekeeperofpie.artistalleydatabase.alley.models.SeriesInfo
 import com.thekeeperofpie.artistalleydatabase.alley.series.name
 import com.thekeeperofpie.artistalleydatabase.alley.series.otherTitles
 import com.thekeeperofpie.artistalleydatabase.alley.shortName
-import com.thekeeperofpie.artistalleydatabase.alley.tags.TagUtils
+import com.thekeeperofpie.artistalleydatabase.alley.tags.TagsRow
 import com.thekeeperofpie.artistalleydatabase.alley.ui.sharedElement
 import com.thekeeperofpie.artistalleydatabase.anilist.data.LocalLanguageOptionMedia
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
 import com.thekeeperofpie.artistalleydatabase.utils_compose.animation.skipToLookaheadSize
 import com.thekeeperofpie.artistalleydatabase.utils_compose.conditionally
-import com.thekeeperofpie.artistalleydatabase.utils_compose.fadingEdgeEnd
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -184,56 +179,16 @@ internal fun MerchRow(
     onMoreClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = modifier
-            .padding(bottom = 8.dp)
-            .fillMaxWidth()
-            .fadingEdgeEnd(
-                startOpaque = 0.dp,
-                startTransparent = 0.dp,
-                endOpaque = 32.dp,
-                endTransparent = 16.dp,
-            )
-    ) {
-        val highlightedColors = AssistChipDefaults.assistChipColors(
-            containerColor = MaterialTheme.colorScheme.primary,
-            labelColor = MaterialTheme.colorScheme.onPrimary,
-        )
-        val remainingColors = AssistChipDefaults.assistChipColors(
-            labelColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
-        )
-        val highlightedBorder = AssistChipDefaults.assistChipBorder(enabled = true)
-        val remainingBorder = AssistChipDefaults.assistChipBorder(enabled = false)
-        merchHighlighted.take(TagUtils.TAGS_TO_SHOW).forEach {
-            AssistChip(
-                colors = highlightedColors,
-                border = highlightedBorder,
-                onClick = { onMerchClick(it) },
-                label = { Text(text = it) },
-                modifier = Modifier.height(24.dp)
-            )
-        }
-        merchRemaining.take((TagUtils.TAGS_TO_SHOW - merchHighlighted.size).coerceAtLeast(0))
-            .forEach {
-                AssistChip(
-                    colors = remainingColors,
-                    border = remainingBorder,
-                    onClick = { onMerchClick(it) },
-                    label = { Text(text = it) },
-                    modifier = Modifier.height(24.dp)
-                )
-            }
-        if ((merchHighlighted.size + merchRemaining.size) > TagUtils.TAGS_TO_SHOW) {
-            AssistChip(
-                colors = remainingColors,
-                border = remainingBorder,
-                onClick = onMoreClick,
-                label = { Text("...") },
-                modifier = Modifier.height(24.dp)
-            )
-        }
-    }
+    TagsRow(
+        seriesHighlighted = emptyList(),
+        seriesRemaining = emptyList(),
+        merchHighlighted = merchHighlighted,
+        merchRemaining = merchRemaining,
+        onSeriesClick = {},
+        onMerchClick = onMerchClick,
+        onMoreClick = onMoreClick,
+        modifier = modifier,
+    )
 }
 
 @Composable

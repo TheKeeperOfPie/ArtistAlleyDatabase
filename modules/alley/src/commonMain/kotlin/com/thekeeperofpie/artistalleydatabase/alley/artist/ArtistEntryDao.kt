@@ -347,10 +347,6 @@ class ArtistEntryDao(
             "name",
             "summary",
             "notes",
-            "seriesInferred".takeUnless { filterParams.showOnlyConfirmedTags },
-            "seriesConfirmed",
-            "merchInferred".takeUnless { filterParams.showOnlyConfirmedTags },
-            "merchConfirmed",
         )
 
         val matchOptions = mutableListOf<String>()
@@ -360,8 +356,38 @@ class ArtistEntryDao(
             append("{ ${targetColumns.joinToString(separator = " ")} } : $matchOrQuery'")
         }
 
-        val likeStatement = targetColumns.joinToString(separator = "\nOR ") {
+        var likeStatement = targetColumns.joinToString(separator = "\nOR ") {
             "(${DaoUtils.makeLikeAndQuery("artistEntry_fts.$it", queries)})"
+        }
+
+        if (searchQuery.seriesByQuery.isNotEmpty()) {
+            val flag = TagYearFlag.getFlag(year, confirmed = filterParams.showOnlyConfirmedTags)
+            val yearFilter = "(artistSeriesConnection.yearFlags & $flag) != 0 AND "
+
+            val seriesList = searchQuery.seriesByQuery.joinToString(separator = ",") {
+                DatabaseUtils.sqlEscapeString(it.rowid.rowid.toString())
+            }
+
+            likeStatement += " OR ("
+            likeStatement += "artistEntry_fts.rowid IN (SELECT artistRowId from artistSeriesConnection WHERE " +
+                    yearFilter +
+                    "artistSeriesConnection.seriesRowId IN ($seriesList))"
+            likeStatement += ")"
+        }
+
+        if (searchQuery.merchByQuery.isNotEmpty()) {
+            val flag = TagYearFlag.getFlag(year, confirmed = filterParams.showOnlyConfirmedTags)
+            val yearFilter = "(artistMerchConnection.yearFlags & $flag) != 0 AND "
+
+            val merchList = searchQuery.merchByQuery.joinToString(separator = ",") {
+                DatabaseUtils.sqlEscapeString(it)
+            }
+
+            likeStatement += " OR ("
+            likeStatement += "artistEntry_fts.rowid IN (SELECT artistRowId from artistMerchConnection WHERE " +
+                    yearFilter +
+                    "artistMerchConnection.merchId IN ($merchList))"
+            likeStatement += ")"
         }
 
         val countStatement = DaoUtils.buildSearchCountStatement(

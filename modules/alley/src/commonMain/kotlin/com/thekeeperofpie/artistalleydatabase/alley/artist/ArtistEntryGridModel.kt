@@ -8,8 +8,10 @@ import com.thekeeperofpie.artistalleydatabase.entry.EntryId
 
 class ArtistEntryGridModel(
     val data: ArtistWithUserData,
-    val series: List<String>,
-    val merch: List<String>,
+    val seriesHighlighted: List<String>,
+    val seriesRemaining: List<String>,
+    val merchHighlighted: List<String>,
+    val merchRemaining: List<String>,
 ) {
 
     val artist get() = data.artist
@@ -29,26 +31,32 @@ class ArtistEntryGridModel(
             randomSeed: Int,
             showOnlyConfirmedTags: Boolean,
             entry: ArtistWithUserData,
+            seriesIdsToHighlight: Set<String> = emptySet(),
+            merchIdsToHighlight: Set<String> = emptySet(),
         ): ArtistEntryGridModel {
             val artist = entry.artist
-            val merch = TagUtils.combineForDisplay(
+            val [merchHighlighted, merchRemaining] = TagUtils.combineForDisplay(
                 inferred = artist.merchInferred,
                 confirmed = artist.merchConfirmed,
                 randomSeed = randomSeed,
                 showOnlyConfirmedTags = showOnlyConfirmedTags,
+                highlight = merchIdsToHighlight,
             )
 
-            val series = TagUtils.combineForDisplay(
+            val [seriesHighlighted, seriesRemaining] = TagUtils.combineForDisplay(
                 inferred = artist.seriesInferred,
                 confirmed = artist.seriesConfirmed,
                 randomSeed = randomSeed,
                 showOnlyConfirmedTags = showOnlyConfirmedTags,
+                highlight = seriesIdsToHighlight,
             )
 
             return ArtistEntryGridModel(
                 data = ArtistWithUserData(artist, entry.userEntry),
-                series = series,
-                merch = merch,
+                seriesHighlighted = seriesHighlighted,
+                seriesRemaining = seriesRemaining,
+                merchHighlighted = merchHighlighted,
+                merchRemaining = merchRemaining,
             )
         }
     }

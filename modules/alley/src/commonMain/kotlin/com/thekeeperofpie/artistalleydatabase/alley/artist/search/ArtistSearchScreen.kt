@@ -58,8 +58,8 @@ import com.thekeeperofpie.artistalleydatabase.alley.search.SearchDisplayType
 import com.thekeeperofpie.artistalleydatabase.alley.search.SearchList
 import com.thekeeperofpie.artistalleydatabase.alley.search.SearchMoreResults
 import com.thekeeperofpie.artistalleydatabase.alley.series.name
-import com.thekeeperofpie.artistalleydatabase.alley.series.ui.SeriesRow
 import com.thekeeperofpie.artistalleydatabase.alley.tags.TagUtils
+import com.thekeeperofpie.artistalleydatabase.alley.tags.TagsRow
 import com.thekeeperofpie.artistalleydatabase.alley.ui.AlleySearchBar
 import com.thekeeperofpie.artistalleydatabase.alley.ui.ConventionCountdownHeader
 import com.thekeeperofpie.artistalleydatabase.alley.ui.DataYearHeader
@@ -275,9 +275,13 @@ internal fun ArtistSearchScreenContent(
                         eventSink(Event.OpenImageFullscreen(entry, imageIndex))
                     },
                     tagRow = {
-                        SeriesRow(
-                            series = entry.series.mapNotNull { series()[it] },
+                        TagsRow(
+                            seriesHighlighted = entry.seriesHighlighted.mapNotNull { series()[it] },
+                            seriesRemaining = entry.seriesRemaining.mapNotNull { series()[it] },
+                            merchHighlighted = entry.merchHighlighted,
+                            merchRemaining = entry.merchRemaining,
                             onSeriesClick = { eventSink(Event.OpenSeries(it)) },
+                            onMerchClick = { eventSink(Event.OpenMerch(it)) },
                             onMoreClick = { eventSink(Event.OpenEntry(entry, 1)) },
                             modifier = Modifier.padding(start = 12.dp)
                         )
@@ -321,12 +325,12 @@ private fun Header(state: State, eventSink: (Event) -> Unit) {
 @Composable
 private fun TagsCell(
     column: ArtistSearchColumn,
-    tags: List<String>?,
+    tags: List<String>,
     moreContentDescription: StringResource,
     onTagClick: (String) -> Unit,
     onMoreClick: () -> Unit,
 ) {
-    if (tags.isNullOrEmpty()) return
+    if (tags.isEmpty()) return
     Column(modifier = Modifier.padding(horizontal = 8.dp)) {
         tags.take(TagUtils.TAGS_TO_SHOW)
             .forEach {
@@ -459,12 +463,15 @@ object ArtistSearchScreen {
                 Text(text = row?.artist?.summary.orEmpty())
             }
             ArtistSearchColumn.SERIES -> {
-                val shuffledSeries = row?.series
                 val languageOption = LocalLanguageOptionMedia.current
                 val series = series()
-                val seriesNames = remember(shuffledSeries, series, languageOption) {
-                    shuffledSeries?.map { series[it]?.name(languageOption) ?: it }
-                }
+                val seriesHighlighted = row?.seriesHighlighted
+                val seriesRemaining = row?.seriesRemaining
+                val seriesNames =
+                    remember(seriesHighlighted, seriesRemaining, series, languageOption) {
+                        (seriesHighlighted.orEmpty() + seriesRemaining.orEmpty())
+                            .map { series[it]?.name(languageOption) ?: it }
+                    }
                 TagsCell(
                     column = column,
                     tags = seriesNames,
@@ -473,13 +480,20 @@ object ArtistSearchScreen {
                     onMoreClick = { if (row != null) onEntryClick(row, 1) },
                 )
             }
-            ArtistSearchColumn.MERCH -> TagsCell(
-                column = column,
-                tags = row?.merch,
-                moreContentDescription = Res.string.alley_expand_merch,
-                onTagClick = onMerchClick,
-                onMoreClick = { if (row != null) onEntryClick(row, 1) },
-            )
+            ArtistSearchColumn.MERCH -> {
+                val merchHighlighted = row?.merchHighlighted
+                val merchRemaining = row?.merchRemaining
+                val merch = remember(merchHighlighted, merchRemaining) {
+                    merchHighlighted.orEmpty() + merchRemaining.orEmpty()
+                }
+                TagsCell(
+                    column = column,
+                    tags = merch,
+                    moreContentDescription = Res.string.alley_expand_merch,
+                    onTagClick = onMerchClick,
+                    onMoreClick = { if (row != null) onEntryClick(row, 1) },
+                )
+            }
             ArtistSearchColumn.SOCIAL_LINKS -> row?.artist?.socialLinkModels?.let { socialLinkModels ->
                 val uriHandler = LocalUriHandler.current
                 Grid(socialLinkModels.size) {
@@ -579,6 +593,8 @@ private fun Preview() {
                 randomSeed = 1,
                 showOnlyConfirmedTags = false,
                 entry = it,
+                seriesIdsToHighlight = emptySet(),
+                merchIdsToHighlight = emptySet(),
             )
         }
     val sortFilterState = ArtistSortFilterState.rememberForPreview()

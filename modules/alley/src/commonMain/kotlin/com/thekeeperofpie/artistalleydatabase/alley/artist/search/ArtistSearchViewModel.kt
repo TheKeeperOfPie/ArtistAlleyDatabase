@@ -14,6 +14,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.PlatformSpecificConfig
 import com.thekeeperofpie.artistalleydatabase.alley.artist.ArtistEntryDao
 import com.thekeeperofpie.artistalleydatabase.alley.artist.ArtistEntryGridModel
 import com.thekeeperofpie.artistalleydatabase.alley.database.UserEntryDao
+import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchEntryDao
 import com.thekeeperofpie.artistalleydatabase.alley.models.SeriesInfo
 import com.thekeeperofpie.artistalleydatabase.alley.navigation.AlleyNavigator
 import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesEntryCache
@@ -27,6 +28,7 @@ import com.thekeeperofpie.artistalleydatabase.utils_app_state.TransformViewModel
 import com.thekeeperofpie.artistalleydatabase.utils_compose.getOrPut
 import com.thekeeperofpie.artistalleydatabase.utils_compose.paging.mapOnIO
 import com.thekeeperofpie.artistalleydatabase.utils_compose.state.Fixed
+import com.thekeeperofpie.artistalleydatabase.utils_compose.stateInForCompose
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
@@ -36,9 +38,11 @@ import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.launch
 import kotlin.math.absoluteValue
 import kotlin.random.Random
@@ -50,6 +54,7 @@ class ArtistSearchViewModel(
     dispatchers: CustomDispatchers,
     val seriesEntryCache: SeriesEntryCache,
     private val seriesEntryDao: SeriesEntryDao,
+    private val merchEntryDao: MerchEntryDao,
     private val userEntryDao: UserEntryDao,
     val settings: ArtistAlleySettings,
     private val navigator: AlleyNavigator,
@@ -132,6 +137,8 @@ class ArtistSearchViewModel(
                         lockedSeriesIn = lockedSeriesEntry?.rowid,
                         lockedMerchIn = lockedMerch,
                     ),
+                    seriesByQuery = emptyList(),
+                    merchByQuery = emptyList(),
                     randomSeed = randomSeed,
                 ),
                 lockedBooths = lockedBooths,
@@ -139,33 +146,61 @@ class ArtistSearchViewModel(
         }.value
     }
 
-    val results = snapshotFlow {
-        SearchParams(
-            year = year,
-            searchQuery = ArtistSearchQuery(
-                query = query.text.toString(),
-                filterParams = sortFilterController.filterParams,
-                randomSeed = randomSeed,
-            ),
-        )
-    }.flatMapLatest { (year, searchQuery) ->
-        Pager(PagingConfig(pageSize = PlatformSpecificConfig.defaultPageSize)) {
-            artistEntryDao.searchPagingSource(
-                year = year,
-                searchQuery = searchQuery,
-                lockedBooths = lockedBooths,
-            )
-        }.flow
-            .map {
-                it.mapOnIO {
-                    ArtistEntryGridModel.buildFromEntry(
-                        randomSeed = randomSeed,
-                        showOnlyConfirmedTags = searchQuery.filterParams.showOnlyConfirmedTags,
-                        entry = it,
-                    )
-                }
-            }
+    private val filterValues by transform {
+        Triple(query.text.toString(), year, sortFilterController.filterParams)
     }
+
+    private val seriesByQuery = snapshotFlow { filterValues }
+        .mapLatest { [query, dataYear, filterParams] ->
+            seriesEntryDao.searchSeriesForAutocomplete(
+                query = query,
+                dataYear = dataYear,
+                showOnlyConfirmedTags = filterParams.showOnlyConfirmedTags,
+            )
+        }
+        .stateInForCompose(emptyList())
+
+    private val merchByQuery = snapshotFlow { filterValues }
+        .mapLatest { [query, dataYear] ->
+            merchEntryDao.searchMerchForAutocomplete(
+                query = query,
+                dataYear = dataYear,
+            ).map { it.name }
+        }
+        .stateInForCompose(emptyList())
+
+    val results = combine(snapshotFlow { filterValues }, seriesByQuery, merchByQuery, ::Triple)
+        .mapLatest { [filterValues, seriesByQuery, merchByQuery] ->
+            SearchParams(
+                year = filterValues.second,
+                searchQuery = ArtistSearchQuery(
+                    query = filterValues.first,
+                    filterParams = filterValues.third,
+                    seriesByQuery = seriesByQuery,
+                    merchByQuery = merchByQuery,
+                    randomSeed = randomSeed,
+                ),
+            )
+        }.flatMapLatest { (year, searchQuery) ->
+            Pager(PagingConfig(pageSize = PlatformSpecificConfig.defaultPageSize)) {
+                artistEntryDao.searchPagingSource(
+                    year = year,
+                    searchQuery = searchQuery,
+                    lockedBooths = lockedBooths,
+                )
+            }.flow
+                .map {
+                    it.mapOnIO {
+                        ArtistEntryGridModel.buildFromEntry(
+                            randomSeed = randomSeed,
+                            showOnlyConfirmedTags = searchQuery.filterParams.showOnlyConfirmedTags,
+                            entry = it,
+                            seriesIdsToHighlight = searchQuery.seriesIdsByQuery,
+                            merchIdsToHighlight = searchQuery.merchByQuerySet,
+                        )
+                    }
+                }
+        }
         .flowOn(dispatchers.io)
         .cachedIn(viewModelScope)
 

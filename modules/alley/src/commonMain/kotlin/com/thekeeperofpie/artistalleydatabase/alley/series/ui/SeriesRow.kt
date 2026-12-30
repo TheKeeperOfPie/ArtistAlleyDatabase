@@ -1,7 +1,6 @@
 package com.thekeeperofpie.artistalleydatabase.alley.series.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -12,8 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -37,7 +34,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.models.Logo
 import com.thekeeperofpie.artistalleydatabase.alley.models.SeriesInfo
 import com.thekeeperofpie.artistalleydatabase.alley.series.name
 import com.thekeeperofpie.artistalleydatabase.alley.series.otherTitles
-import com.thekeeperofpie.artistalleydatabase.alley.tags.TagUtils
+import com.thekeeperofpie.artistalleydatabase.alley.tags.TagsRow
 import com.thekeeperofpie.artistalleydatabase.alley.ui.FavoriteIconButton
 import com.thekeeperofpie.artistalleydatabase.alley.ui.UnrecognizedTagIcon
 import com.thekeeperofpie.artistalleydatabase.alley.ui.sharedElement
@@ -48,10 +45,7 @@ import com.thekeeperofpie.artistalleydatabase.icons.filled.Book
 import com.thekeeperofpie.artistalleydatabase.icons.filled.Link
 import com.thekeeperofpie.artistalleydatabase.icons.filled.Monitor
 import com.thekeeperofpie.artistalleydatabase.utils_compose.TooltipIconButton
-import com.thekeeperofpie.artistalleydatabase.utils_compose.fadingEdgeEnd
 import com.thekeeperofpie.artistalleydatabase.utils_compose.optionalClickable
-
-private val ChipHeightModifier = Modifier.height(24.dp)
 
 @Composable
 internal fun SeriesRow(
@@ -75,60 +69,16 @@ internal fun SeriesRow(
     onMoreClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    if (seriesHighlighted.isEmpty() && seriesRemaining.isEmpty()) return
-    val languageOption = LocalLanguageOptionMedia.current
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier
-            .padding(bottom = 8.dp)
-            .fillMaxWidth()
-            .fadingEdgeEnd(
-                startTransparent = 0.dp,
-                startOpaque = 0.dp,
-                endOpaque = 32.dp,
-                endTransparent = 16.dp,
-            )
-            .then(modifier)
-    ) {
-        val highlightedColors = AssistChipDefaults.assistChipColors(
-            containerColor = MaterialTheme.colorScheme.primary,
-            labelColor = MaterialTheme.colorScheme.onPrimary,
-        )
-        val remainingColors = AssistChipDefaults.assistChipColors(
-            labelColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
-        )
-        val highlightedBorder = AssistChipDefaults.assistChipBorder(enabled = true)
-        val remainingBorder = AssistChipDefaults.assistChipBorder(enabled = false)
-        val highlighted = seriesHighlighted.take(TagUtils.TAGS_TO_SHOW)
-        highlighted.forEach {
-            AssistChip(
-                colors = highlightedColors,
-                border = highlightedBorder,
-                onClick = { onSeriesClick(it.id) },
-                label = { Text(text = it.name(languageOption)) },
-                modifier = ChipHeightModifier
-            )
-        }
-        seriesRemaining.take((TagUtils.TAGS_TO_SHOW - highlighted.size).coerceAtLeast(0))
-            .forEach {
-                AssistChip(
-                    colors = remainingColors,
-                    border = remainingBorder,
-                    onClick = { onSeriesClick(it.id) },
-                    label = { Text(text = it.name(languageOption)) },
-                    modifier = ChipHeightModifier
-                )
-            }
-        if ((seriesHighlighted.size + seriesRemaining.size) > TagUtils.TAGS_TO_SHOW) {
-            AssistChip(
-                colors = remainingColors,
-                border = remainingBorder,
-                onClick = { onMoreClick() },
-                label = { Text("...") },
-                modifier = ChipHeightModifier
-            )
-        }
-    }
+    TagsRow(
+        seriesHighlighted = seriesHighlighted,
+        seriesRemaining = seriesRemaining,
+        merchHighlighted = emptyList(),
+        merchRemaining = emptyList(),
+        onSeriesClick = onSeriesClick,
+        onMerchClick = {},
+        onMoreClick = onMoreClick,
+        modifier = modifier,
+    )
 }
 
 @Composable

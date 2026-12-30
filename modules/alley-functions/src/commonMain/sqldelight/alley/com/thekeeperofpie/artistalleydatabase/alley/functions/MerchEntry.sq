@@ -10,5 +10,5 @@ DELETE FROM merchEntry
 WHERE :name = merchEntry.name;
 
 getMerchById:
-SELECT name, uuid, notes, categories, yearFlags FROM merchEntry
+SELECT * FROM merchEntry
 WHERE :name = merchEntry.name;
