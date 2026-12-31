@@ -5,7 +5,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.models.SeriesInfo
 
 fun SeriesInfo.toSeriesEntry() = SeriesEntry(
     id = id,
-    uuid = uuid.toString(),
+    uuid = uuid,
     notes = notes,
     aniListId = aniListId,
     aniListType = aniListType.takeUnless { it == AniListType.NONE }?.name,

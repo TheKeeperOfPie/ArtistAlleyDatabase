@@ -38,16 +38,16 @@ fun com.thekeeperofpie.artistalleydatabase.alley.data.StampRallyChangelogEntry.t
     val [seriesHighlighted, seriesRemaining] = rally.series
         .map {
             val series = allSeries[it]!!
-            SeriesId(Uuid.parse(series.uuid), series.id)
+            SeriesId(series.uuid, series.id)
         }
         .shuffled(random)
         .partition { it in seriesIdsToHighlight }
     val [merchHighlighted, merchRemaining] = (rally.prizeMerch?.map {
         val merch = allMerch[it]!!
-        MerchId(Uuid.parse(merch.uuid), merch.name)
+        MerchId(merch.uuid, merch.name)
     }.orEmpty() + rally.merch.map {
         val merch = allMerch[it]!!
-        MerchId(Uuid.parse(merch.uuid), merch.name)
+        MerchId(merch.uuid, merch.name)
     }).shuffled(random)
         .partition { it in merchIdsToHighlight }
     return StampRallyChangelogEntry(

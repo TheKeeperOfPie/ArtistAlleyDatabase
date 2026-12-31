@@ -39,7 +39,6 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlin.math.absoluteValue
 import kotlin.random.Random
-import kotlin.uuid.Uuid
 
 @AssistedInject
 class TagChangelogViewModel(
@@ -171,10 +170,10 @@ class TagChangelogViewModel(
         showOnlyConfirmedTags: Boolean,
     ): List<ChangelogEntry.Artist> {
         val targetSeriesId = allSeries[seriesId]?.let {
-            SeriesId(Uuid.parse(it.uuid), it.id)
+            SeriesId(it.uuid, it.id)
         }
         val targetMerchId = allMerch[seriesId]?.let {
-            MerchId(Uuid.parse(it.uuid), it.name)
+            MerchId(it.uuid, it.name)
         }
         return when {
             seriesId != null -> filter {
@@ -196,22 +195,22 @@ class TagChangelogViewModel(
         allMerch: Map<String, MerchEntry>,
     ): List<StampRallyChangelogEntry> {
         val targetSeriesId = allSeries[seriesId]?.let {
-            SeriesId(Uuid.parse(it.uuid), it.id)
+            SeriesId(it.uuid, it.id)
         }
         val targetMerchId = allMerch[seriesId]?.let {
-            MerchId(Uuid.parse(it.uuid), it.name)
+            MerchId(it.uuid, it.name)
         }
         return when {
             seriesId != null -> filter {
                 it.rally.series.map {
                     val series = allSeries[it]!!
-                    SeriesId(Uuid.parse(series.uuid), series.id)
+                    SeriesId(series.uuid, series.id)
                 }.contains(targetSeriesId)
             }
             merchId != null -> filter {
                 it.rally.merch.map {
                     val merch = allMerch[it]!!
-                    MerchId(Uuid.parse(merch.uuid), merch.name)
+                    MerchId(merch.uuid, merch.name)
                 }.contains(targetMerchId)
             }
             else -> this

@@ -52,6 +52,7 @@ object BackendDatabases {
         artistHistoryEntryAdapter = BackendColumnAdapters.artistHistoryEntryAdapter,
         artistRemoteDataAdapter = BackendColumnAdapters.artistRemoteDataAdapter,
         artistRemoteDataHistoryAdapter = BackendColumnAdapters.artistRemoteDataHistoryAdapter,
+        merchEntryAdapter = ColumnAdapters.merchEntryAdapter,
         seriesEntryAdapter = ColumnAdapters.seriesEntryAdapter,
         stampRallyEntryAdapter = ColumnAdapters.stampRallyEntryAdapter,
         stampRallyHistoryEntryAdapter = BackendColumnAdapters.stampRallyHistoryEntryAdapter,

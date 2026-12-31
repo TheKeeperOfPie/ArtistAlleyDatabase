@@ -18,7 +18,7 @@ object MerchEntryProvider : PreviewParameterProvider<MerchEntry> {
             yield(
                 MerchEntry(
                     name = name,
-                    uuid = Uuid.random(random).toString(),
+                    uuid = Uuid.random(random),
                     notes = null,
                     categories = categories.joinToString(","),
                     yearFlags = 0,

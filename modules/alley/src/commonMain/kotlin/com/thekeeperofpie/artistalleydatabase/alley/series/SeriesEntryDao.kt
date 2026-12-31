@@ -32,7 +32,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.mapLatest
-import kotlin.uuid.Uuid
 
 fun SqlCursor.toSeriesEntry(database: AlleySqlDatabase) =
     database.seriesQueries.getSeriesById("").mapper(this)
@@ -44,7 +43,7 @@ fun GetSeriesByIdWithUserData.toSeriesWithUserData() = SeriesWithUserData(
     series = SeriesInfo(
         rowid = SeriesRowId(rowid),
         id = id,
-        uuid = Uuid.parse(uuid),
+        uuid = uuid,
         notes = notes,
         aniListId = aniListId,
         aniListType = AniListType.parse(aniListType),
@@ -63,7 +62,7 @@ fun GetSeriesByIdWithUserData.toSeriesWithUserData() = SeriesWithUserData(
         link = link,
     ),
     userEntry = SeriesUserEntry(
-        seriesId = uuid,
+        seriesId = uuid.toString(),
         favorite = DaoUtils.coerceBooleanForJs(favorite),
         generation = 0,
         updatedAt = updatedAt,
@@ -74,7 +73,7 @@ fun GetSeriesByIdsWithUserData.toSeriesWithUserData() = SeriesWithUserData(
     series = SeriesInfo(
         rowid = SeriesRowId(rowid),
         id = id,
-        uuid = Uuid.parse(uuid),
+        uuid = uuid,
         notes = notes,
         aniListId = aniListId,
         aniListType = AniListType.parse(aniListType),
@@ -93,7 +92,7 @@ fun GetSeriesByIdsWithUserData.toSeriesWithUserData() = SeriesWithUserData(
         link = link,
     ),
     userEntry = SeriesUserEntry(
-        seriesId = uuid,
+        seriesId = uuid.toString(),
         favorite = DaoUtils.coerceBooleanForJs(favorite),
         generation = 0,
         updatedAt = updatedAt,

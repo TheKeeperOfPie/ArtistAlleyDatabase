@@ -27,7 +27,6 @@ import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.absoluteValue
 import kotlin.random.Random
-import kotlin.uuid.Uuid
 
 @AssistedInject
 class FavoriteMerchChangelogViewModel(
@@ -66,7 +65,7 @@ class FavoriteMerchChangelogViewModel(
             rally.merch
                 .map {
                     val merch = allMerch[it]!!
-                    MerchId(Uuid.parse(merch.uuid), merch.name)
+                    MerchId(merch.uuid, merch.name)
                 }
                 .any { it in input.favoriteMerchIds }
         },

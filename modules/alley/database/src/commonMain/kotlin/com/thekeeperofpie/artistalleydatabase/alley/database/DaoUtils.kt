@@ -45,6 +45,7 @@ object DaoUtils {
         stampRallyUserEntryAdapter = StampRallyUserEntry.Adapter(
             updatedAtAdapter = ColumnAdapters.instantAdapter,
         ),
+        merchEntryAdapter = ColumnAdapters.merchEntryAdapter,
         merchEntryChangelogAdapter = ColumnAdapters.merchEntryChangelogAdapter,
         merchUserEntryAdapter = MerchUserEntry.Adapter(
             updatedAtAdapter = ColumnAdapters.instantAdapter,

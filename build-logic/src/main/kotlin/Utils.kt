@@ -1,10 +1,10 @@
-
 import app.cash.sqldelight.ColumnAdapter
 import app.cash.sqldelight.Transacter
 import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.thekeeperofpie.artistalleydatabase.alley.data.ArtistChangelogEntry
 import com.thekeeperofpie.artistalleydatabase.alley.data.ArtistEntry
+import com.thekeeperofpie.artistalleydatabase.alley.data.MerchEntry
 import com.thekeeperofpie.artistalleydatabase.alley.data.MerchEntryChangelog
 import com.thekeeperofpie.artistalleydatabase.alley.data.SeriesEntry
 import com.thekeeperofpie.artistalleydatabase.alley.data.SeriesEntryChangelog
@@ -141,13 +141,15 @@ internal object Utils {
     }
 
     private val setSeriesIdAdapter = object : ColumnAdapter<Set<SeriesId>, String> {
-        override fun decode(databaseValue: String) = Json.decodeFromString<Set<SeriesId>>(databaseValue)
+        override fun decode(databaseValue: String) =
+            Json.decodeFromString<Set<SeriesId>>(databaseValue)
 
         override fun encode(value: Set<SeriesId>) = Json.encodeToString(value)
     }
 
     private val setMerchIdAdapter = object : ColumnAdapter<Set<MerchId>, String> {
-        override fun decode(databaseValue: String) = Json.decodeFromString<Set<MerchId>>(databaseValue)
+        override fun decode(databaseValue: String) =
+            Json.decodeFromString<Set<MerchId>>(databaseValue)
 
         override fun encode(value: Set<MerchId>) = Json.encodeToString(value)
     }
@@ -411,6 +413,7 @@ internal object Utils {
                 updatedAtAdapter = instantAdapter,
             ),
             seriesEntryAdapter = SeriesEntry.Adapter(
+                uuidAdapter = uuidAdapter,
                 sourceAdapter = object : ColumnAdapter<SeriesSource, String> {
                     override fun decode(databaseValue: String) =
                         SeriesSource.entries.find { it.name == databaseValue }
@@ -449,6 +452,9 @@ internal object Utils {
             ),
             stampRallyUserEntryAdapter = StampRallyUserEntry.Adapter(
                 updatedAtAdapter = instantAdapter,
+            ),
+            merchEntryAdapter = MerchEntry.Adapter(
+                uuidAdapter = uuidAdapter,
             ),
             merchEntryChangelogAdapter = MerchEntryChangelog.Adapter(
                 dateAdapter = localDateAdapter,

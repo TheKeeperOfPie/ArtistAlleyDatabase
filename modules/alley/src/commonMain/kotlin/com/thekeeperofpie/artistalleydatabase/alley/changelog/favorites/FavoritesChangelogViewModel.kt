@@ -30,7 +30,6 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.mapLatest
 import kotlin.math.absoluteValue
 import kotlin.random.Random
-import kotlin.uuid.Uuid
 
 @AssistedInject
 class FavoritesChangelogViewModel(
@@ -79,13 +78,13 @@ class FavoritesChangelogViewModel(
             rally.series
                 .map {
                     val series = allSeries[it]!!
-                    SeriesId(Uuid.parse(series.uuid), series.id)
+                    SeriesId(series.uuid, series.id)
                 }
                 .any { it in input.favoriteSeriesIds } ||
                     rally.merch
                         .map {
                             val merch = allMerch[it]!!
-                            MerchId(Uuid.parse(merch.uuid), merch.name)
+                            MerchId(merch.uuid, merch.name)
                         }.any { it in input.favoriteMerchIds }
         },
     )

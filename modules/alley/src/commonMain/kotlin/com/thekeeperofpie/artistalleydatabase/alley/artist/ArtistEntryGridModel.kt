@@ -9,7 +9,6 @@ import com.thekeeperofpie.artistalleydatabase.alley.tags.TagUtils
 import com.thekeeperofpie.artistalleydatabase.entry.EntryId
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.MerchId
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
-import kotlin.uuid.Uuid
 
 class ArtistEntryGridModel(
     val data: ArtistWithUserData,
@@ -45,11 +44,11 @@ class ArtistEntryGridModel(
             val [merchHighlighted, merchRemaining] = TagUtils.combineForDisplay(
                 inferred = artist.merchInferred.map {
                     val merch = allMerch[it]!!
-                    MerchId(Uuid.parse(merch.uuid), merch.name)
+                    MerchId(merch.uuid, merch.name)
                 },
                 confirmed = artist.merchConfirmed.map {
                     val merch = allMerch[it]!!
-                    MerchId(Uuid.parse(merch.uuid), merch.name)
+                    MerchId(merch.uuid, merch.name)
                 },
                 randomSeed = randomSeed,
                 showOnlyConfirmedTags = showOnlyConfirmedTags,
@@ -59,11 +58,11 @@ class ArtistEntryGridModel(
             val [seriesHighlighted, seriesRemaining] = TagUtils.combineForDisplay(
                 inferred = artist.seriesInferred.map {
                     val series = allSeries[it]!!
-                    SeriesId(Uuid.parse(series.uuid), series.id)
+                    SeriesId(series.uuid, series.id)
                 },
                 confirmed = artist.seriesConfirmed.map {
                     val series = allSeries[it]!!
-                    SeriesId(Uuid.parse(series.uuid), series.id)
+                    SeriesId(series.uuid, series.id)
                 },
                 randomSeed = randomSeed,
                 showOnlyConfirmedTags = showOnlyConfirmedTags,

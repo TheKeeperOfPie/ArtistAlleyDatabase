@@ -27,7 +27,6 @@ import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.absoluteValue
 import kotlin.random.Random
-import kotlin.uuid.Uuid
 
 @AssistedInject
 class FavoriteSeriesChangelogViewModel(
@@ -67,7 +66,7 @@ class FavoriteSeriesChangelogViewModel(
             rally.series
                 .map {
                     val series = allSeries[it]!!
-                    SeriesId(Uuid.parse(series.uuid), series.id)
+                    SeriesId(series.uuid, series.id)
                 }
                 .any { it in input.favoriteSeriesIds }
         },

@@ -21,7 +21,6 @@ import com.thekeeperofpie.artistalleydatabase.anilist.data.LocalLanguageOptionMe
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.MerchId
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
 import com.thekeeperofpie.artistalleydatabase.utils_compose.fadingEdgeEnd
-import kotlin.uuid.Uuid
 
 private val ChipHeightModifier = Modifier.height(24.dp)
 
@@ -48,7 +47,7 @@ internal fun TagsRow(
         onTagClick = {
             when (it) {
                 is Tag.Merch -> onMerchClick(it.title.id)
-                is Tag.Series -> onSeriesClick(SeriesId(Uuid.parse(it.titles.uuid), it.titles.id))
+                is Tag.Series -> onSeriesClick(SeriesId(it.titles.uuid, it.titles.id))
             }
         },
         onMoreClick = onMoreClick,

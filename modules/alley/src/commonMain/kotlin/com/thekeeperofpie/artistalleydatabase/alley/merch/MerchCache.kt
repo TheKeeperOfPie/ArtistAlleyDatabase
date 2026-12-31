@@ -14,7 +14,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
-import kotlin.uuid.Uuid
 
 @SingleIn(AppScope::class)
 @Inject
@@ -33,7 +32,7 @@ class MerchCache(
         produceState(emptyMap()) {
             value = merchEntryDao.getMerch()
                 .associate {
-                    val id = MerchId(Uuid.parse(it.uuid), it.name)
+                    val id = MerchId(it.uuid, it.name)
                     id to MerchTitle(id, it.name)
                 }
         }.value

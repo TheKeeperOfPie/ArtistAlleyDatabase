@@ -104,13 +104,15 @@ object ColumnAdapters {
     }
 
     private val setSeriesIdAdapter = object : ColumnAdapter<Set<SeriesId>, String> {
-        override fun decode(databaseValue: String) = Json.decodeFromString<Set<SeriesId>>(databaseValue)
+        override fun decode(databaseValue: String) =
+            Json.decodeFromString<Set<SeriesId>>(databaseValue)
 
         override fun encode(value: Set<SeriesId>) = Json.encodeToString(value)
     }
 
     private val setMerchIdAdapter = object : ColumnAdapter<Set<MerchId>, String> {
-        override fun decode(databaseValue: String) = Json.decodeFromString<Set<MerchId>>(databaseValue)
+        override fun decode(databaseValue: String) =
+            Json.decodeFromString<Set<MerchId>>(databaseValue)
 
         override fun encode(value: Set<MerchId>) = Json.encodeToString(value)
     }
@@ -159,6 +161,7 @@ object ColumnAdapters {
     )
 
     val seriesEntryAdapter = SeriesEntry.Adapter(
+        uuidAdapter = uuidAdapter,
         sourceAdapter = object : ColumnAdapter<SeriesSource, String> {
             override fun decode(databaseValue: String) =
                 SeriesSource.entries.find { it.name == databaseValue }
@@ -198,6 +201,10 @@ object ColumnAdapters {
         stampRallyIdAdapter = uuidAdapter,
         dataYearAdapter = dataYearAdapter,
         imagesAdapter = listDatabaseImageAdapter,
+    )
+
+    val merchEntryAdapter = MerchEntry.Adapter(
+        uuidAdapter = uuidAdapter,
     )
 
     val merchEntryChangelogAdapter = MerchEntryChangelog.Adapter(

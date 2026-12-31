@@ -1264,7 +1264,7 @@ object AlleyEditBackend {
 
     private fun MerchInfo.toMerchEntry() = MerchEntry(
         name = name,
-        uuid = uuid.toString(),
+        uuid = uuid,
         notes = notes,
         categories = categories?.ifEmpty { null }?.joinToString(),
         yearFlags = 0L,
@@ -1371,7 +1371,7 @@ object AlleyEditBackend {
     private fun GetSeries.toSeriesInfo() = SeriesInfo(
         rowid = SeriesRowId(rowid),
         id = id,
-        uuid = Uuid.parse(uuid),
+        uuid = uuid,
         notes = notes,
         aniListId = aniListId,
         aniListType = AniListType.parse(aniListType),
@@ -1393,7 +1393,7 @@ object AlleyEditBackend {
     private fun GetSeriesById.toSeriesInfo() = SeriesInfo(
         rowid = SeriesRowId(rowid),
         id = id,
-        uuid = Uuid.parse(uuid),
+        uuid = uuid,
         notes = notes,
         aniListId = aniListId,
         aniListType = AniListType.parse(aniListType),

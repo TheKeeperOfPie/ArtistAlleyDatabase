@@ -6,7 +6,6 @@ import com.thekeeperofpie.artistalleydatabase.utils_app_state.ApplicationTransfo
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import kotlin.uuid.Uuid
 
 @SingleIn(AppScope::class)
 @Inject
@@ -22,7 +21,7 @@ class SeriesEntryCache(
     val seriesById by transformScope.transform {
         produceState(emptyMap()) {
             value = seriesEntryDao.getSeriesTitles()
-                .associateBy { SeriesId(Uuid.parse(it.uuid), it.id) }
+                .associateBy { SeriesId(it.uuid, it.id) }
         }.value
     }
 }

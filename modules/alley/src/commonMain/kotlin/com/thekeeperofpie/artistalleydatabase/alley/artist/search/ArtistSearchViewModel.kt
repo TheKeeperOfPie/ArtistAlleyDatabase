@@ -50,7 +50,6 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.launch
 import kotlin.math.absoluteValue
 import kotlin.random.Random
-import kotlin.uuid.Uuid
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @AssistedInject
@@ -171,7 +170,7 @@ class ArtistSearchViewModel(
             merchEntryDao.searchMerchForAutocomplete(
                 query = query,
                 dataYear = dataYear,
-            ).map { MerchId(Uuid.parse(it.uuid), it.name) }
+            ).map { MerchId(it.uuid, it.name) }
         }
         .stateInForCompose(emptyList())
 

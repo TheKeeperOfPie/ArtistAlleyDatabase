@@ -387,10 +387,10 @@ abstract class ArtistAlleyChangelogTask : DefaultTask() {
             val mutationQueries = database.mutationQueries
             val seriesIds = mutationQueries.getSeries()
                 .executeAsList()
-                .associate { it.id to SeriesId(Uuid.parse(it.uuid), it.id) }
+                .associate { it.id to SeriesId(it.uuid, it.id) }
             val merchIds = mutationQueries.getMerch()
                 .executeAsList()
-                .associate { it.name to MerchId(Uuid.parse(it.uuid), it.name) }
+                .associate { it.name to MerchId(it.uuid, it.name) }
             TagSnapshotData(
                 timestamp = snapshotFile.timestamp,
                 date = snapshotFile.date,
@@ -422,7 +422,7 @@ abstract class ArtistAlleyChangelogTask : DefaultTask() {
         val (driver, database) = readSqlFile(seriesLegacySql, filter = false)
         return driver.use {
             database.mutationQueries.getSeries().executeAsList()
-                .associate { it.id to SeriesId(Uuid.parse(it.uuid), it.id) }
+                .associate { it.id to SeriesId(it.uuid, it.id) }
         }
     }
 
@@ -431,7 +431,7 @@ abstract class ArtistAlleyChangelogTask : DefaultTask() {
         val (driver, database) = readSqlFile(merchLegacySql, filter = false)
         return driver.use {
             database.mutationQueries.getMerch().executeAsList()
-                .associate { it.name to MerchId(Uuid.parse(it.uuid), it.name) }
+                .associate { it.name to MerchId(it.uuid, it.name) }
         }
     }
 

@@ -26,10 +26,11 @@ import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.mapLatest
+import kotlin.uuid.Uuid
 
 fun SqlCursor.toMerchEntry() = MerchEntry(
     name = getString(0)!!,
-    uuid = getString(1)!!,
+    uuid = Uuid.parse(getString(1)!!),
     notes = getString(2),
     categories = getString(3),
     yearFlags = getLong(4)!!,
@@ -40,7 +41,7 @@ fun SqlCursor.toMerchWithUserData(): MerchWithUserData {
     return MerchWithUserData(
         merch = MerchEntry(
             name = getString(0)!!,
-            uuid = uuid,
+            uuid = Uuid.parse(uuid),
             notes = getString(2),
             categories = getString(3),
             yearFlags = getLong(4)!!,
@@ -63,7 +64,7 @@ fun GetMerchById.toMerchWithUserData() = MerchWithUserData(
         yearFlags = yearFlags,
     ),
     userEntry = MerchUserEntry(
-        merchId = uuid,
+        merchId = uuid.toString(),
         favorite = DaoUtils.coerceBooleanForJs(favorite),
         generation = 0,
         updatedAt = updatedAt,

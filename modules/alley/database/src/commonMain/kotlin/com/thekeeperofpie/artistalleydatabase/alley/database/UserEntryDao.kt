@@ -27,7 +27,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
-import kotlin.uuid.Uuid
 
 private fun GetBoothsWithFavorites.toBoothWithFavorite() =
     BoothWithFavorite(
@@ -258,7 +257,7 @@ class UserEntryDao(
                             val id = it.id ?: return@mapNotNull null
                             uuid to id
                         }
-                        .map { [uuid, id] -> SeriesId(Uuid.parse(uuid), id) }
+                        .map { [uuid, id] -> SeriesId(uuid, id) }
                         .toSet()
                 }
         }
@@ -273,7 +272,7 @@ class UserEntryDao(
                             val name = it.name ?: return@mapNotNull null
                             uuid to name
                         }
-                        .map { [uuid, name] -> MerchId(Uuid.parse(uuid), name) }
+                        .map { [uuid, name] -> MerchId(uuid, name) }
                         .toSet()
                 }
         }

@@ -26,7 +26,6 @@ import com.thekeeperofpie.artistalleydatabase.alley.models.AniListType
 import com.thekeeperofpie.artistalleydatabase.alley.models.SeriesInfo
 import com.thekeeperofpie.artistalleydatabase.alley.models.SeriesRowId
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesSource
-import kotlin.uuid.Uuid
 
 val SeriesSource.textRes
     get() = when (this) {
@@ -54,7 +53,7 @@ val SeriesSource.textRes
 fun GetSeries.toSeriesInfo() = SeriesInfo(
     rowid = SeriesRowId(rowid),
     id = id,
-    uuid = Uuid.parse(uuid),
+    uuid = uuid,
     notes = notes,
     aniListId = aniListId,
     aniListType = AniListType.parse(aniListType),
@@ -76,7 +75,7 @@ fun GetSeries.toSeriesInfo() = SeriesInfo(
 fun GetSeriesById.toSeriesInfo() = SeriesInfo(
     rowid = SeriesRowId(rowid),
     id = id,
-    uuid = Uuid.parse(uuid),
+    uuid = uuid,
     notes = notes,
     aniListId = aniListId,
     aniListType = AniListType.parse(aniListType),
