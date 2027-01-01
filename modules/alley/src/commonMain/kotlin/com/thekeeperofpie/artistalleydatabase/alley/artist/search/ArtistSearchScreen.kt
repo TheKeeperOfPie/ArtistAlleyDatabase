@@ -596,8 +596,6 @@ private fun Preview() {
                 randomSeed = 1,
                 showOnlyConfirmedTags = false,
                 entry = it,
-                allSeries = emptyMap(),
-                allMerch = emptyMap(),
                 seriesIdsToHighlight = emptySet(),
                 merchIdsToHighlight = emptySet(),
             )

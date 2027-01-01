@@ -1,3 +1,4 @@
+
 import ImageUtils.parseScaledImageWidthHeight
 import app.cash.sqldelight.Query
 import com.eygraber.uri.Uri
@@ -20,6 +21,8 @@ import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DatabaseImage
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.Link
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.LinkCategory
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.MerchId
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesSource
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.TagYearFlag
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.category
@@ -141,11 +144,15 @@ abstract class ArtistAlleyDatabaseTask : DefaultTask() {
         runBlocking {
             val (driver, database) = Utils.createEditDatabase()
             driver.use {
-                Utils.readSqlFile(
-                    driver = driver,
-                    database = database,
-                    sqlFile = inputsDirectory.file("database.sql").get().asFile,
-                )
+                val databaseSqlFile = inputsDirectory.file("database.sql").get().asFile
+                if (databaseSqlFile.exists() && !Utils.readSqlFile(
+                        driver = driver,
+                        database = database,
+                        sqlFile = databaseSqlFile,
+                    )
+                ) {
+                    throw IllegalStateException("Failed to read database.sql")
+                }
 
                 @Suppress("NewApi")
                 Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors() - 1)
@@ -192,6 +199,8 @@ abstract class ArtistAlleyDatabaseTask : DefaultTask() {
                                 alleyChangelog = alleyChangelog,
                                 outputImagesFile = outputImagesAnimeNyc2026.get().asFile,
                             )
+
+                            trackStage("TranslateTagIds") { translateTagIds(database) }
 
                             trackStage("NewArtists") { calculateNewArtists(database) }
 
@@ -819,6 +828,25 @@ abstract class ArtistAlleyDatabaseTask : DefaultTask() {
                 height = height,
             ),
         )
+    }
+
+    private fun translateTagIds(database: BuildLogicEditDatabase) {
+        val seriesIds = database.seriesQueries.getSeries().executeAsList()
+            .associate { it.id to SeriesId(it.uuid, it.id) }
+        val merchIds = database.merchQueries.getMerch().executeAsList()
+            .associate { it.name to MerchId(it.uuid, it.name) }
+        DataYear.entries
+            .flatMap { database.mutationQueries.getArtistEntriesByYear(it).executeAsList() }
+            .forEach {
+                database.mutationQueries.updateArtistEntry(
+                    it.copy(
+                        seriesInferredIds = it.seriesInferred.map { seriesIds[it]!! },
+                        seriesConfirmedIds = it.seriesConfirmed.map { seriesIds[it]!! },
+                        merchInferredIds = it.merchInferred.map { merchIds[it]!! },
+                        merchConfirmedIds = it.merchConfirmed.map { merchIds[it]!! },
+                    )
+                )
+            }
     }
 
     private fun calculateNewArtists(database: BuildLogicEditDatabase) {

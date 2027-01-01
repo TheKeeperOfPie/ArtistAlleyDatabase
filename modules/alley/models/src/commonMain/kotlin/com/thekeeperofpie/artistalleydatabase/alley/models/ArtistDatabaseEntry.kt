@@ -3,6 +3,8 @@ package com.thekeeperofpie.artistalleydatabase.alley.models
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.ArtistStatus
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DatabaseImage
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.MerchId
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
 import kotlinx.serialization.Serializable
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
@@ -22,9 +24,13 @@ interface ArtistDatabaseEntry {
     val notes: String?
     val commissions: List<String>
     val seriesInferred: List<String>
+    val seriesInferredIds: List<SeriesId>
     val seriesConfirmed: List<String>
+    val seriesConfirmedIds: List<SeriesId>
     val merchInferred: List<String>
+    val merchInferredIds: List<MerchId>
     val merchConfirmed: List<String>
+    val merchConfirmedIds: List<MerchId>
     val images: List<DatabaseImage>
     val fallbackImages: List<DatabaseImage>
     val fallbackImageYear: DataYear?
@@ -53,9 +59,13 @@ interface ArtistDatabaseEntry {
         override val notes: String?,
         override val commissions: List<String>,
         override val seriesInferred: List<String>,
+        override val seriesInferredIds: List<SeriesId>,
         override val seriesConfirmed: List<String>,
+        override val seriesConfirmedIds: List<SeriesId>,
         override val merchInferred: List<String>,
+        override val merchInferredIds: List<MerchId>,
         override val merchConfirmed: List<String>,
+        override val merchConfirmedIds: List<MerchId>,
         val _images: List<DatabaseImage>,
         override val fallbackImageYear: DataYear?,
         override val profileImage: DatabaseImage?,

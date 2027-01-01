@@ -140,6 +140,20 @@ internal object Utils {
         override fun encode(value: Map<String, DatabaseImage>) = Json.encodeToString(value)
     }
 
+    private val listSeriesIdAdapter = object : ColumnAdapter<List<SeriesId>, String> {
+        override fun decode(databaseValue: String) =
+            Json.decodeFromString<List<SeriesId>>(databaseValue)
+
+        override fun encode(value: List<SeriesId>) = Json.encodeToString(value)
+    }
+
+    private val listMerchIdAdapter = object : ColumnAdapter<List<MerchId>, String> {
+        override fun decode(databaseValue: String) =
+            Json.decodeFromString<List<MerchId>>(databaseValue)
+
+        override fun encode(value: List<MerchId>) = Json.encodeToString(value)
+    }
+
     private val setSeriesIdAdapter = object : ColumnAdapter<Set<SeriesId>, String> {
         override fun decode(databaseValue: String) =
             Json.decodeFromString<Set<SeriesId>>(databaseValue)
@@ -336,9 +350,13 @@ internal object Utils {
                 portfolioLinksAdapter = listStringAdapter,
                 catalogLinksAdapter = listStringAdapter,
                 seriesInferredAdapter = listStringAdapter,
+                seriesInferredIdsAdapter = listSeriesIdAdapter,
                 seriesConfirmedAdapter = listStringAdapter,
+                seriesConfirmedIdsAdapter = listSeriesIdAdapter,
                 merchInferredAdapter = listStringAdapter,
+                merchInferredIdsAdapter = listMerchIdAdapter,
                 merchConfirmedAdapter = listStringAdapter,
+                merchConfirmedIdsAdapter = listMerchIdAdapter,
                 commissionsAdapter = listStringAdapter,
                 imagesAdapter = listDatabaseImageAdapter,
                 tempImagesAdapter = listDatabaseImageAdapter,

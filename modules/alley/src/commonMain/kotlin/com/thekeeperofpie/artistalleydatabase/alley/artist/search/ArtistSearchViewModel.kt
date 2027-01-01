@@ -13,8 +13,6 @@ import androidx.paging.cachedIn
 import com.thekeeperofpie.artistalleydatabase.alley.PlatformSpecificConfig
 import com.thekeeperofpie.artistalleydatabase.alley.artist.ArtistEntryDao
 import com.thekeeperofpie.artistalleydatabase.alley.artist.ArtistEntryGridModel
-import com.thekeeperofpie.artistalleydatabase.alley.data.MerchEntry
-import com.thekeeperofpie.artistalleydatabase.alley.database.GetSeriesTitles
 import com.thekeeperofpie.artistalleydatabase.alley.database.UserEntryDao
 import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchCache
 import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchEntryDao
@@ -178,19 +176,15 @@ class ArtistSearchViewModel(
         val filterValues: Triple<String, DataYear, ArtistSortFilterParams>,
         val seriesByQuery: List<SeriesInfo>,
         val merchByQuery: List<MerchId>,
-        val allSeries: Map<String, GetSeriesTitles>,
-        val allMerch: Map<String, MerchEntry>,
     )
 
     val results = combine(
         snapshotFlow { filterValues },
         seriesByQuery,
         merchByQuery,
-        snapshotFlow { seriesEntryCache.series },
-        merchCache.allMerch,
         ::Inputs
     )
-        .flatMapLatest { (filterValues, seriesByQuery, merchByQuery, allSeries, allMerch) ->
+        .flatMapLatest { (filterValues, seriesByQuery, merchByQuery) ->
             val searchParams = SearchParams(
                 year = filterValues.second,
                 searchQuery = ArtistSearchQuery(
@@ -214,8 +208,6 @@ class ArtistSearchViewModel(
                             randomSeed = randomSeed,
                             showOnlyConfirmedTags = searchParams.searchQuery.filterParams.showOnlyConfirmedTags,
                             entry = it,
-                            allSeries = allSeries,
-                            allMerch = allMerch,
                             seriesIdsToHighlight = searchParams.searchQuery.seriesIdsByQuery,
                             merchIdsToHighlight = searchParams.searchQuery.merchByQuerySet,
                         )

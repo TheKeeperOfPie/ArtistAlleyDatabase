@@ -3,6 +3,8 @@ package com.thekeeperofpie.artistalleydatabase.alley.models
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.ArtistStatus
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DatabaseImage
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.MerchId
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
 import kotlinx.serialization.Serializable
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -66,6 +68,8 @@ data class ArtistHistoryEntry(
             dataYear: DataYear,
             artistId: Uuid,
             list: List<ArtistHistoryEntry>,
+            seriesById: Map<String, SeriesInfo>,
+            merchById: Map<String, MerchInfo>,
         ): ArtistDatabaseEntry.Impl {
             var status: ArtistStatus? = null
             var booth: String? = null
@@ -122,9 +126,25 @@ data class ArtistHistoryEntry(
                 notes = notes,
                 commissions = commissions.orEmpty(),
                 seriesInferred = seriesInferred.orEmpty(),
+                seriesInferredIds = seriesInferred?.map {
+                    val series = seriesById[it]!!
+                    SeriesId(series.uuid, series.id)
+                }.orEmpty(),
                 seriesConfirmed = seriesConfirmed.orEmpty(),
+                seriesConfirmedIds = seriesConfirmed?.map {
+                    val series = seriesById[it]!!
+                    SeriesId(series.uuid, series.id)
+                }.orEmpty(),
                 merchInferred = merchInferred.orEmpty(),
+                merchInferredIds = merchInferred?.map {
+                    val merch = merchById[it]!!
+                    MerchId(merch.uuid, merch.name)
+                }.orEmpty(),
                 merchConfirmed = merchConfirmed.orEmpty(),
+                merchConfirmedIds = merchConfirmed?.map {
+                    val merch = merchById[it]!!
+                    MerchId(merch.uuid, merch.name)
+                }.orEmpty(),
                 _images = images.orEmpty(),
                 fallbackImageYear = null,
                 profileImage = profileImage,

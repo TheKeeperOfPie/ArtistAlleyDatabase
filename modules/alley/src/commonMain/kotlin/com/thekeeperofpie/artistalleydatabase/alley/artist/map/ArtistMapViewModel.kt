@@ -36,8 +36,6 @@ import kotlin.random.Random
 @AssistedInject
 class ArtistMapViewModel(
     artistEntryDao: ArtistEntryDao,
-    merchCache: MerchCache,
-    seriesEntryCache: SeriesEntryCache,
     userEntryDao: UserEntryDao,
     settings: ArtistAlleySettings,
     @Assisted route: AlleyDestination.ArtistMap,
@@ -47,9 +45,7 @@ class ArtistMapViewModel(
 
     val artist by transform {
         val showOnlyConfirmedTags = settings.showOnlyConfirmedTags
-        val allSeries = seriesEntryCache.series
-        val allMerch by merchCache.allMerch.collectAsState()
-        produceState<ArtistEntryGridModel?>(null, allSeries, allMerch, showOnlyConfirmedTags) {
+        produceState<ArtistEntryGridModel?>(null, showOnlyConfirmedTags) {
             // Need to observe updates since it's possible to
             // toggle favorite from inside the map
             artistEntryDao.getEntry(route.year, id)
@@ -58,8 +54,6 @@ class ArtistMapViewModel(
                     ArtistEntryGridModel.buildFromEntry(
                         randomSeed = randomSeed,
                         showOnlyConfirmedTags = showOnlyConfirmedTags,
-                        allSeries = allSeries,
-                        allMerch = allMerch,
                         entry = it,
                     )
                 }

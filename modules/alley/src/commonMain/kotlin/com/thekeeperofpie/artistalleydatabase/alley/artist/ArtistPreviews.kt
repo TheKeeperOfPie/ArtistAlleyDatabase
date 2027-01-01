@@ -7,6 +7,9 @@ import com.thekeeperofpie.artistalleydatabase.alley.user.ArtistUserEntry
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.ArtistStatus
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DatabaseImage
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.MerchId
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
+import com.thekeeperofpie.artistalleydatabase.utils.kotlin.random
 import kotlin.random.Random
 import kotlin.uuid.Uuid
 
@@ -39,6 +42,11 @@ object ArtistWithUserDataProvider : PreviewParameterProvider<ArtistWithUserData>
     override val values =
         artistIds.zip(booths).zip(names).mapIndexed { index, [idAndBooth, name] ->
             val [artistId, booth] = idAndBooth
+            val random = Random(artistId.hashCode())
+            val seriesInferred = listOf("Inferred Series", "Confirmed Series")
+            val seriesConfirmed = listOf("Confirmed Series")
+            val merchInferred = listOf("Stickers", "Prints")
+            val merchConfirmed = listOf("Bags", "Shirts", "Stickers", "Prints")
             val databaseEntry = ArtistDatabaseEntry.Impl(
                 year = DataYear.LATEST,
                 id = artistId,
@@ -53,10 +61,14 @@ object ArtistWithUserDataProvider : PreviewParameterProvider<ArtistWithUserData>
                 driveLink = null,
                 notes = null,
                 commissions = listOf("https://vgen.co/Example").takeIf { index % 2 == 0 }.orEmpty(),
-                seriesInferred = listOf("Inferred Series", "Confirmed Series"),
-                seriesConfirmed = listOf("Confirmed Series"),
-                merchInferred = listOf("Stickers", "Prints"),
-                merchConfirmed = listOf("Bags", "Shirts", "Stickers", "Prints"),
+                seriesInferred = seriesInferred,
+                seriesInferredIds = seriesInferred.map { SeriesId(Uuid.random(random), it) },
+                seriesConfirmed = seriesConfirmed,
+                seriesConfirmedIds = seriesConfirmed.map { SeriesId(Uuid.random(random), it) },
+                merchInferred = merchInferred,
+                merchInferredIds = merchInferred.map { MerchId(Uuid.random(random), it) },
+                merchConfirmed = merchConfirmed,
+                merchConfirmedIds = merchConfirmed.map { MerchId(Uuid.random(random), it) },
                 _images = listOf(
                     DatabaseImage(
                         name = "$artistId/image$index-0.webp",

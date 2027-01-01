@@ -207,9 +207,14 @@ object ArtistHistoryScreen {
                     var activeRevert by rememberSaveable(history) { mutableStateOf<Int?>(null) }
 
                     val timelineListState = rememberLazyListState()
+
+                    val seriesById = seriesById()
+                    val merchById = merchById()
                     val activeRevertPair by produceState<Pair<ArtistHistoryEntryWithDiff, ArtistDatabaseEntry.Impl>?>(
                         initialValue = null,
-                        key1 = history,
+                        history,
+                        seriesById,
+                        merchById,
                     ) {
                         snapshotFlow { history() to activeRevert }
                             .mapLatest { (history, activeRevertIndex) ->
@@ -220,6 +225,8 @@ object ArtistHistoryScreen {
                                         dataYear = dataYear,
                                         artistId = artistId,
                                         list = history.drop(activeRevertIndex).map { it.entry },
+                                        seriesById = seriesById,
+                                        merchById = merchById,
                                     )
                                 }
                             }

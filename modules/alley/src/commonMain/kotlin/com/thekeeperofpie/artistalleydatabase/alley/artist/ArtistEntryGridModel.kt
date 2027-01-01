@@ -3,8 +3,6 @@ package com.thekeeperofpie.artistalleydatabase.alley.artist
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.thekeeperofpie.artistalleydatabase.alley.data.MerchEntry
-import com.thekeeperofpie.artistalleydatabase.alley.database.GetSeriesTitles
 import com.thekeeperofpie.artistalleydatabase.alley.tags.TagUtils
 import com.thekeeperofpie.artistalleydatabase.entry.EntryId
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.MerchId
@@ -35,35 +33,21 @@ class ArtistEntryGridModel(
             randomSeed: Int,
             showOnlyConfirmedTags: Boolean,
             entry: ArtistWithUserData,
-            allSeries: Map<String, GetSeriesTitles>,
-            allMerch: Map<String, MerchEntry>,
             seriesIdsToHighlight: Set<SeriesId> = emptySet(),
             merchIdsToHighlight: Set<MerchId> = emptySet(),
         ): ArtistEntryGridModel {
             val artist = entry.artist
             val [merchHighlighted, merchRemaining] = TagUtils.combineForDisplay(
-                inferred = artist.merchInferred.map {
-                    val merch = allMerch[it]!!
-                    MerchId(merch.uuid, merch.name)
-                },
-                confirmed = artist.merchConfirmed.map {
-                    val merch = allMerch[it]!!
-                    MerchId(merch.uuid, merch.name)
-                },
+                inferred = artist.merchInferredIds,
+                confirmed = artist.merchConfirmedIds,
                 randomSeed = randomSeed,
                 showOnlyConfirmedTags = showOnlyConfirmedTags,
                 highlight = merchIdsToHighlight,
             )
 
             val [seriesHighlighted, seriesRemaining] = TagUtils.combineForDisplay(
-                inferred = artist.seriesInferred.map {
-                    val series = allSeries[it]!!
-                    SeriesId(series.uuid, series.id)
-                },
-                confirmed = artist.seriesConfirmed.map {
-                    val series = allSeries[it]!!
-                    SeriesId(series.uuid, series.id)
-                },
+                inferred = artist.seriesInferredIds,
+                confirmed = artist.seriesConfirmedIds,
                 randomSeed = randomSeed,
                 showOnlyConfirmedTags = showOnlyConfirmedTags,
                 highlight = seriesIdsToHighlight,

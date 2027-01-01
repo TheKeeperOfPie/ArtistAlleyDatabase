@@ -28,8 +28,6 @@ import com.thekeeperofpie.artistalleydatabase.alley.artist.search.ArtistSearchQu
 import com.thekeeperofpie.artistalleydatabase.alley.artist.search.ArtistSearchScreenEventHandler
 import com.thekeeperofpie.artistalleydatabase.alley.artist.search.ArtistSortFilterController
 import com.thekeeperofpie.artistalleydatabase.alley.artist.search.ArtistSortFilterParams
-import com.thekeeperofpie.artistalleydatabase.alley.data.MerchEntry
-import com.thekeeperofpie.artistalleydatabase.alley.database.GetSeriesTitles
 import com.thekeeperofpie.artistalleydatabase.alley.database.UserEntryDao
 import com.thekeeperofpie.artistalleydatabase.alley.favorite.FavoritesScreen.State
 import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchCache
@@ -173,8 +171,6 @@ class FavoritesViewModel(
         val inputs: Triple<String, DataYear, ArtistSortFilterParams>,
         val seriesByQuery: List<SeriesInfo>,
         val merchByQuery: List<MerchId>,
-        val allSeries: Map<String, GetSeriesTitles>,
-        val allMerch: Map<String, MerchEntry>,
     )
 
     private val artistEntries =
@@ -182,11 +178,9 @@ class FavoritesViewModel(
             snapshotFlow { inputs },
             seriesByQuery,
             merchByQuery,
-            snapshotFlow { seriesEntryCache.series },
-            merchCache.allMerch,
             ::Inputs
         )
-            .flatMapLatest { (inputs, seriesByQuery, merchByQuery, allSeries, allMerch) ->
+            .flatMapLatest { (inputs, seriesByQuery, merchByQuery) ->
                 val [query, year, filterParams] = inputs
                 val searchQuery = ArtistSearchQuery(
                     query = query,
@@ -208,8 +202,6 @@ class FavoritesViewModel(
                                 randomSeed = randomSeed,
                                 showOnlyConfirmedTags = filterParams.showOnlyConfirmedTags,
                                 entry = it,
-                                allSeries = allSeries,
-                                allMerch = allMerch,
                                 seriesIdsToHighlight = searchQuery.seriesIdsByQuery,
                                 merchIdsToHighlight = searchQuery.merchByQuerySet,
                             )
@@ -238,7 +230,7 @@ class FavoritesViewModel(
     private val stampRallyEntries =
         snapshotFlow { inputs to stampRallySortFilterController.filterParams }
             .flatMapLatest { [inputs, filterParams] ->
-                val [query, year, showOnlyConfirmedTags] = inputs
+                val [query, year] = inputs
                 Pager(PagingConfig(pageSize = PlatformSpecificConfig.defaultPageSize)) {
                     stampRallyEntryDao.searchPagingSource(
                         year = year,
