@@ -2,6 +2,8 @@ package com.thekeeperofpie.artistalleydatabase.alley.models
 
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DatabaseImage
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.MerchId
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.TableMin
 import kotlinx.serialization.Serializable
 import kotlin.time.Instant
@@ -21,8 +23,11 @@ data class StampRallyDatabaseEntry(
     val prize: String?,
     val prizeLimit: Long?,
     val prizeMerch: List<String>,
+    val prizeMerchIds: List<MerchId>,
     val series: List<String>,
+    val seriesIds: List<SeriesId>,
     val merch: List<String>,
+    val merchIds: List<MerchId>,
     val notes: String?,
     val images: List<DatabaseImage>,
     val confirmed: Boolean,
@@ -74,8 +79,11 @@ data class StampRallyDatabaseEntry(
             prize = null,
             prizeLimit = null,
             prizeMerch = emptyList(),
+            prizeMerchIds = emptyList(),
             series = emptyList(),
+            seriesIds = emptyList(),
             merch = emptyList(),
+            merchIds = emptyList(),
             notes = null,
             images = emptyList(),
             confirmed = false,

@@ -26,6 +26,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.rallies.search.StampRallySea
 import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesImageInfo
 import com.thekeeperofpie.artistalleydatabase.alley.user.StampRallyUserEntry
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.MerchId
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.TableMin
 import com.thekeeperofpie.artistalleydatabase.utils.DatabaseUtils
 import com.thekeeperofpie.artistalleydatabase.utils.kotlin.PlatformDispatchers
@@ -63,30 +64,31 @@ fun SqlCursor.toStampRallyWithUserData(dataYear: DataYear): StampRallyWithUserDa
             prize = getString(8),
             prizeLimit = getLong(9),
             prizeMerch = getString(10)?.let { Json.decodeFromString<List<String>>(it) }.orEmpty(),
-            series = getString(11)!!.let(Json::decodeFromString),
-            merch = getString(12)!!.let(Json::decodeFromString),
-            notes = getString(13),
-            images = getString(14)!!.let(Json::decodeFromString),
+            prizeMerchIds = getString(11)?.let { Json.decodeFromString<List<MerchId>>(it) }.orEmpty(),
+            series = getString(12)!!.let(Json::decodeFromString),
+            seriesIds = getString(13)!!.let(Json::decodeFromString),
+            merch = getString(14)!!.let(Json::decodeFromString),
+            merchIds = getString(15)!!.let(Json::decodeFromString),
+            notes = getString(16),
+            images = getString(17)!!.let(Json::decodeFromString),
             confirmed = links.isNotEmpty(),
             editorNotes = null,
             lastEditor = null,
             lastEditTime = null,
         ),
-        seriesImageInfo = Json.decodeFromString<List<SeriesImageInfo>>(getString(15)!!),
+        seriesImageInfo = Json.decodeFromString<List<SeriesImageInfo>>(getString(18)!!),
         _artistBoothsToProfileImages = Json.decodeFromString<List<BoothAndProfileImage>>(
-            getString(
-                16
-            )!!
+            getString(19)!!
         )
             .associate {
                 it.booth.orEmpty() to it.profileImage?.let(ColumnAdapters.databaseImageAdapter::decode)
             },
         userEntry = StampRallyUserEntry(
             stampRallyId = stampRallyId,
-            favorite = getBooleanFixed(17),
-            ignored = getBooleanFixed(18),
+            favorite = getBooleanFixed(20),
+            ignored = getBooleanFixed(21),
             generation = 0,
-            updatedAt = getString(19)?.let(ColumnAdapters.instantAdapter::decode),
+            updatedAt = getString(22)?.let(ColumnAdapters.instantAdapter::decode),
         )
     )
 }
@@ -106,8 +108,11 @@ private fun GetEntry.toStampRallyWithUserData() = StampRallyWithUserData(
         prize = prize,
         prizeLimit = prizeLimit,
         prizeMerch = prizeMerch.orEmpty(),
+        prizeMerchIds = prizeMerchIds.orEmpty(),
         series = series,
+        seriesIds = seriesIds,
         merch = merch,
+        merchIds = merchIds,
         notes = notes,
         images = images,
         confirmed = links.isNotEmpty() || images.isNotEmpty(),
@@ -138,8 +143,11 @@ fun StampRallyEntry.toStampRallyEntry(dataYear: DataYear) = StampRallyDatabaseEn
     prize = prize,
     prizeLimit = prizeLimit,
     prizeMerch = prizeMerch.orEmpty(),
+    prizeMerchIds = prizeMerchIds.orEmpty(),
     series = series,
+    seriesIds = seriesIds,
     merch = merch,
+    merchIds = merchIds,
     notes = notes,
     images = images,
     confirmed = links.isNotEmpty() || images.isNotEmpty(),
@@ -291,8 +299,11 @@ class StampRallyEntryDao(
             "stampRallyEntry.prize",
             "stampRallyEntry.prizeLimit",
             "stampRallyEntry.prizeMerch",
+            "stampRallyEntry.prizeMerchIds",
             "stampRallyEntry.series",
+            "stampRallyEntry.seriesIds",
             "stampRallyEntry.merch",
+            "stampRallyEntry.merchIds",
             "stampRallyEntry.notes",
             "stampRallyEntry.images",
             imageSubquery,

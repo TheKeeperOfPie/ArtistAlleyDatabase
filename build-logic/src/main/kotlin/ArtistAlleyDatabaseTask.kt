@@ -847,6 +847,17 @@ abstract class ArtistAlleyDatabaseTask : DefaultTask() {
                     )
                 )
             }
+        DataYear.entries
+            .flatMap { database.mutationQueries.getStampRallyEntriesByYear(it).executeAsList() }
+            .forEach {
+                database.mutationQueries.updateStampRallyEntry(
+                    it.copy(
+                        prizeMerchIds = it.merch.map { merchIds[it]!! },
+                        seriesIds = it.series.map { seriesIds[it]!! },
+                        merchIds = it.merch.map { merchIds[it]!! },
+                    )
+                )
+            }
     }
 
     private fun calculateNewArtists(database: BuildLogicEditDatabase) {

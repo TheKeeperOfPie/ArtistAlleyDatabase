@@ -5,6 +5,8 @@ import kotlin.time.Instant;
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DatabaseImage;
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear;
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.TableMin;
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.MerchId;
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId;
 
 CREATE TABLE
     IF NOT EXISTS stampRallyEntry (
@@ -20,8 +22,11 @@ CREATE TABLE
         prize TEXT,
         prizeLimit INTEGER,
         prizeMerch TEXT AS List<String> DEFAULT NULL,
+        prizeMerchIds TEXT AS List<MerchId> DEFAULT NULL,
         series TEXT AS List<String> NOT NULL,
+        seriesIds TEXT AS List<SeriesId> NOT NULL DEFAULT '[]',
         merch TEXT AS List<String> NOT NULL,
+        merchIds TEXT AS List<MerchId> NOT NULL DEFAULT '[]',
         notes TEXT,
         images TEXT AS List<DatabaseImage> NOT NULL,
         editorNotes TEXT,

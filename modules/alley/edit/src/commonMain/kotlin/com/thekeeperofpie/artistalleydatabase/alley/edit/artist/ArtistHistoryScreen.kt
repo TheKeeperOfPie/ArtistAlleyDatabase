@@ -264,12 +264,14 @@ object ArtistHistoryScreen {
                             modifier = Modifier.weight(1f)
                         )
                     } else {
-                        val artist by remember {
+                        val artist by remember(seriesById, merchById) {
                             derivedStateOf {
                                 ArtistHistoryEntry.rebuild(
                                     dataYear = dataYear,
                                     artistId = artistId,
                                     list = history().drop(selectedIndex).map { it.entry },
+                                    seriesById = seriesById,
+                                    merchById = merchById,
                                 )
                             }
                         }

@@ -209,9 +209,14 @@ object StampRallyHistoryScreen {
                     var activeRevert by rememberSaveable(history) { mutableStateOf<Int?>(null) }
 
                     val timelineListState = rememberLazyListState()
+
+                    val seriesById = seriesById()
+                    val merchById = merchById()
                     val activeRevertPair by produceState<Pair<StampRallyHistoryEntryWithDiff, StampRallyDatabaseEntry>?>(
                         initialValue = null,
-                        key1 = history,
+                        history,
+                        seriesById,
+                                merchById,
                     ) {
                         snapshotFlow { history() to activeRevert }
                             .mapLatest { (history, activeRevertIndex) ->
@@ -222,6 +227,8 @@ object StampRallyHistoryScreen {
                                         dataYear = dataYear,
                                         stampRallyId = stampRallyId,
                                         list = history.drop(activeRevertIndex).map { it.entry },
+                                        seriesById = seriesById,
+                                        merchById = merchById,
                                     )
                                 }
                             }
@@ -260,12 +267,14 @@ object StampRallyHistoryScreen {
                             modifier = Modifier.weight(1f)
                         )
                     } else {
-                        val stampRally by remember {
+                        val stampRally by remember(seriesById, merchById) {
                             derivedStateOf {
                                 StampRallyHistoryEntry.rebuild(
                                     dataYear = dataYear,
                                     stampRallyId = stampRallyId,
                                     list = history().drop(selectedIndex).map { it.entry },
+                                    seriesById = seriesById,
+                                    merchById = merchById,
                                 )
                             }
                         }

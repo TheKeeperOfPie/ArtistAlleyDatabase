@@ -2,6 +2,8 @@ package com.thekeeperofpie.artistalleydatabase.alley.models
 
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DatabaseImage
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.MerchId
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.TableMin
 import kotlinx.serialization.Serializable
 import kotlin.time.Clock
@@ -58,6 +60,8 @@ data class StampRallyHistoryEntry(
             dataYear: DataYear,
             stampRallyId: String,
             list: List<StampRallyHistoryEntry>,
+            seriesById: Map<String, SeriesInfo>,
+            merchById: Map<String, MerchInfo>,
         ): StampRallyDatabaseEntry {
             var fandom: String? = null
             var tables: List<String>? = null
@@ -109,8 +113,20 @@ data class StampRallyHistoryEntry(
                 prize = prize,
                 prizeLimit = prizeLimit,
                 prizeMerch = prizeMerch.orEmpty(),
+                prizeMerchIds = prizeMerch?.map {
+                    val merch = merchById[it]!!
+                    MerchId(merch.uuid, merch.name)
+                }.orEmpty(),
                 series = series.orEmpty(),
+                seriesIds = series?.map {
+                    val series = seriesById[it]!!
+                    SeriesId(series.uuid, series.id)
+                }.orEmpty(),
                 merch = merch.orEmpty(),
+                merchIds = merch?.map {
+                    val merch = merchById[it]!!
+                    MerchId(merch.uuid, merch.name)
+                }.orEmpty(),
                 notes = notes,
                 images = images.orEmpty(),
                 confirmed = !images.isNullOrEmpty() || !links.isNullOrEmpty(),

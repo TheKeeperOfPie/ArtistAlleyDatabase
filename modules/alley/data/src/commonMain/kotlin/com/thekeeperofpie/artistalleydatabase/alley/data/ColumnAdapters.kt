@@ -172,8 +172,11 @@ object ColumnAdapters {
         linksAdapter = listStringAdapter,
         tableMinAdapter = tableMinAdapter,
         prizeMerchAdapter = listStringAdapter,
+        prizeMerchIdsAdapter = listMerchIdAdapter,
         seriesAdapter = listStringAdapter,
+        seriesIdsAdapter = listSeriesIdAdapter,
         merchAdapter = listStringAdapter,
+        merchIdsAdapter = listMerchIdAdapter,
         imagesAdapter = listDatabaseImageAdapter,
         lastEditTimeAdapter = instantAdapter,
     )
