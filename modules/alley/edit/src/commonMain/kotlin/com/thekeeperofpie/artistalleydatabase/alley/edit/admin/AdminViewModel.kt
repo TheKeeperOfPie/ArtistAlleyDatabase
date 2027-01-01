@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hoc081098.flowext.flowFromSuspend
+import com.thekeeperofpie.artistalleydatabase.alley.database.ArtistAlleyDatabase
 import com.thekeeperofpie.artistalleydatabase.alley.edit.data.AlleyEditDatabase
 import com.thekeeperofpie.artistalleydatabase.alley.edit.data.AlleyEditRemoteDatabase
 import com.thekeeperofpie.artistalleydatabase.alley.edit.data.AlleyFormRemoteDatabase
@@ -35,6 +36,7 @@ import kotlinx.coroutines.launch
 class AdminViewModel(
     private val buildConfig: BuildConfig,
     private val database: AlleyEditDatabase,
+    private val alleyDatabase: ArtistAlleyDatabase,
     private val editRemoteDatabase: AlleyEditRemoteDatabase,
     private val formRemoteDatabase: AlleyFormRemoteDatabase,
     dispatchers: CustomDispatchers,
@@ -78,6 +80,7 @@ class AdminViewModel(
         database.databaseCreate()
         if (buildConfig.isDebug) {
             DebugTestData.initialize(
+                alleyDatabase = alleyDatabase,
                 editRemoteDatabase = editRemoteDatabase,
                 formRemoteDatabase = formRemoteDatabase,
             )

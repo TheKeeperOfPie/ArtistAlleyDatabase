@@ -1,5 +1,6 @@
 package com.thekeeperofpie.artistalleydatabase.alley.models
 
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.MerchId
 import kotlinx.serialization.Serializable
 import kotlin.uuid.Uuid
 
@@ -11,6 +12,8 @@ data class MerchInfo(
     val notes: String?,
     val faked: Boolean = false,
 ) {
+    val merchId = MerchId(uuid, name)
+
     companion object {
         fun fake(id: String) = MerchInfo(
             name = id,

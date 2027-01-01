@@ -1,5 +1,6 @@
 package com.thekeeperofpie.artistalleydatabase.alley.models
 
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesSource
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.TmdbType
 import kotlinx.serialization.Serializable
@@ -28,6 +29,8 @@ data class SeriesInfo(
     val link: String?,
     val faked: Boolean = false,
 ) {
+    val seriesId = SeriesId(uuid, id)
+
     val resolvedLink = when {
         link != null -> link
         tmdbId != null -> when (tmdbType) {

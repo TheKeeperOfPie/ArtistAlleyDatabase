@@ -87,9 +87,15 @@ import com.thekeeperofpie.artistalleydatabase.alley.edit.ui.ShowRevertIconButton
 import com.thekeeperofpie.artistalleydatabase.alley.edit.ui.rememberListRevertDialogState
 import com.thekeeperofpie.artistalleydatabase.alley.links.CommissionModel
 import com.thekeeperofpie.artistalleydatabase.alley.links.LinkModel
+import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchInput
+import com.thekeeperofpie.artistalleydatabase.alley.merch.confirmedMerchInputs
+import com.thekeeperofpie.artistalleydatabase.alley.merch.inferredMerchInputs
 import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistDatabaseEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.MerchInfo
 import com.thekeeperofpie.artistalleydatabase.alley.models.SeriesInfo
+import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesInput
+import com.thekeeperofpie.artistalleydatabase.alley.series.confirmedSeriesInputs
+import com.thekeeperofpie.artistalleydatabase.alley.series.inferredSeriesInputs
 import com.thekeeperofpie.artistalleydatabase.alley.ui.UnrecognizedTagIcon
 import com.thekeeperofpie.artistalleydatabase.entry.EntryLockState
 import com.thekeeperofpie.artistalleydatabase.entry.form.DropdownSection
@@ -110,6 +116,8 @@ import com.thekeeperofpie.artistalleydatabase.icons.filled.Visibility
 import com.thekeeperofpie.artistalleydatabase.icons.filled.VisibilityOff
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.ArtistStatus
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.LinkCategory
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.MerchId
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.category
 import com.thekeeperofpie.artistalleydatabase.utils_compose.CustomIcons
 import com.thekeeperofpie.artistalleydatabase.utils_compose.TooltipIconButton
@@ -285,9 +293,9 @@ interface ArtistFormScope : EntryFormScope {
     @Composable
     fun SeriesInferredSection(
         state: EntryForm2.SingleTextState,
-        inferred: SnapshotStateList<SeriesInfo>,
-        seriesById: () -> Map<String, SeriesInfo>,
-        seriesPredictions: (String) -> Flow<List<SeriesInfo>>,
+        inferred: SnapshotStateList<SeriesInput>,
+        seriesById: () -> Map<SeriesId, SeriesInfo>,
+        seriesPredictions: (String) -> Flow<List<SeriesInput>>,
         initiallyHide: Boolean = false,
         showUnknownIndicator: Boolean = true,
     )
@@ -295,9 +303,9 @@ interface ArtistFormScope : EntryFormScope {
     @Composable
     fun SeriesInferredSection(
         state: EntryForm2.SingleTextState,
-        inferred: SnapshotStateList<SeriesInfo>,
-        seriesById: () -> Map<String, SeriesInfo>,
-        seriesPredictions: (String) -> Flow<List<SeriesInfo>>,
+        inferred: SnapshotStateList<SeriesInput>,
+        seriesById: () -> Map<SeriesId, SeriesInfo>,
+        seriesPredictions: (String) -> Flow<List<SeriesInput>>,
         showItems: () -> Boolean,
         onShowItems: (Boolean) -> Unit,
         initiallyHide: Boolean,
@@ -307,18 +315,18 @@ interface ArtistFormScope : EntryFormScope {
     @Composable
     fun SeriesConfirmedSection(
         state: EntryForm2.SingleTextState,
-        confirmed: SnapshotStateList<SeriesInfo>,
-        seriesById: () -> Map<String, SeriesInfo>,
-        seriesPredictions: (String) -> Flow<List<SeriesInfo>>,
+        confirmed: SnapshotStateList<SeriesInput>,
+        seriesById: () -> Map<SeriesId, SeriesInfo>,
+        seriesPredictions: (String) -> Flow<List<SeriesInput>>,
         showUnknownIndicator: Boolean = true,
     )
 
     @Composable
     fun MerchInferredSection(
         state: EntryForm2.SingleTextState,
-        inferred: SnapshotStateList<MerchInfo>,
-        merchById: () -> Map<String, MerchInfo>,
-        merchPredictions: (String) -> Flow<List<MerchInfo>>,
+        inferred: SnapshotStateList<MerchInput>,
+        merchById: () -> Map<MerchId, MerchInfo>,
+        merchPredictions: (String) -> Flow<List<MerchInput>>,
         initiallyHide: Boolean,
         showUnknownIndicator: Boolean = true,
     )
@@ -326,9 +334,9 @@ interface ArtistFormScope : EntryFormScope {
     @Composable
     fun MerchInferredSection(
         state: EntryForm2.SingleTextState,
-        inferred: SnapshotStateList<MerchInfo>,
-        merchById: () -> Map<String, MerchInfo>,
-        merchPredictions: (String) -> Flow<List<MerchInfo>>,
+        inferred: SnapshotStateList<MerchInput>,
+        merchById: () -> Map<MerchId, MerchInfo>,
+        merchPredictions: (String) -> Flow<List<MerchInput>>,
         showItems: () -> Boolean,
         onShowItems: (Boolean) -> Unit,
         initiallyHide: Boolean,
@@ -338,9 +346,9 @@ interface ArtistFormScope : EntryFormScope {
     @Composable
     fun MerchConfirmedSection(
         state: EntryForm2.SingleTextState,
-        confirmed: SnapshotStateList<MerchInfo>,
-        merchById: () -> Map<String, MerchInfo>,
-        merchPredictions: (String) -> Flow<List<MerchInfo>>,
+        confirmed: SnapshotStateList<MerchInput>,
+        merchById: () -> Map<MerchId, MerchInfo>,
+        merchPredictions: (String) -> Flow<List<MerchInput>>,
         showUnknownIndicator: Boolean = true,
     )
 
@@ -741,9 +749,9 @@ private abstract class ArtistFormScopeImpl(
     @Composable
     override fun SeriesInferredSection(
         state: EntryForm2.SingleTextState,
-        inferred: SnapshotStateList<SeriesInfo>,
-        seriesById: () -> Map<String, SeriesInfo>,
-        seriesPredictions: (String) -> Flow<List<SeriesInfo>>,
+        inferred: SnapshotStateList<SeriesInput>,
+        seriesById: () -> Map<SeriesId, SeriesInfo>,
+        seriesPredictions: (String) -> Flow<List<SeriesInput>>,
         initiallyHide: Boolean,
         showUnknownIndicator: Boolean,
     ) {
@@ -763,18 +771,17 @@ private abstract class ArtistFormScopeImpl(
     @Composable
     override fun SeriesInferredSection(
         state: EntryForm2.SingleTextState,
-        inferred: SnapshotStateList<SeriesInfo>,
-        seriesById: () -> Map<String, SeriesInfo>,
-        seriesPredictions: (String) -> Flow<List<SeriesInfo>>,
+        inferred: SnapshotStateList<SeriesInput>,
+        seriesById: () -> Map<SeriesId, SeriesInfo>,
+        seriesPredictions: (String) -> Flow<List<SeriesInput>>,
         showItems: () -> Boolean,
         onShowItems: (Boolean) -> Unit,
         initiallyHide: Boolean,
         showUnknownIndicator: Boolean,
     ) {
         val seriesByIdMap = seriesById()
-        val initialInferred = remember(seriesByIdMap, initialArtist?.seriesInferred) {
-            initialArtist?.seriesInferred?.map { seriesByIdMap[it] ?: SeriesInfo.fake(it) }
-                .orEmpty()
+        val initialInferred = remember(seriesByIdMap, initialArtist?.seriesInferred, initialArtist?.seriesInferredIds) {
+            initialArtist?.inferredSeriesInputs(seriesByIdMap)
         }
 
         val revertDialogStateInferred = rememberListRevertDialogState(initialInferred)
@@ -807,16 +814,14 @@ private abstract class ArtistFormScopeImpl(
     @Composable
     override fun SeriesConfirmedSection(
         state: EntryForm2.SingleTextState,
-        confirmed: SnapshotStateList<SeriesInfo>,
-        seriesById: () -> Map<String, SeriesInfo>,
-        seriesPredictions: (String) -> Flow<List<SeriesInfo>>,
+        confirmed: SnapshotStateList<SeriesInput>,
+        seriesById: () -> Map<SeriesId, SeriesInfo>,
+        seriesPredictions: (String) -> Flow<List<SeriesInput>>,
         showUnknownIndicator: Boolean,
     ) {
         val seriesById = seriesById()
-        val initialConfirmed = remember(seriesById, initialArtist?.seriesConfirmed) {
-            initialArtist?.seriesConfirmed
-                ?.map { seriesById[it] ?: SeriesInfo.fake(it) }
-                .orEmpty()
+        val initialConfirmed = remember(seriesById, initialArtist?.seriesConfirmed, initialArtist?.seriesConfirmedIds) {
+            initialArtist?.confirmedSeriesInputs(seriesById).orEmpty()
         }
         val revertDialogStateConfirmed = rememberListRevertDialogState(initialConfirmed)
         SeriesSection(
@@ -838,9 +843,9 @@ private abstract class ArtistFormScopeImpl(
     @Composable
     override fun MerchInferredSection(
         state: EntryForm2.SingleTextState,
-        inferred: SnapshotStateList<MerchInfo>,
-        merchById: () -> Map<String, MerchInfo>,
-        merchPredictions: (String) -> Flow<List<MerchInfo>>,
+        inferred: SnapshotStateList<MerchInput>,
+        merchById: () -> Map<MerchId, MerchInfo>,
+        merchPredictions: (String) -> Flow<List<MerchInput>>,
         initiallyHide: Boolean,
         showUnknownIndicator: Boolean,
     ) {
@@ -860,17 +865,17 @@ private abstract class ArtistFormScopeImpl(
     @Composable
     override fun MerchInferredSection(
         state: EntryForm2.SingleTextState,
-        inferred: SnapshotStateList<MerchInfo>,
-        merchById: () -> Map<String, MerchInfo>,
-        merchPredictions: (String) -> Flow<List<MerchInfo>>,
+        inferred: SnapshotStateList<MerchInput>,
+        merchById: () -> Map<MerchId, MerchInfo>,
+        merchPredictions: (String) -> Flow<List<MerchInput>>,
         showItems: () -> Boolean,
         onShowItems: (Boolean) -> Unit,
         initiallyHide: Boolean,
         showUnknownIndicator: Boolean,
     ) {
         val merchByIdMap = merchById()
-        val initialInferred = remember(merchByIdMap, initialArtist?.merchInferred) {
-            initialArtist?.merchInferred?.map { merchByIdMap[it] ?: MerchInfo.fake(it) }.orEmpty()
+        val initialInferred = remember(merchByIdMap, initialArtist?.merchInferred, initialArtist?.merchInferredIds) {
+            initialArtist?.inferredMerchInputs(merchByIdMap).orEmpty()
         }
         val listRevertDialogStateInferred = rememberListRevertDialogState(initialInferred)
         BasicMultiTextSection(
@@ -886,20 +891,24 @@ private abstract class ArtistFormScopeImpl(
             items = inferred,
             showItems = { forceLocked || showItems() },
             predictions = merchPredictions,
-            itemToCommitted = MerchInfo::fake,
+            itemToCommitted = MerchInput::Custom,
             itemToText = { it.name },
-            itemToSubText = { it.notes },
+            itemToSubText = {
+                when (it) {
+                    is MerchInput.Custom -> null
+                    is MerchInput.Merch -> it.info.notes
+                }
+            },
             itemToSerializedValue = { it.name },
             leadingIcon = {
-                if (it.faked && showUnknownIndicator) {
+                if (it is MerchInput.Custom && showUnknownIndicator) {
                     UnrecognizedTagIcon()
                 }
             },
             predictionToText = {
-                if (it.faked) {
-                    "\"${it.name}\""
-                } else {
-                    it.name
+                when (it) {
+                    is MerchInput.Custom -> "\"${it.name}\""
+                    is MerchInput.Merch -> it.name
                 }
             },
             listRevertDialogState = listRevertDialogStateInferred,
@@ -924,14 +933,14 @@ private abstract class ArtistFormScopeImpl(
     @Composable
     override fun MerchConfirmedSection(
         state: EntryForm2.SingleTextState,
-        confirmed: SnapshotStateList<MerchInfo>,
-        merchById: () -> Map<String, MerchInfo>,
-        merchPredictions: (String) -> Flow<List<MerchInfo>>,
+        confirmed: SnapshotStateList<MerchInput>,
+        merchById: () -> Map<MerchId, MerchInfo>,
+        merchPredictions: (String) -> Flow<List<MerchInput>>,
         showUnknownIndicator: Boolean,
     ) {
         val merchById = merchById()
-        val initialConfirmed = remember(merchById, initialArtist?.merchConfirmed) {
-            initialArtist?.merchConfirmed?.map { merchById[it] ?: MerchInfo.fake(it) }.orEmpty()
+        val initialConfirmed = remember(merchById, initialArtist?.merchConfirmed, initialArtist?.merchConfirmedIds) {
+            initialArtist?.confirmedMerchInputs(merchById).orEmpty()
         }
 
         val listRevertDialogStateConfirmed = rememberListRevertDialogState(initialConfirmed)
@@ -947,20 +956,24 @@ private abstract class ArtistFormScopeImpl(
             equalsComparison = { it.name },
             items = confirmed,
             predictions = merchPredictions,
-            itemToCommitted = MerchInfo::fake,
+            itemToCommitted = MerchInput::Custom,
             itemToText = { it.name },
-            itemToSubText = { it.notes },
+            itemToSubText = {
+                when (it) {
+                    is MerchInput.Custom -> null
+                    is MerchInput.Merch -> it.info.notes
+                }
+            },
             itemToSerializedValue = { it.name },
             leadingIcon = {
-                if (it.faked && showUnknownIndicator) {
+                if (it is MerchInput.Custom && showUnknownIndicator) {
                     UnrecognizedTagIcon()
                 }
             },
             predictionToText = {
-                if (it.faked) {
-                    "\"${it.name}\""
-                } else {
-                    it.name
+                when (it) {
+                    is MerchInput.Custom -> "\"${it.name}\""
+                    is MerchInput.Merch -> it.name
                 }
             },
             listRevertDialogState = listRevertDialogStateConfirmed,
@@ -1001,10 +1014,10 @@ object ArtistForm {
         state: ArtistFormState,
         errorState: ArtistErrorState,
         initialArtist: () -> ArtistDatabaseEntry.Impl?,
-        seriesById: () -> Map<String, SeriesInfo>,
-        seriesPredictions: (String) -> Flow<List<SeriesInfo>>,
-        merchById: () -> Map<String, MerchInfo>,
-        merchPredictions: (String) -> Flow<List<MerchInfo>>,
+        seriesById: () -> Map<SeriesId, SeriesInfo>,
+        seriesPredictions: (String) -> Flow<List<SeriesInput>>,
+        merchById: () -> Map<MerchId, MerchInfo>,
+        merchPredictions: (String) -> Flow<List<MerchInput>>,
         modifier: Modifier = Modifier,
         forceLockId: Boolean = false,
         showStatus: Boolean = true,

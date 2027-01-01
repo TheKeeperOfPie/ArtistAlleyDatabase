@@ -14,12 +14,19 @@ import com.thekeeperofpie.artistalleydatabase.alley.edit.form.FormMergeBehavior
 import com.thekeeperofpie.artistalleydatabase.alley.edit.form.FormUtils
 import com.thekeeperofpie.artistalleydatabase.alley.edit.images.EditImage
 import com.thekeeperofpie.artistalleydatabase.alley.links.LinkModel
+import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchInput
+import com.thekeeperofpie.artistalleydatabase.alley.merch.merchInputs
+import com.thekeeperofpie.artistalleydatabase.alley.merch.prizeMerchInputs
 import com.thekeeperofpie.artistalleydatabase.alley.models.MerchInfo
 import com.thekeeperofpie.artistalleydatabase.alley.models.SeriesInfo
 import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyDatabaseEntry
+import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesInput
+import com.thekeeperofpie.artistalleydatabase.alley.series.seriesInputs
 import com.thekeeperofpie.artistalleydatabase.entry.EntryLockState
 import com.thekeeperofpie.artistalleydatabase.entry.form.EntryForm2
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.MerchId
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.TableMin
 import com.thekeeperofpie.artistalleydatabase.utils_compose.state.ComposeSaver
 import com.thekeeperofpie.artistalleydatabase.utils_compose.state.StateUtils
@@ -43,11 +50,11 @@ class StampRallyFormState(
     val prize: EntryForm2.SingleTextState = EntryForm2.SingleTextState(),
     val prizeLimit: EntryForm2.SingleTextState = EntryForm2.SingleTextState(),
     val statePrizeMerch: EntryForm2.SingleTextState = EntryForm2.SingleTextState(),
-    val prizeMerch: SnapshotStateList<MerchInfo> = SnapshotStateList(),
+    val prizeMerch: SnapshotStateList<MerchInput> = SnapshotStateList(),
     val stateSeries: EntryForm2.SingleTextState = EntryForm2.SingleTextState(),
-    val series: SnapshotStateList<SeriesInfo> = SnapshotStateList(),
+    val series: SnapshotStateList<SeriesInput> = SnapshotStateList(),
     val stateMerch: EntryForm2.SingleTextState = EntryForm2.SingleTextState(),
-    val merch: SnapshotStateList<MerchInfo> = SnapshotStateList(),
+    val merch: SnapshotStateList<MerchInput> = SnapshotStateList(),
     val notes: EntryForm2.SingleTextState = EntryForm2.SingleTextState(),
 ) {
 
@@ -69,11 +76,11 @@ class StampRallyFormState(
             with(EntryForm2.SingleTextState.Saver) { save(value.prize) },
             with(EntryForm2.SingleTextState.Saver) { save(value.prizeLimit) },
             with(EntryForm2.SingleTextState.Saver) { save(value.statePrizeMerch) },
-            with(StateUtils.snapshotListJsonSaver<MerchInfo>()) { save(value.prizeMerch) },
+            with(StateUtils.snapshotListJsonSaver<MerchInput>()) { save(value.prizeMerch) },
             with(EntryForm2.SingleTextState.Saver) { save(value.stateSeries) },
-            with(StateUtils.snapshotListJsonSaver<SeriesInfo>()) { save(value.series) },
+            with(StateUtils.snapshotListJsonSaver<SeriesInput>()) { save(value.series) },
             with(EntryForm2.SingleTextState.Saver) { save(value.stateMerch) },
-            with(StateUtils.snapshotListJsonSaver<MerchInfo>()) { save(value.merch) },
+            with(StateUtils.snapshotListJsonSaver<MerchInput>()) { save(value.merch) },
             with(EntryForm2.SingleTextState.Saver) { save(value.notes) },
         )
 
@@ -95,11 +102,11 @@ class StampRallyFormState(
             prize = with(EntryForm2.SingleTextState.Saver) { restore(value[13]!!) },
             prizeLimit = with(EntryForm2.SingleTextState.Saver) { restore(value[14]!!) },
             statePrizeMerch = with(EntryForm2.SingleTextState.Saver) { restore(value[15]!!) },
-            prizeMerch = with(StateUtils.snapshotListJsonSaver<MerchInfo>()) { restore(value[16] as String) },
+            prizeMerch = with(StateUtils.snapshotListJsonSaver<MerchInput>()) { restore(value[16] as String) },
             stateSeries = with(EntryForm2.SingleTextState.Saver) { restore(value[17]!!) },
-            series = with(StateUtils.snapshotListJsonSaver<SeriesInfo>()) { restore(value[18] as String) },
+            series = with(StateUtils.snapshotListJsonSaver<SeriesInput>()) { restore(value[18] as String) },
             stateMerch = with(EntryForm2.SingleTextState.Saver) { restore(value[19]!!) },
-            merch = with(StateUtils.snapshotListJsonSaver<MerchInfo>()) { restore(value[20] as String) },
+            merch = with(StateUtils.snapshotListJsonSaver<MerchInput>()) { restore(value[20] as String) },
             notes = with(EntryForm2.SingleTextState.Saver) { restore(value[21]!!) },
         )
     }
@@ -110,8 +117,8 @@ class StampRallyFormState(
 
     fun applyDatabaseEntry(
         stampRally: StampRallyDatabaseEntry,
-        seriesById: Map<String, SeriesInfo>,
-        merchById: Map<String, MerchInfo>,
+        seriesById: Map<SeriesId, SeriesInfo>,
+        merchById: Map<MerchId, MerchInfo>,
         tablesByBooth: Map<String, ArtistTable>,
         mergeBehavior: FormMergeBehavior = FormMergeBehavior.IGNORE,
     ) = apply {
@@ -155,13 +162,13 @@ class StampRallyFormState(
         FormUtils.applyValue(this.prize, stampRally.prize, mergeBehavior)
         FormUtils.applyValue(this.prizeLimit, stampRally.prizeLimit?.toString(), mergeBehavior)
 
-        val prizeMerch = stampRally.prizeMerch.map { merchById[it] ?: MerchInfo.fake(it) }
+        val prizeMerch = stampRally.prizeMerchInputs(merchById)
         FormUtils.applyValue(this.statePrizeMerch, this.prizeMerch, prizeMerch, mergeBehavior)
 
-        val series = stampRally.series.map { seriesById[it] ?: SeriesInfo.fake(it) }
+        val series = stampRally.seriesInputs(seriesById)
         FormUtils.applyValue(this.stateSeries, this.series, series, mergeBehavior)
 
-        val merch = stampRally.merch.map { merchById[it] ?: MerchInfo.fake(it) }
+        val merch = stampRally.merchInputs(merchById)
         FormUtils.applyValue(this.stateMerch, this.merch, merch, mergeBehavior)
 
         FormUtils.applyValue(this.notes, stampRally.notes, mergeBehavior)
@@ -198,10 +205,18 @@ class StampRallyFormState(
             prize = prize.value.text.toString(),
             prizeLimit = prizeLimit.value.text.toString().toLongOrNull(),
             prizeMerch = prizeMerch.toList().map { it.name },
+            prizeMerchIds = prizeMerch.filterIsInstance<MerchInput.Merch>().map { it.info.merchId },
             startTables = startTables.toMutableSet().apply { retainAll(booths) },
             endTables = endTables.toMutableSet().apply { retainAll(booths) },
-            series = series.toList().map { it.id },
+            series = series.toList().map {
+                when (it) {
+                    is SeriesInput.Custom -> it.value
+                    is SeriesInput.Series -> it.info.seriesId.legacyId
+                }
+            },
+            seriesIds = series.filterIsInstance<SeriesInput.Series>().map { it.info.seriesId },
             merch = merch.toList().map { it.name },
+            merchIds = merch.filterIsInstance<MerchInput.Merch>().map { it.info.merchId },
             notes = notes.value.text.toString(),
             images = emptyList(),
             confirmed = false, // TODO: Is tracking confirmed still useful?

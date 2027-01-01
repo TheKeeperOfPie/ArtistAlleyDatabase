@@ -34,8 +34,10 @@ import artistalleydatabase.modules.alley.edit.generated.resources.alley_edit_sta
 import artistalleydatabase.modules.alley.edit.generated.resources.alley_edit_stamp_rally_inference_by_tables
 import com.thekeeperofpie.artistalleydatabase.alley.models.SeriesInfo
 import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallySummary
+import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesInput
 import com.thekeeperofpie.artistalleydatabase.alley.series.name
 import com.thekeeperofpie.artistalleydatabase.anilist.data.LocalLanguageOptionMedia
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
 import com.thekeeperofpie.artistalleydatabase.utils_compose.TrailingDropdownIconButton
 import com.thekeeperofpie.artistalleydatabase.utils_compose.conditionally
 import kotlinx.coroutines.flow.Flow
@@ -48,15 +50,14 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun StampRallySummaryRow(
     stampRally: StampRallySummary,
-    seriesById: () -> Map<String, SeriesInfo>,
+    seriesById: () -> Map<SeriesId, SeriesInfo>,
     modifier: Modifier = Modifier,
 ) = StampRallySummaryRow(
     stampRallyId = stampRally.id,
     fandom = stampRally.fandom,
     hostTable = stampRally.hostTable,
     tables = stampRally.tables,
-    series = stampRally.series,
-    seriesById = seriesById,
+    series = stampRally.series.mapNotNull { seriesById()[it]?.let(SeriesInput::Series) },
     modifier = modifier,
 )
 
@@ -66,8 +67,7 @@ fun StampRallySummaryRow(
     fandom: String?,
     hostTable: String?,
     tables: List<String>,
-    series: List<String>,
-    seriesById: () -> Map<String, SeriesInfo>,
+    series: List<SeriesInput>,
     modifier: Modifier = Modifier,
 ) {
     FlexBox(
@@ -94,14 +94,14 @@ fun StampRallySummaryRow(
         )
 
         if (series.isNotEmpty()) {
-            val seriesById = seriesById()
-            val series = remember(series) {
-                series.map { seriesById[it] ?: SeriesInfo.fake(it) }
-            }
             series.forEach {
                 AssistChip(
                     label = {
-                        Text(it.name(LocalLanguageOptionMedia.current))
+                        val text = when (it) {
+                            is SeriesInput.Custom -> it.value
+                            is SeriesInput.Series -> it.info.name(LocalLanguageOptionMedia.current)
+                        }
+                        Text(text)
                     },
                     onClick = {},
                 )
@@ -129,8 +129,8 @@ fun StampRallySummaryRow(
 @Composable
 internal fun StampRalliesInferred(
     state: StampRallyFormState,
-    inferRallies: (List<String>, List<String>) -> Flow<StampRallyInference.Output>,
-    seriesById: () -> Map<String, SeriesInfo>,
+    inferRallies: (List<String>, List<SeriesId>) -> Flow<StampRallyInference.Output>,
+    seriesById: () -> Map<SeriesId, SeriesInfo>,
     modifier: Modifier = Modifier,
     callerId: String? = null,
 ) {
@@ -141,7 +141,11 @@ internal fun StampRalliesInferred(
             inferRallies,
             callerId,
         ) {
-            snapshotFlow { state.tables.map { it.booth } to state.series.map { it.id } }
+            snapshotFlow {
+                state.tables.map { it.booth } to
+                        state.series.filterIsInstance<SeriesInput.Series>()
+                            .map { it.info.seriesId }
+            }
                 .flatMapLatest { inferRallies(it.first, it.second) }
                 .mapLatest {
                     if (callerId == null) return@mapLatest it
@@ -168,7 +172,17 @@ internal fun StampRalliesInferred(
             key = {
                 FlexBox(config = FlexBoxConfig { columnGap(8.dp) }) {
                     it.tables.forEach { AssistChip(label = { Text(it) }, onClick = {}) }
-                    it.seriesIds.forEach { AssistChip(label = { Text(it) }, onClick = {}) }
+                    it.seriesIds.forEach {
+                        AssistChip(
+                            label = {
+                                Text(
+                                    seriesById()[it]?.name(LocalLanguageOptionMedia.current)
+                                        ?: it.id.toString()
+                                )
+                            },
+                            onClick = {},
+                        )
+                    }
                 }
             },
         )
@@ -179,7 +193,17 @@ internal fun StampRalliesInferred(
             seriesById = seriesById,
             key = {
                 FlexBox(config = FlexBoxConfig { columnGap(8.dp) }) {
-                    it.forEach { AssistChip(label = { Text(it) }, onClick = {}) }
+                    it.forEach {
+                        AssistChip(
+                            label = {
+                                Text(
+                                    seriesById()[it]?.name(LocalLanguageOptionMedia.current)
+                                        ?: it.id.toString()
+                                )
+                            },
+                            onClick = {},
+                        )
+                    }
                 }
             },
         )
@@ -201,7 +225,7 @@ internal fun StampRalliesInferred(
 private fun <Key> InferredRalliesSection(
     title: StringResource,
     rallies: Map<Key, List<StampRallySummary>>,
-    seriesById: () -> Map<String, SeriesInfo>,
+    seriesById: () -> Map<SeriesId, SeriesInfo>,
     expandByDefault: Boolean = false,
     key: @Composable (Key) -> Unit,
 ) {

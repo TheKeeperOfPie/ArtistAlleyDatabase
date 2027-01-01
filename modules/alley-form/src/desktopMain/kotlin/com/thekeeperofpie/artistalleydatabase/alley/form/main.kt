@@ -100,7 +100,11 @@ fun main() {
 
         LaunchedEffect(Unit) {
             runBlocking {
-                DebugTestData.initialize(graph.editRemoteDatabase, graph.formRemoteDatabase)
+                DebugTestData.initialize(
+                    alleyDatabase = graph.alleyDatabase,
+                    editRemoteDatabase = graph.editRemoteDatabase,
+                    formRemoteDatabase = graph.formRemoteDatabase,
+                )
             }
         }
 

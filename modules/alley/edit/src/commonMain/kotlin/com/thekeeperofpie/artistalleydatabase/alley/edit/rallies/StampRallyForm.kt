@@ -71,12 +71,16 @@ import com.thekeeperofpie.artistalleydatabase.alley.edit.ui.ShowListRevertIconBu
 import com.thekeeperofpie.artistalleydatabase.alley.edit.ui.ShowRevertIconButton
 import com.thekeeperofpie.artistalleydatabase.alley.edit.ui.rememberListRevertDialogState
 import com.thekeeperofpie.artistalleydatabase.alley.links.LinkModel
+import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchInput
+import com.thekeeperofpie.artistalleydatabase.alley.merch.merchInputs
+import com.thekeeperofpie.artistalleydatabase.alley.merch.prizeMerchInputs
 import com.thekeeperofpie.artistalleydatabase.alley.models.ImageUploadUtils
 import com.thekeeperofpie.artistalleydatabase.alley.models.MerchInfo
 import com.thekeeperofpie.artistalleydatabase.alley.models.SeriesInfo
 import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyDatabaseEntry
+import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesInput
+import com.thekeeperofpie.artistalleydatabase.alley.series.seriesInputs
 import com.thekeeperofpie.artistalleydatabase.alley.ui.UnrecognizedTagIcon
-import com.thekeeperofpie.artistalleydatabase.alley.ui.theme.AlleyTheme
 import com.thekeeperofpie.artistalleydatabase.entry.form.EntryForm2
 import com.thekeeperofpie.artistalleydatabase.entry.form.EntryForm2.rememberFocusState
 import com.thekeeperofpie.artistalleydatabase.entry.form.EntryFormScope
@@ -90,6 +94,8 @@ import com.thekeeperofpie.artistalleydatabase.icons.filled.ProductionQuantityLim
 import com.thekeeperofpie.artistalleydatabase.icons.filled.ShoppingBag
 import com.thekeeperofpie.artistalleydatabase.icons.filled.Start
 import com.thekeeperofpie.artistalleydatabase.icons.filled.TableRestaurant
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.MerchId
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
 import com.thekeeperofpie.artistalleydatabase.utils.asBytes
 import com.thekeeperofpie.artistalleydatabase.utils.buildconfig.LocalBuildConfig
 import com.thekeeperofpie.artistalleydatabase.utils.kotlin.toggle
@@ -113,10 +119,10 @@ object StampRallyForm {
         state: StampRallyFormState,
         errorState: StampRallyErrorState,
         initialStampRally: () -> StampRallyDatabaseEntry?,
-        seriesById: () -> Map<String, SeriesInfo>,
-        seriesPredictions: suspend (String) -> Flow<List<SeriesInfo>>,
-        merchById: () -> Map<String, MerchInfo>,
-        merchPredictions: suspend (String) -> Flow<List<MerchInfo>>,
+        seriesById: () -> Map<SeriesId, SeriesInfo>,
+        seriesPredictions: suspend (String) -> Flow<List<SeriesInput>>,
+        merchById: () -> Map<MerchId, MerchInfo>,
+        merchPredictions: suspend (String) -> Flow<List<MerchInput>>,
         tablePredictions: suspend (String) -> Flow<List<ArtistTable>>,
         modifier: Modifier = Modifier,
         showImages: Boolean = false,
@@ -215,10 +221,10 @@ object StampRallyForm {
         errorState: StampRallyErrorState,
         focusState: EntryForm2.FocusState,
         initialStampRally: () -> StampRallyDatabaseEntry?,
-        seriesById: () -> Map<String, SeriesInfo>,
-        seriesPredictions: suspend (String) -> Flow<List<SeriesInfo>>,
-        merchById: () -> Map<String, MerchInfo>,
-        merchPredictions: suspend (String) -> Flow<List<MerchInfo>>,
+        seriesById: () -> Map<SeriesId, SeriesInfo>,
+        seriesPredictions: suspend (String) -> Flow<List<SeriesInput>>,
+        merchById: () -> Map<MerchId, MerchInfo>,
+        merchPredictions: suspend (String) -> Flow<List<MerchInput>>,
         tablePredictions: suspend (String) -> Flow<List<ArtistTable>>,
         forceLocked: Boolean = false,
         modifier: Modifier = Modifier,
@@ -617,14 +623,14 @@ abstract class StampRallyFormScope(
     @Composable
     fun SeriesSection(
         state: EntryForm2.SingleTextState,
-        series: SnapshotStateList<SeriesInfo>,
-        seriesById: () -> Map<String, SeriesInfo>,
-        seriesPredictions: suspend (String) -> Flow<List<SeriesInfo>>,
+        series: SnapshotStateList<SeriesInput>,
+        seriesById: () -> Map<SeriesId, SeriesInfo>,
+        seriesPredictions: suspend (String) -> Flow<List<SeriesInput>>,
         showUnknownIndicator: Boolean = true,
     ) {
         val seriesById = seriesById()
-        val initialSeries = remember(seriesById, initialStampRally?.series) {
-            initialStampRally?.series?.map { seriesById[it] ?: SeriesInfo.fake(it) }.orEmpty()
+        val initialSeries = remember(seriesById, initialStampRally?.series, initialStampRally?.seriesIds) {
+            initialStampRally?.seriesInputs(seriesById)
         }
 
         val listRevertDialogState = rememberListRevertDialogState(initialSeries)
@@ -648,13 +654,13 @@ abstract class StampRallyFormScope(
     @Composable
     fun PrizeMerchSection(
         state: EntryForm2.SingleTextState,
-        merch: SnapshotStateList<MerchInfo>,
-        merchById: () -> Map<String, MerchInfo>,
-        merchPredictions: suspend (String) -> Flow<List<MerchInfo>>,
+        merch: SnapshotStateList<MerchInput>,
+        merchById: () -> Map<MerchId, MerchInfo>,
+        merchPredictions: suspend (String) -> Flow<List<MerchInput>>,
     ) {
         val merchById = merchById()
-        val initialMerch = remember(merchById, initialStampRally?.prizeMerch) {
-            initialStampRally?.prizeMerch?.map { merchById[it] ?: MerchInfo.fake(it) }.orEmpty()
+        val initialMerch = remember(merchById, initialStampRally?.prizeMerch, initialStampRally?.prizeMerchIds) {
+            initialStampRally?.prizeMerchInputs(merchById).orEmpty()
         }
         MerchSection(
             state = state,
@@ -669,15 +675,15 @@ abstract class StampRallyFormScope(
     @Composable
     fun MerchSection(
         state: EntryForm2.SingleTextState,
-        merch: SnapshotStateList<MerchInfo>,
-        merchById: () -> Map<String, MerchInfo>,
-        merchPredictions: suspend (String) -> Flow<List<MerchInfo>>,
+        merch: SnapshotStateList<MerchInput>,
+        merchById: () -> Map<MerchId, MerchInfo>,
+        merchPredictions: suspend (String) -> Flow<List<MerchInput>>,
         headerText: StringResource = Res.string.alley_edit_stamp_rally_edit_merch,
         labelText: StringResource = Res.string.alley_edit_stamp_rally_edit_merch_label,
     ) {
         val merchById = merchById()
-        val initialMerch = remember(merchById, initialStampRally?.merch) {
-            initialStampRally?.merch?.map { merchById[it] ?: MerchInfo.fake(it) }.orEmpty()
+        val initialMerch = remember(merchById, initialStampRally?.merch, initialStampRally?.merchIds) {
+            initialStampRally?.merchInputs(merchById).orEmpty()
         }
         MerchSection(
             state = state,
@@ -692,9 +698,9 @@ abstract class StampRallyFormScope(
     @Composable
     private fun MerchSection(
         state: EntryForm2.SingleTextState,
-        initialMerch: List<MerchInfo>,
-        merch: SnapshotStateList<MerchInfo>,
-        merchPredictions: suspend (String) -> Flow<List<MerchInfo>>,
+        initialMerch: List<MerchInput>,
+        merch: SnapshotStateList<MerchInput>,
+        merchPredictions: suspend (String) -> Flow<List<MerchInput>>,
         headerText: StringResource,
         labelText: StringResource,
     ) {
@@ -711,20 +717,24 @@ abstract class StampRallyFormScope(
             equalsComparison = { it.name },
             items = merch,
             predictions = merchPredictions,
-            itemToCommitted = MerchInfo::fake,
+            itemToCommitted = { MerchInput.Custom(it) },
             itemToText = { it.name },
-            itemToSubText = { it.notes },
+            itemToSubText = {
+                when (it) {
+                    is MerchInput.Custom -> null
+                    is MerchInput.Merch -> it.info.notes
+                }
+            },
             itemToSerializedValue = { it.name },
             leadingIcon = {
-                if (it.faked) {
+                if (it is MerchInput.Custom) {
                     UnrecognizedTagIcon()
                 }
             },
             predictionToText = {
-                if (it.faked) {
-                    "\"${it.name}\""
-                } else {
-                    it.name
+                when (it) {
+                    is MerchInput.Custom -> "\"${it.name}\""
+                    is MerchInput.Merch -> it.name
                 }
             },
             label = { Text(stringResource(labelText)) },

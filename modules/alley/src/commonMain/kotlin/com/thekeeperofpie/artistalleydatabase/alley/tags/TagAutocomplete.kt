@@ -9,6 +9,8 @@ import com.thekeeperofpie.artistalleydatabase.alley.models.MerchInfo
 import com.thekeeperofpie.artistalleydatabase.alley.models.SeriesInfo
 import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesEntryDao
 import com.thekeeperofpie.artistalleydatabase.alley.series.toSeriesInfo
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.MerchId
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
 import com.thekeeperofpie.artistalleydatabase.utils.kotlin.ApplicationScope
 import com.thekeeperofpie.artistalleydatabase.utils.kotlin.CustomDispatchers
 import com.thekeeperofpie.artistalleydatabase.utils.kotlin.mapState
@@ -45,12 +47,20 @@ open class TagAutocomplete(
     val seriesById = flowFromSuspend { loadSeries() }
         .stateIn(applicationScope, SharingStarted.Eagerly, emptyMap())
 
+    val seriesByUuid = seriesById.mapState(applicationScope) {
+        it.mapKeys { SeriesId(it.value.uuid, it.value.id) }
+    }
+
     val seriesByRowId = seriesById.mapState(applicationScope) {
         it.values.associateBy { it.rowid }
     }
 
     val merchById = flowFromSuspend { loadMerch() }
         .stateIn(applicationScope, SharingStarted.Eagerly, emptyMap())
+
+    val merchByUuid = merchById.mapState(applicationScope) {
+        it.mapKeys { MerchId(it.value.uuid, it.value.name) }
+    }
 
     private val merchFiltered = merchById.mapState(applicationScope) {
         // Remove deprecated tags

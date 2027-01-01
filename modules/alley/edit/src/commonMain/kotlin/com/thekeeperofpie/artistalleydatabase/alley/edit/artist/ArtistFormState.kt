@@ -13,13 +13,17 @@ import com.thekeeperofpie.artistalleydatabase.alley.edit.form.FormUtils
 import com.thekeeperofpie.artistalleydatabase.alley.edit.images.EditImage
 import com.thekeeperofpie.artistalleydatabase.alley.links.CommissionModel
 import com.thekeeperofpie.artistalleydatabase.alley.links.LinkModel
+import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchInput
 import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistDatabaseEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.MerchInfo
 import com.thekeeperofpie.artistalleydatabase.alley.models.SeriesInfo
+import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesInput
 import com.thekeeperofpie.artistalleydatabase.entry.EntryLockState
 import com.thekeeperofpie.artistalleydatabase.entry.form.EntryForm2
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.ArtistStatus
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.MerchId
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
 import com.thekeeperofpie.artistalleydatabase.utils_compose.state.ComposeSaver
 import com.thekeeperofpie.artistalleydatabase.utils_compose.state.StateUtils
 import kotlinx.serialization.Serializable
@@ -70,8 +74,8 @@ class ArtistFormState(
 
     fun applyDatabaseEntry(
         artist: ArtistDatabaseEntry,
-        seriesById: Map<String, SeriesInfo>,
-        merchById: Map<String, MerchInfo>,
+        seriesById: Map<SeriesId, SeriesInfo>,
+        merchById: Map<MerchId, MerchInfo>,
         mergeBehavior: FormMergeBehavior = FormMergeBehavior.IGNORE,
     ) = apply {
         val status = artist.status
@@ -101,13 +105,17 @@ class ArtistFormState(
 
         series.applyValues(
             inferred = artist.seriesInferred,
+            inferredIds = artist.seriesInferredIds,
             confirmed = artist.seriesConfirmed,
+            confirmedIds = artist.seriesConfirmedIds,
             seriesById = seriesById,
             mergeBehavior = mergeBehavior,
         )
         merch.applyValues(
             inferred = artist.merchInferred,
+            inferredIds = artist.merchInferredIds,
             confirmed = artist.merchConfirmed,
+            confirmedIds = artist.merchConfirmedIds,
             merchById = merchById,
             mergeBehavior = mergeBehavior,
         )
@@ -145,10 +153,38 @@ class ArtistFormState(
                 driveLink = null,
                 notes = notes,
                 commissions = commissions,
-                seriesInferred = seriesInferred,
-                seriesConfirmed = seriesConfirmed,
-                merchInferred = merchInferred,
-                merchConfirmed = merchConfirmed,
+                seriesInferred = seriesInferred.map {
+                    when (it) {
+                        is SeriesInput.Custom -> it.value
+                        is SeriesInput.Series -> it.info.id
+                    }
+                },
+                seriesInferredIds = seriesInferred.filterIsInstance<SeriesInput.Series>()
+                    .map { it.info.seriesId },
+                seriesConfirmed = seriesConfirmed.map {
+                    when (it) {
+                        is SeriesInput.Custom -> it.value
+                        is SeriesInput.Series -> it.info.id
+                    }
+                },
+                seriesConfirmedIds = seriesConfirmed.filterIsInstance<SeriesInput.Series>()
+                    .map { it.info.seriesId },
+                merchInferred = merchInferred.map {
+                    when (it) {
+                        is MerchInput.Custom -> it.value
+                        is MerchInput.Merch -> it.info.name
+                    }
+                },
+                merchInferredIds = merchInferred.filterIsInstance<MerchInput.Merch>()
+                    .map { it.info.merchId },
+                merchConfirmed = merchConfirmed.map {
+                    when (it) {
+                        is MerchInput.Custom -> it.value
+                        is MerchInput.Merch -> it.info.name
+                    }
+                },
+                merchConfirmedIds = merchConfirmed.filterIsInstance<MerchInput.Merch>()
+                    .map { it.info.merchId },
                 _images = emptyList(),
                 fallbackImageYear = null,
                 profileImage = null,
@@ -385,47 +421,60 @@ class ArtistFormState(
     class SeriesState(
         val stateInferred: EntryForm2.SingleTextState = EntryForm2.SingleTextState(),
         val stateConfirmed: EntryForm2.SingleTextState = EntryForm2.SingleTextState(),
-        val inferred: SnapshotStateList<SeriesInfo> = SnapshotStateList(),
-        val confirmed: SnapshotStateList<SeriesInfo> = SnapshotStateList(),
+        val inferred: SnapshotStateList<SeriesInput> = SnapshotStateList(),
+        val confirmed: SnapshotStateList<SeriesInput> = SnapshotStateList(),
     ) {
         fun applyValues(
-            inferred: List<SeriesInfo>,
-            confirmed: List<SeriesInfo>,
+            inferred: List<SeriesInput>,
+            confirmed: List<SeriesInput>,
             mergeBehavior: FormMergeBehavior,
         ) {
             FormUtils.applyValue(this.stateInferred, this.inferred, inferred, mergeBehavior)
             FormUtils.applyValue(this.stateConfirmed, this.confirmed, confirmed, mergeBehavior)
         }
 
+
         fun applyValues(
             inferred: List<String>,
+            inferredIds: List<SeriesId>,
             confirmed: List<String>,
-            seriesById: Map<String, SeriesInfo>,
+            confirmedIds: List<SeriesId>,
+            seriesById: Map<SeriesId, SeriesInfo>,
             mergeBehavior: FormMergeBehavior,
-        ) = applyValues(
-            inferred = inferred.map { seriesById[it] ?: SeriesInfo.fake(it) },
-            confirmed = confirmed.map { seriesById[it] ?: SeriesInfo.fake(it) },
-            mergeBehavior = mergeBehavior,
-        )
+        ) {
+            val inferredSeries = inferredIds.mapNotNull { seriesById[it] }.map(SeriesInput::Series)
+            val inferredCustom = inferred.toMutableList().apply {
+                removeAll { legacyId -> inferredSeries.any { series -> series.info.seriesId.legacyId == legacyId } }
+            }.map(SeriesInput::Custom)
+            val confirmedSeries = confirmedIds.mapNotNull { seriesById[it] }.map(SeriesInput::Series)
+            val confirmedCustom = confirmed.toMutableList().apply {
+                removeAll { legacyId -> confirmedSeries.any { series -> series.info.seriesId.legacyId == legacyId } }
+            }.map(SeriesInput::Custom)
+            applyValues(
+                inferred = inferredSeries + inferredCustom,
+                confirmed = confirmedSeries + confirmedCustom,
+                mergeBehavior = mergeBehavior,
+            )
+        }
 
-        fun captureValues(): Pair<List<String>, List<String>> =
-            inferred.toList().map { it.id } to confirmed.toList().map { it.id }
+        fun captureValues(): Pair<List<SeriesInput>, List<SeriesInput>> =
+            inferred.toList() to confirmed.toList()
 
         object Saver : ComposeSaver<SeriesState, List<Any?>> {
             override fun SaverScope.save(value: SeriesState) = listOf(
                 with(EntryForm2.SingleTextState.Saver) { save(value.stateInferred) },
                 with(EntryForm2.SingleTextState.Saver) { save(value.stateConfirmed) },
-                with(StateUtils.snapshotListJsonSaver<SeriesInfo>()) { save(value.inferred) },
-                with(StateUtils.snapshotListJsonSaver<SeriesInfo>()) { save(value.confirmed) },
+                with(StateUtils.snapshotListJsonSaver<SeriesInput>()) { save(value.inferred) },
+                with(StateUtils.snapshotListJsonSaver<SeriesInput>()) { save(value.confirmed) },
             )
 
             override fun restore(value: List<Any?>) = SeriesState(
                 stateInferred = with(EntryForm2.SingleTextState.Saver) { restore(value[0] as Any) },
                 stateConfirmed = with(EntryForm2.SingleTextState.Saver) { restore(value[1] as Any) },
-                inferred = with(StateUtils.snapshotListJsonSaver<SeriesInfo>()) {
+                inferred = with(StateUtils.snapshotListJsonSaver<SeriesInput>()) {
                     restore(value[2] as String)
                 },
-                confirmed = with(StateUtils.snapshotListJsonSaver<SeriesInfo>()) {
+                confirmed = with(StateUtils.snapshotListJsonSaver<SeriesInput>()) {
                     restore(value[3] as String)
                 },
             )
@@ -436,12 +485,12 @@ class ArtistFormState(
     class MerchState(
         val stateInferred: EntryForm2.SingleTextState = EntryForm2.SingleTextState(),
         val stateConfirmed: EntryForm2.SingleTextState = EntryForm2.SingleTextState(),
-        val inferred: SnapshotStateList<MerchInfo> = SnapshotStateList(),
-        val confirmed: SnapshotStateList<MerchInfo> = SnapshotStateList(),
+        val inferred: SnapshotStateList<MerchInput> = SnapshotStateList(),
+        val confirmed: SnapshotStateList<MerchInput> = SnapshotStateList(),
     ) {
         fun applyValues(
-            inferred: List<MerchInfo>,
-            confirmed: List<MerchInfo>,
+            inferred: List<MerchInput>,
+            confirmed: List<MerchInput>,
             mergeBehavior: FormMergeBehavior,
         ) {
             FormUtils.applyValue(this.stateInferred, this.inferred, inferred, mergeBehavior)
@@ -450,33 +499,45 @@ class ArtistFormState(
 
         fun applyValues(
             inferred: List<String>,
+            inferredIds: List<MerchId>,
             confirmed: List<String>,
-            merchById: Map<String, MerchInfo>,
+            confirmedIds: List<MerchId>,
+            merchById: Map<MerchId, MerchInfo>,
             mergeBehavior: FormMergeBehavior,
-        ) = applyValues(
-            inferred = inferred.map { merchById[it] ?: MerchInfo.fake(it) },
-            confirmed = confirmed.map { merchById[it] ?: MerchInfo.fake(it) },
-            mergeBehavior = mergeBehavior,
-        )
+        ) {
+            val inferredMerch = inferredIds.mapNotNull { merchById[it] }.map(MerchInput::Merch)
+            val inferredCustom = inferred.toMutableList().apply {
+                removeAll { legacyId -> inferredMerch.any { merch -> merch.info.merchId.legacyId == legacyId } }
+            }.map(MerchInput::Custom)
+            val confirmedMerch = confirmedIds.mapNotNull { merchById[it] }.map(MerchInput::Merch)
+            val confirmedCustom = confirmed.toMutableList().apply {
+                removeAll { legacyId -> confirmedMerch.any { merch -> merch.info.merchId.legacyId == legacyId } }
+            }.map(MerchInput::Custom)
+            applyValues(
+                inferred = inferredMerch + inferredCustom,
+                confirmed = confirmedMerch + confirmedCustom,
+                mergeBehavior = mergeBehavior,
+            )
+        }
 
-        fun captureValues(): Pair<List<String>, List<String>> =
-            inferred.toList().map { it.name } to confirmed.toList().map { it.name }
+        fun captureValues(): Pair<List<MerchInput>, List<MerchInput>> =
+            inferred.toList() to confirmed.toList()
 
         object Saver : ComposeSaver<MerchState, List<Any>> {
             override fun SaverScope.save(value: MerchState) = listOf(
                 with(EntryForm2.SingleTextState.Saver) { save(value.stateInferred) },
                 with(EntryForm2.SingleTextState.Saver) { save(value.stateConfirmed) },
-                with(StateUtils.snapshotListJsonSaver<MerchInfo>()) { save(value.inferred) },
-                with(StateUtils.snapshotListJsonSaver<MerchInfo>()) { save(value.confirmed) },
+                with(StateUtils.snapshotListJsonSaver<MerchInput>()) { save(value.inferred) },
+                with(StateUtils.snapshotListJsonSaver<MerchInput>()) { save(value.confirmed) },
             )
 
             override fun restore(value: List<Any>) = MerchState(
                 stateInferred = with(EntryForm2.SingleTextState.Saver) { restore(value[0]) },
                 stateConfirmed = with(EntryForm2.SingleTextState.Saver) { restore(value[1]) },
-                inferred = with(StateUtils.snapshotListJsonSaver<MerchInfo>()) {
+                inferred = with(StateUtils.snapshotListJsonSaver<MerchInput>()) {
                     restore(value[2] as String)
                 },
-                confirmed = with(StateUtils.snapshotListJsonSaver<MerchInfo>()) {
+                confirmed = with(StateUtils.snapshotListJsonSaver<MerchInput>()) {
                     restore(value[3] as String)
                 },
             )

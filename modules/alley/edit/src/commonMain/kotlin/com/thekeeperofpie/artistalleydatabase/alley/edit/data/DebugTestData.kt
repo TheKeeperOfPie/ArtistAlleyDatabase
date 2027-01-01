@@ -1,5 +1,7 @@
 package com.thekeeperofpie.artistalleydatabase.alley.edit.data
 
+import app.cash.sqldelight.async.coroutines.awaitAsList
+import com.thekeeperofpie.artistalleydatabase.alley.database.ArtistAlleyDatabase
 import com.thekeeperofpie.artistalleydatabase.alley.edit.artist.form.ArtistFormAccessKey
 import com.thekeeperofpie.artistalleydatabase.alley.models.AlleyCryptography
 import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistDatabaseEntry
@@ -7,6 +9,8 @@ import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistRemoteEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyDatabaseEntry
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.ArtistStatus
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.MerchId
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.TableMin
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
@@ -18,21 +22,42 @@ object DebugTestData {
     private var initialized = false
 
     suspend fun initialize(
+        alleyDatabase: ArtistAlleyDatabase,
         editRemoteDatabase: AlleyEditRemoteDatabase,
         formRemoteDatabase: AlleyFormRemoteDatabase,
     ) {
         if (initialized) return
         initialized = true
+
+        val seriesByLegacyId = alleyDatabase.database().seriesQueries.getSeries().awaitAsList()
+            .associate { (val id, val uuid) -> id to SeriesId(uuid, id) }
+        val merchByLegacyId = alleyDatabase.database().merchQueries.getMerch().awaitAsList()
+            .associate { (val name, val uuid) -> name to MerchId(uuid, name) }
+
         val dataYear = DataYear.LATEST
-        val artist = initializeTestArtist(dataYear, editRemoteDatabase)
+        val artist = initializeTestArtist(
+            dataYear = dataYear,
+            remoteDatabase = editRemoteDatabase,
+            seriesByLegacyId = seriesByLegacyId,
+            merchByLegacyId = merchByLegacyId,
+        )
+        val seriesInferred = artist.seriesInferred.drop(1) + "SeriesD"
+        val merchConfirmed = artist.merchConfirmed.drop(1) + "Photocards"
         val artistAfter = artist.copy(
             name = artist.name + " - edited",
             summary = "New description",
-            seriesInferred = artist.seriesInferred.drop(1) + "SeriesD",
-            merchConfirmed = artist.merchConfirmed.drop(1) + "Photocards",
+            seriesInferred = seriesInferred,
+            seriesInferredIds = seriesInferred.mapNotNull { seriesByLegacyId[it] },
+            merchConfirmed = merchConfirmed,
+            merchConfirmedIds = merchConfirmed.mapNotNull { merchByLegacyId[it] },
         )
 
-        val stampRally = initializeTestStampRally(dataYear, editRemoteDatabase)
+        val stampRally = initializeTestStampRally(
+            dataYear = dataYear,
+            database = editRemoteDatabase,
+            seriesByLegacyId = seriesByLegacyId,
+            merchByLegacyId = merchByLegacyId,
+        )
         val stampRallyAfter = stampRally?.copy(
             fandom = stampRally.fandom + " - edited",
             tables = listOf("C38", "C39", "C41"),
@@ -85,6 +110,8 @@ object DebugTestData {
     private suspend fun initializeTestArtist(
         dataYear: DataYear,
         remoteDatabase: AlleyEditRemoteDatabase,
+        seriesByLegacyId: Map<String, SeriesId>,
+        merchByLegacyId: Map<String, MerchId>,
     ): ArtistDatabaseEntry.Impl {
         // Seed some initial data to make it easier to test out features locally
         val artistUpdates = listOf<(ArtistDatabaseEntry.Impl) -> ArtistDatabaseEntry.Impl>(
@@ -115,25 +142,43 @@ object DebugTestData {
                 )
             },
             {
+                val seriesInferred = listOf("SeriesA", "SeriesB")
+                val merchInferred = listOf("Prints")
                 it.copy(
-                    seriesInferred = listOf("SeriesA", "SeriesB"),
-                    merchInferred = listOf("Prints"),
+                    seriesInferred = seriesInferred,
+                    seriesInferredIds = seriesInferred.mapNotNull { seriesByLegacyId[it] },
+                    merchInferred = merchInferred,
+                    merchInferredIds = merchInferred.mapNotNull { merchByLegacyId[it] },
                     editorNotes = "",
                 )
             },
             {
+                val seriesInferred = it.seriesInferred + listOf("SeriesC")
+                val merchInferred = it.merchInferred + listOf("Charms")
                 it.copy(
-                    seriesInferred = it.seriesInferred + listOf("SeriesC"),
-                    merchInferred = it.merchInferred + listOf("Charms"),
+                    seriesInferred = seriesInferred,
+                    seriesInferredIds = seriesInferred.mapNotNull { seriesByLegacyId[it] },
+                    merchInferred = merchInferred,
+                    merchInferredIds = merchInferred.mapNotNull { merchByLegacyId[it] },
                     lastEditor = "firstlast@example.com",
                 )
             },
             {
+                val seriesInferred = it.seriesInferred - listOf("SeriesA")
+                val merchInferred = it.merchInferred - listOf("Prints")
+                val seriesConfirmed = listOf("SeriesA", "SeriesC")
+                val merchConfirmed = listOf("Prints", "Washi tape")
                 it.copy(
-                    seriesInferred = it.seriesInferred - listOf("SeriesA"),
-                    merchInferred = it.merchInferred - listOf("Prints"),
-                    seriesConfirmed = listOf("SeriesA", "SeriesC"),
-                    merchConfirmed = listOf("Prints", "Washi tape"),
+                    seriesInferred = seriesInferred,
+                    seriesInferredIds = seriesInferred.mapNotNull { seriesByLegacyId[it] },
+                    merchInferred = merchInferred,
+                    merchInferredIds = merchInferred.mapNotNull { merchByLegacyId[it] },
+                    seriesConfirmed = seriesConfirmed,
+                    seriesConfirmedIds = seriesConfirmed.mapNotNull { seriesByLegacyId[it] },
+                    merchConfirmed = merchConfirmed,
+                    merchConfirmedIds = merchConfirmed.mapNotNull { merchByLegacyId[it] }.also {
+                        println("merchConfirmedIds = $it")
+                    },
                 )
             },
         )
@@ -153,9 +198,13 @@ object DebugTestData {
                 notes = null,
                 commissions = emptyList(),
                 seriesInferred = emptyList(),
+                seriesInferredIds = emptyList(),
                 seriesConfirmed = emptyList(),
+                seriesConfirmedIds = emptyList(),
                 merchInferred = emptyList(),
+                merchInferredIds = emptyList(),
                 merchConfirmed = emptyList(),
+                merchConfirmedIds = emptyList(),
                 _images = emptyList(),
                 fallbackImageYear = null,
                 tempImages = emptyList(),
@@ -202,6 +251,8 @@ object DebugTestData {
     private suspend fun initializeTestStampRally(
         dataYear: DataYear,
         database: AlleyEditRemoteDatabase,
+        seriesByLegacyId: Map<String, SeriesId>,
+        merchByLegacyId: Map<String, MerchId>,
     ): StampRallyDatabaseEntry? {
         if (!dataYear.hasRallies) return null
         val updates = listOf<(StampRallyDatabaseEntry) -> StampRallyDatabaseEntry>(
@@ -221,6 +272,9 @@ object DebugTestData {
             },
         )
 
+        val prizeMerch = listOf("Charms", "Prints", "Stickers")
+        val series = listOf("Vocaloid", "Original")
+        val merch = listOf("Stickers", "Photocards")
         var previous = StampRallyDatabaseEntry(
             year = dataYear,
             id = Uuid.random().toString(),
@@ -234,9 +288,12 @@ object DebugTestData {
             totalCost = 15,
             prize = "3 charms, sticker pack, risograph",
             prizeLimit = 50,
-            prizeMerch = listOf("Charms", "Prints", "Stickers"),
-            series = listOf("Vocaloid", "Original"),
-            merch = listOf("Stickers", "Photocards"),
+            prizeMerch = prizeMerch,
+            prizeMerchIds = prizeMerch.map { merchByLegacyId[it]!! },
+            series = series,
+            seriesIds = series.map { seriesByLegacyId[it]!! },
+            merch = merch,
+            merchIds = merch.map { merchByLegacyId[it]!! },
             notes = null,
             images = emptyList(),
             confirmed = false,

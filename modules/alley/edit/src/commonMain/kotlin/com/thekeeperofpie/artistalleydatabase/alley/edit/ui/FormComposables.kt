@@ -52,10 +52,10 @@ import artistalleydatabase.modules.alley.edit.generated.resources.alley_edit_row
 import artistalleydatabase.modules.alley.edit.generated.resources.alley_edit_row_duplicate_entry
 import com.thekeeperofpie.artistalleydatabase.alley.artist.SeriesPrediction
 import com.thekeeperofpie.artistalleydatabase.alley.edit.artist.ArtistForm.AddUniqueErrorState
-import com.thekeeperofpie.artistalleydatabase.alley.models.SeriesInfo
+import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesInput
 import com.thekeeperofpie.artistalleydatabase.alley.series.ui.SeriesRow
 import com.thekeeperofpie.artistalleydatabase.alley.ui.InfiniteProgressIndicator
-import com.thekeeperofpie.artistalleydatabase.alley.ui.theme.AlleyTheme
+import com.thekeeperofpie.artistalleydatabase.anilist.data.LocalLanguageOptionMedia
 import com.thekeeperofpie.artistalleydatabase.entry.form.EntryForm2
 import com.thekeeperofpie.artistalleydatabase.entry.form.EntryFormScope
 import com.thekeeperofpie.artistalleydatabase.entry.form.LongTextSection
@@ -286,10 +286,10 @@ internal fun SeriesSection(
     state: EntryForm2.SingleTextState,
     title: StringResource,
     header: @Composable () -> Unit,
-    listRevertDialogState: ListRevertDialogState<SeriesInfo>,
-    items: SnapshotStateList<SeriesInfo>,
+    listRevertDialogState: ListRevertDialogState<SeriesInput>,
+    items: SnapshotStateList<SeriesInput>,
     showItems: () -> Boolean = { true },
-    predictions: suspend (String) -> Flow<List<SeriesInfo>>,
+    predictions: suspend (String) -> Flow<List<SeriesInput>>,
     showUnknownIndicator: Boolean = true,
     additionalHeaderActions: @Composable (RowScope.() -> Unit)? = null,
 ) {
@@ -297,17 +297,29 @@ internal fun SeriesSection(
         state = state,
         header = header,
         items = items,
-        itemToCommitted = SeriesInfo::fake,
+        itemToCommitted = { SeriesInput.Custom(it) },
         showItems = showItems,
         entryPredictions = predictions,
-        removeLastItem = { items.removeLastOrNull()?.titlePreferred },
+        removeLastItem = {
+            items.removeLastOrNull()?.let {
+                when (it) {
+                    is SeriesInput.Custom -> it.value
+                    is SeriesInput.Series -> it.info.titlePreferred
+                }
+            }
+        },
         prediction = { _, value ->
             SeriesPrediction(query = state.value.text.toString(), series = value)
         },
-        sortValue = { it.titlePreferred },
+        sortValue = {
+            when (it) {
+                is SeriesInput.Custom -> it.value
+                is SeriesInput.Series -> it.info.titlePreferred
+            }
+        },
         item = { _, value ->
             Row(verticalAlignment = Alignment.CenterVertically) {
-                val existed = listRevertDialogState.initialItems?.any { it.id == value.id } != false
+                val existed = listRevertDialogState.initialItems?.any { it.uuidOrValue == value.uuidOrValue } != false
                 val textStyle = if (listRevertDialogState.initialItems == null || existed) {
                     MaterialTheme.typography.bodyMedium
                 } else {
@@ -342,11 +354,12 @@ internal fun SeriesSection(
         },
     )
 
+    val languageOption = LocalLanguageOptionMedia.current
     ListFieldRevertDialog(
         dialogState = listRevertDialogState,
         label = title,
         items = items,
-        itemsToText = { it.joinToString { it.titlePreferred } },
+        itemsToText = { it.joinToString { it.name(languageOption) } },
     )
 }
 

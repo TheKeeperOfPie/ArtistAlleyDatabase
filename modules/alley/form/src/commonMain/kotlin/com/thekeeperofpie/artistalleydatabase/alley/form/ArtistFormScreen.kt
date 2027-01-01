@@ -126,6 +126,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.edit.ui.ScrollableSideBySide
 import com.thekeeperofpie.artistalleydatabase.alley.edit.utils.PreventUnloadEffect
 import com.thekeeperofpie.artistalleydatabase.alley.form.ArtistFormScreen.State.ErrorState
 import com.thekeeperofpie.artistalleydatabase.alley.fullName
+import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchInput
 import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistDatabaseEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistEntryDiff
 import com.thekeeperofpie.artistalleydatabase.alley.models.Booth
@@ -133,6 +134,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.models.ImageUploadUtils
 import com.thekeeperofpie.artistalleydatabase.alley.models.MerchInfo
 import com.thekeeperofpie.artistalleydatabase.alley.models.SeriesInfo
 import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyDatabaseEntry
+import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesInput
 import com.thekeeperofpie.artistalleydatabase.alley.shortName
 import com.thekeeperofpie.artistalleydatabase.alley.ui.InfiniteProgressIndicator
 import com.thekeeperofpie.artistalleydatabase.alley.utils.AlleyUtils
@@ -147,6 +149,8 @@ import com.thekeeperofpie.artistalleydatabase.icons.filled.RestoreFromTrash
 import com.thekeeperofpie.artistalleydatabase.icons.filled.Start
 import com.thekeeperofpie.artistalleydatabase.icons.filled.Warning
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.MerchId
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
 import com.thekeeperofpie.artistalleydatabase.utils.asBytes
 import com.thekeeperofpie.artistalleydatabase.utils.buildconfig.LocalBuildConfig
 import com.thekeeperofpie.artistalleydatabase.utils_compose.ArrowBackIconButton
@@ -194,8 +198,8 @@ object ArtistFormScreen {
         LaunchedEffect(viewModel) {
             viewModel.initialize()
         }
-        val seriesById by viewModel.tagAutocomplete.seriesById.collectAsStateWithLifecycle()
-        val merchById by viewModel.tagAutocomplete.merchById.collectAsStateWithLifecycle()
+        val seriesById by viewModel.tagAutocomplete.seriesByUuid.collectAsStateWithLifecycle()
+        val merchById by viewModel.tagAutocomplete.merchByUuid.collectAsStateWithLifecycle()
         ArtistFormScreen(
             dataYear = dataYear,
             state = viewModel.state,
@@ -216,10 +220,10 @@ object ArtistFormScreen {
     operator fun invoke(
         dataYear: DataYear,
         state: State,
-        seriesById: () -> Map<String, SeriesInfo>,
-        seriesPredictions: (String) -> Flow<List<SeriesInfo>>,
-        merchById: () -> Map<String, MerchInfo>,
-        merchPredictions: (String) -> Flow<List<MerchInfo>>,
+        seriesById: () -> Map<SeriesId, SeriesInfo>,
+        seriesPredictions: (String) -> Flow<List<SeriesInput>>,
+        merchById: () -> Map<MerchId, MerchInfo>,
+        merchPredictions: (String) -> Flow<List<MerchInput>>,
         tablePredictions: (String) -> Flow<List<ArtistTable>>,
         onClickBack: (force: Boolean) -> Unit,
         onClickDone: () -> Unit,
@@ -369,10 +373,10 @@ object ArtistFormScreen {
         initialFormDiff: () -> ArtistEntryDiff?,
         previousYearData: () -> ArtistPreviousYearData?,
         saveTaskState: TaskState<State.SaveResult>,
-        seriesById: () -> Map<String, SeriesInfo>,
-        seriesPredictions: (String) -> Flow<List<SeriesInfo>>,
-        merchById: () -> Map<String, MerchInfo>,
-        merchPredictions: (String) -> Flow<List<MerchInfo>>,
+        seriesById: () -> Map<SeriesId, SeriesInfo>,
+        seriesPredictions: (String) -> Flow<List<SeriesInput>>,
+        merchById: () -> Map<MerchId, MerchInfo>,
+        merchPredictions: (String) -> Flow<List<MerchInput>>,
         tablePredictions: (String) -> Flow<List<ArtistTable>>,
         onClickDone: () -> Unit,
         onConfirmMerge: (Map<ArtistInferenceField, Boolean>) -> Unit,
@@ -492,10 +496,10 @@ object ArtistFormScreen {
         errorState: ErrorState,
         initialArtist: () -> ArtistDatabaseEntry.Impl?,
         initialFormDiff: () -> ArtistEntryDiff?,
-        seriesById: () -> Map<String, SeriesInfo>,
-        seriesPredictions: (String) -> Flow<List<SeriesInfo>>,
-        merchById: () -> Map<String, MerchInfo>,
-        merchPredictions: (String) -> Flow<List<MerchInfo>>,
+        seriesById: () -> Map<SeriesId, SeriesInfo>,
+        seriesPredictions: (String) -> Flow<List<SeriesInput>>,
+        merchById: () -> Map<MerchId, MerchInfo>,
+        merchPredictions: (String) -> Flow<List<MerchInput>>,
     ) {
         val focusState = rememberFocusState(
             listOfNotNull(
@@ -611,10 +615,10 @@ object ArtistFormScreen {
         dataYear: DataYear,
         state: State,
         initialRallies: () -> List<StampRallyDatabaseEntry>,
-        seriesById: () -> Map<String, SeriesInfo>,
-        seriesPredictions: suspend (String) -> Flow<List<SeriesInfo>>,
-        merchById: () -> Map<String, MerchInfo>,
-        merchPredictions: suspend (String) -> Flow<List<MerchInfo>>,
+        seriesById: () -> Map<SeriesId, SeriesInfo>,
+        seriesPredictions: suspend (String) -> Flow<List<SeriesInput>>,
+        merchById: () -> Map<MerchId, MerchInfo>,
+        merchPredictions: suspend (String) -> Flow<List<MerchInput>>,
         tablePredictions: suspend (String) -> Flow<List<ArtistTable>>,
         onClickEditImages: (displayName: String, NavigationRequestKey<List<EditImage>>, List<EditImage>) -> Unit,
         modifier: Modifier = Modifier,
@@ -668,10 +672,10 @@ object ArtistFormScreen {
         dataYear: DataYear,
         state: State,
         initialRallies: () -> List<StampRallyDatabaseEntry>,
-        seriesById: () -> Map<String, SeriesInfo>,
-        seriesPredictions: suspend (String) -> Flow<List<SeriesInfo>>,
-        merchById: () -> Map<String, MerchInfo>,
-        merchPredictions: suspend (String) -> Flow<List<MerchInfo>>,
+        seriesById: () -> Map<SeriesId, SeriesInfo>,
+        seriesPredictions: suspend (String) -> Flow<List<SeriesInput>>,
+        merchById: () -> Map<MerchId, MerchInfo>,
+        merchPredictions: suspend (String) -> Flow<List<MerchInput>>,
         tablePredictions: suspend (String) -> Flow<List<ArtistTable>>,
         onClickEditImages: (displayName: String, NavigationRequestKey<List<EditImage>>, List<EditImage>) -> Unit,
     ) {
@@ -733,12 +737,13 @@ object ArtistFormScreen {
                                     fandom = formState.fandom.value.text.toString(),
                                     hostTable = booth,
                                     tables = formState.tables.map { it.booth },
-                                    series = formState.series.map { it.id }
+                                    series = formState.series
                                         .plus(
                                             formState.stateSeries.value.text.toString()
-                                                .ifBlank { null })
+                                                .ifBlank { null }
+                                                ?.let { SeriesInput.Custom(it) }
+                                        )
                                         .filterNotNull(),
-                                    seriesById = seriesById,
                                     modifier = Modifier.weight(1f)
                                         .alpha(if (formState.editorState.deleted) 0.35f else 1f)
                                 )
@@ -1102,10 +1107,10 @@ object ArtistFormScreen {
         state: State.FormState,
         errorState: ErrorState,
         initialArtist: () -> ArtistDatabaseEntry.Impl?,
-        seriesById: () -> Map<String, SeriesInfo>,
-        seriesPredictions: (String) -> Flow<List<SeriesInfo>>,
-        merchById: () -> Map<String, MerchInfo>,
-        merchPredictions: (String) -> Flow<List<MerchInfo>>,
+        seriesById: () -> Map<SeriesId, SeriesInfo>,
+        seriesPredictions: (String) -> Flow<List<SeriesInput>>,
+        merchById: () -> Map<MerchId, MerchInfo>,
+        merchPredictions: (String) -> Flow<List<MerchInput>>,
         onClickEditImages: (displayName: String, NavigationRequestKey<List<EditImage>>, List<EditImage>) -> Unit,
     ) {
         Column {
@@ -1249,8 +1254,8 @@ object ArtistFormScreen {
     ) {
         fun applyDatabaseEntry(
             artist: ArtistDatabaseEntry.Impl,
-            seriesById: Map<String, SeriesInfo>,
-            merchById: Map<String, MerchInfo>,
+            seriesById: Map<SeriesId, SeriesInfo>,
+            merchById: Map<MerchId, MerchInfo>,
             mergeBehavior: FormMergeBehavior,
         ) = apply {
             artistFormState.info.applyValues(
@@ -1272,13 +1277,17 @@ object ArtistFormScreen {
 
             artistFormState.series.applyValues(
                 inferred = artist.seriesInferred,
+                inferredIds = artist.seriesInferredIds,
                 confirmed = artist.seriesConfirmed,
+                confirmedIds = artist.seriesConfirmedIds,
                 seriesById = seriesById,
                 mergeBehavior = mergeBehavior,
             )
             artistFormState.merch.applyValues(
                 inferred = artist.merchInferred,
+                inferredIds = artist.merchInferredIds,
                 confirmed = artist.merchConfirmed,
+                confirmedIds = artist.merchConfirmedIds,
                 merchById = merchById,
                 mergeBehavior = mergeBehavior,
             )
@@ -1308,10 +1317,38 @@ object ArtistFormScreen {
                     catalogLinks = catalogLinks,
                     notes = notes,
                     commissions = commissions,
-                    seriesInferred = seriesInferred,
-                    seriesConfirmed = seriesConfirmed,
-                    merchInferred = merchInferred,
-                    merchConfirmed = merchConfirmed,
+                    seriesInferred = seriesInferred.map {
+                        when (it) {
+                            is SeriesInput.Custom -> it.value
+                            is SeriesInput.Series -> it.info.seriesId.legacyId
+                        }
+                    },
+                    seriesInferredIds = seriesInferred.filterIsInstance<SeriesInput.Series>()
+                        .map { it.info.seriesId },
+                    seriesConfirmed = seriesConfirmed.map {
+                        when (it) {
+                            is SeriesInput.Custom -> it.value
+                            is SeriesInput.Series -> it.info.seriesId.legacyId
+                        }
+                    },
+                    seriesConfirmedIds = seriesConfirmed.filterIsInstance<SeriesInput.Series>()
+                        .map { it.info.seriesId },
+                    merchInferred = merchInferred.map {
+                        when (it) {
+                            is MerchInput.Custom -> it.value
+                            is MerchInput.Merch -> it.info.merchId.legacyId
+                        }
+                    },
+                    merchInferredIds = merchInferred.filterIsInstance<MerchInput.Merch>()
+                        .map { it.info.merchId },
+                    merchConfirmed = merchConfirmed.map {
+                        when (it) {
+                            is MerchInput.Custom -> it.value
+                            is MerchInput.Merch -> it.info.merchId.legacyId
+                        }
+                    },
+                    merchConfirmedIds = merchConfirmed.filterIsInstance<MerchInput.Merch>()
+                        .map { it.info.merchId },
                 ),
             )
         }

@@ -416,7 +416,7 @@ internal object BackendUtils {
                     fandom = it.fandom,
                     hostTable = it.tables.firstOrNull().orEmpty(),
                     tables = it.tables,
-                    series = it.series,
+                    series = it.seriesIds,
                 )
             }
         return cacher.putStampRallies(stampRallies) to stampRallies

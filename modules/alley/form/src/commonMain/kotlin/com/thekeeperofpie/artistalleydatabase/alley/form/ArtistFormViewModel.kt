@@ -7,7 +7,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.saveable
 import com.thekeeperofpie.artistalleydatabase.alley.edit.artist.FormArtistTableAutocomplete
-import com.thekeeperofpie.artistalleydatabase.alley.edit.artist.form.ArtistFormAccessKey
 import com.thekeeperofpie.artistalleydatabase.alley.edit.artist.inference.ArtistInference
 import com.thekeeperofpie.artistalleydatabase.alley.edit.artist.inference.ArtistInferenceField
 import com.thekeeperofpie.artistalleydatabase.alley.edit.artist.inference.ArtistInferenceUtils
@@ -18,16 +17,19 @@ import com.thekeeperofpie.artistalleydatabase.alley.edit.images.ImageUploader
 import com.thekeeperofpie.artistalleydatabase.alley.edit.images.ImageUtils
 import com.thekeeperofpie.artistalleydatabase.alley.edit.rallies.StampRallyFormState
 import com.thekeeperofpie.artistalleydatabase.alley.edit.tags.FormTagAutocomplete
+import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchInput
 import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistDatabaseEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistEntryDiff
 import com.thekeeperofpie.artistalleydatabase.alley.models.ListDiff
 import com.thekeeperofpie.artistalleydatabase.alley.models.SeriesInfo
 import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyDatabaseEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.network.BackendFormRequest
+import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesInput
 import com.thekeeperofpie.artistalleydatabase.entry.EntryLockState
 import com.thekeeperofpie.artistalleydatabase.inject.NavigatorScope
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DatabaseImage
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
 import com.thekeeperofpie.artistalleydatabase.utils.ExclusiveProgressJob
 import com.thekeeperofpie.artistalleydatabase.utils.buildconfig.BuildConfig
 import com.thekeeperofpie.artistalleydatabase.utils.kotlin.PlatformDispatchers
@@ -43,6 +45,8 @@ import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.mapLatest
@@ -181,10 +185,10 @@ class ArtistFormViewModel(
                 )
             }
 
-            val (seriesById, merchById) = (withTimeoutOrNull(5.seconds) {
-                tagAutocomplete.seriesById.first { it.isNotEmpty() } to
-                        tagAutocomplete.merchById.first { it.isNotEmpty() }
-            } ?: (emptyMap<String, SeriesInfo>() to emptyMap()))
+            val [seriesById, merchById] = (withTimeoutOrNull(5.seconds) {
+                tagAutocomplete.seriesByUuid.first { it.isNotEmpty() } to
+                        tagAutocomplete.merchByUuid.first { it.isNotEmpty() }
+            } ?: (emptyMap<SeriesId, SeriesInfo>() to emptyMap()))
             state.applyDatabaseEntry(
                 artist = artist,
                 seriesById = seriesById,
@@ -246,8 +250,8 @@ class ArtistFormViewModel(
                         }
                         baseState.applyDatabaseEntry(
                             stampRally = stampRally,
-                            seriesById = tagAutocomplete.seriesById.first(),
-                            merchById = tagAutocomplete.merchById.first(),
+                            seriesById = tagAutocomplete.seriesByUuid.first(),
+                            merchById = tagAutocomplete.merchByUuid.first(),
                             tablesByBooth = artistTableAutocomplete.tablesByBooth(dataYear).first(),
                             mergeBehavior = FormMergeBehavior.REPLACE,
                         )
@@ -267,12 +271,15 @@ class ArtistFormViewModel(
             progress.value = ArtistFormScreen.State.Progress.LOADED
         }
     } catch (_: Throwable) {
+        currentCoroutineContext().ensureActive()
         // Differentiate between 403 and generic error
         progress.value = ArtistFormScreen.State.Progress.BAD_AUTH
     }
 
     fun seriesPredictions(query: String) = tagAutocomplete.seriesPredictions(query)
+        .mapLatest { it.map(SeriesInput::Series) }
     fun merchPredictions(query: String) = tagAutocomplete.merchPredictions(query)
+        .mapLatest { it.map(MerchInput::Merch) }
     fun tablePredictions(query: String) = artistTableAutocomplete.predictions(dataYear, query)
 
     fun onClickDone() {
@@ -299,10 +306,10 @@ class ArtistFormViewModel(
         val artist = artist.value ?: return
         val previousYearData = previousYearData.value ?: return
         val seriesById =
-            tagAutocomplete.seriesById.replayCache.firstOrNull()?.takeIf { it.isNotEmpty() }
+            tagAutocomplete.seriesByUuid.replayCache.firstOrNull()?.takeIf { it.isNotEmpty() }
                 ?: return
         val merchById =
-            tagAutocomplete.merchById.replayCache.firstOrNull()?.takeIf { it.isNotEmpty() }
+            tagAutocomplete.merchByUuid.replayCache.firstOrNull()?.takeIf { it.isNotEmpty() }
                 ?: return
 
         val formEntry = state.captureDatabaseEntry(artist).artist
@@ -397,7 +404,7 @@ class ArtistFormViewModel(
         if (artistResult is BackendFormRequest.ArtistSave.Response.Success &&
             deferredStampRallyImages.any { !it.isNullOrEmpty() }
         ) {
-            val (newArtistResult, reattachErrorMessage) = reattachDeferredStampRallyImages(
+            val [newArtistResult, reattachErrorMessage] = reattachDeferredStampRallyImages(
                 beforeArtist = beforeArtist,
                 afterArtist = afterArtist,
                 beforeStampRallies = beforeStampRallies,
@@ -447,7 +454,7 @@ class ArtistFormViewModel(
             stampRallyImages = reattachedImages,
         )
 
-        val (reattachedStampRallyDatabaseImages, reattachedUploadedImages) = when (reattachedImagesResult) {
+        val [reattachedStampRallyDatabaseImages, reattachedUploadedImages] = when (reattachedImagesResult) {
             ImageUploader.UploadResult.Empty -> emptyMap<String, List<DatabaseImage>>() to emptyMap()
             is ImageUploader.UploadResult.Error -> return null to reattachedImagesResult.message
             is ImageUploader.UploadResult.Success ->

@@ -39,9 +39,7 @@ import com.eygraber.compose.placeholder.material3.shimmer
 import com.thekeeperofpie.artistalleydatabase.alley.AlleyUtils
 import com.thekeeperofpie.artistalleydatabase.alley.images.CatalogImage
 import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchTitle
-import com.thekeeperofpie.artistalleydatabase.alley.models.SeriesInfo
-import com.thekeeperofpie.artistalleydatabase.alley.series.name
-import com.thekeeperofpie.artistalleydatabase.alley.series.otherTitles
+import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesInput
 import com.thekeeperofpie.artistalleydatabase.alley.shortName
 import com.thekeeperofpie.artistalleydatabase.alley.tags.TagsRow
 import com.thekeeperofpie.artistalleydatabase.alley.ui.sharedElement
@@ -194,13 +192,13 @@ internal fun MerchRow(
 }
 
 @Composable
-fun SeriesPrediction(query: String, series: SeriesInfo, modifier: Modifier = Modifier) {
+fun SeriesPrediction(query: String, series: SeriesInput, modifier: Modifier = Modifier) {
     Column(modifier = modifier) {
         val languageOptionMedia = LocalLanguageOptionMedia.current
         val title = buildAnnotatedString {
             val name = series.name(languageOptionMedia)
-            append(if (series.faked) "\"${name}\"" else name)
-            if (!series.faked) {
+            append(if (series is SeriesInput.Custom) "\"${name}\"" else name)
+            if (series is SeriesInput.Series) {
                 val startIndex = name.indexOf(query, ignoreCase = true)
                 if (startIndex >= 0) {
                     addStyle(
@@ -213,7 +211,7 @@ fun SeriesPrediction(query: String, series: SeriesInfo, modifier: Modifier = Mod
         }
         Text(text = title)
 
-        if (!series.faked) {
+        if (series is SeriesInput.Series) {
             val otherTitles = series.otherTitles(languageOptionMedia)
             if (otherTitles.isNotEmpty()) {
                 val text = buildAnnotatedString {

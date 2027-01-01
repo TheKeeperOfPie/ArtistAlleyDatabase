@@ -13,6 +13,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyDatabaseEnt
 import com.thekeeperofpie.artistalleydatabase.alley.models.network.BackendRequest
 import com.thekeeperofpie.artistalleydatabase.inject.NavigatorScope
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
 import com.thekeeperofpie.artistalleydatabase.utils.kotlin.CustomDispatchers
 import com.thekeeperofpie.artistalleydatabase.utils_compose.ExclusiveTask
 import dev.zacsweers.metro.Assisted
@@ -51,7 +52,7 @@ class StampRallyFormMergeViewModel(
     val saveTaskState get() = saveTask.state
     val deleteTaskState get() = deleteTask.state
 
-    fun inferRallies(tables: List<String>, seriesIds: List<String>) =
+    fun inferRallies(tables: List<String>, seriesIds: List<SeriesId>) =
         rallyInference.inferRallies(
             dataYear = dataYear,
             input = StampRallyInference.Input(

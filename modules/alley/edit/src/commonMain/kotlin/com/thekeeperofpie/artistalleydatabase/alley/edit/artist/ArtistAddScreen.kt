@@ -37,13 +37,17 @@ import com.thekeeperofpie.artistalleydatabase.alley.edit.ui.ScrollableSideBySide
 import com.thekeeperofpie.artistalleydatabase.alley.images.ImageGrid
 import com.thekeeperofpie.artistalleydatabase.alley.images.ImagePager
 import com.thekeeperofpie.artistalleydatabase.alley.images.rememberImagePagerState
+import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchInput
 import com.thekeeperofpie.artistalleydatabase.alley.models.MerchInfo
 import com.thekeeperofpie.artistalleydatabase.alley.models.SeriesInfo
 import com.thekeeperofpie.artistalleydatabase.alley.models.network.BackendRequest
+import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesInput
 import com.thekeeperofpie.artistalleydatabase.alley.shortName
 import com.thekeeperofpie.artistalleydatabase.icons.Icons
 import com.thekeeperofpie.artistalleydatabase.icons.filled.DoneAll
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.MerchId
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
 import com.thekeeperofpie.artistalleydatabase.utils_compose.ArrowBackIconButton
 import com.thekeeperofpie.artistalleydatabase.utils_compose.GenericTaskErrorEffect
 import com.thekeeperofpie.artistalleydatabase.utils_compose.TaskState
@@ -81,8 +85,8 @@ object ArtistAddScreen {
                 viewModel.state.artistFormState.images += images
             }
         }
-        val seriesById by viewModel.tagAutocomplete.seriesById.collectAsStateWithLifecycle()
-        val merchById by viewModel.tagAutocomplete.merchById.collectAsStateWithLifecycle()
+        val seriesById by viewModel.tagAutocomplete.seriesByUuid.collectAsStateWithLifecycle()
+        val merchById by viewModel.tagAutocomplete.merchByUuid.collectAsStateWithLifecycle()
         ArtistAddScreen(
             dataYear = dataYear,
             state = viewModel.state,
@@ -110,10 +114,10 @@ object ArtistAddScreen {
     internal operator fun invoke(
         dataYear: DataYear,
         state: State,
-        seriesById: () -> Map<String, SeriesInfo>,
-        seriesPredictions: (String) -> Flow<List<SeriesInfo>>,
-        merchById: () -> Map<String, MerchInfo>,
-        merchPredictions: (String) -> Flow<List<MerchInfo>>,
+        seriesById: () -> Map<SeriesId, SeriesInfo>,
+        seriesPredictions: (String) -> Flow<List<SeriesInput>>,
+        merchById: () -> Map<MerchId, MerchInfo>,
+        merchPredictions: (String) -> Flow<List<MerchInput>>,
         onClickBack: (force: Boolean) -> Unit,
         onClickEditImages: (NavigationRequestKey<List<EditImage>>, List<EditImage>) -> Unit,
         onClickSave: () -> Unit,
@@ -285,10 +289,10 @@ object ArtistAddScreen {
     private fun Form(
         state: State,
         errorState: ArtistErrorState,
-        seriesById: () -> Map<String, SeriesInfo>,
-        seriesPredictions: (String) -> Flow<List<SeriesInfo>>,
-        merchById: () -> Map<String, MerchInfo>,
-        merchPredictions: (String) -> Flow<List<MerchInfo>>,
+        seriesById: () -> Map<SeriesId, SeriesInfo>,
+        seriesPredictions: (String) -> Flow<List<SeriesInput>>,
+        merchById: () -> Map<MerchId, MerchInfo>,
+        merchPredictions: (String) -> Flow<List<MerchInput>>,
         locked: Boolean,
         onClickSameArtist: (artistId: Uuid) -> Unit,
     ) {

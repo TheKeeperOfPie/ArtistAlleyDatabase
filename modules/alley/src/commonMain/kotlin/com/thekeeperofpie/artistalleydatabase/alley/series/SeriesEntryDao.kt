@@ -24,6 +24,7 @@ import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesSource
 import com.thekeeperofpie.artistalleydatabase.utils.kotlin.PlatformDispatchers
+import com.thekeeperofpie.artistalleydatabase.utils.kotlin.mapLatestNotNull
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -164,14 +165,16 @@ class SeriesEntryDao(
     fun getSeriesById(id: String): Flow<SeriesInfo> =
         flowFromSuspend { seriesDao() }
             .flatMapLatest { it.getSeriesById(id).asFlow().mapToOneOrNull(PlatformDispatchers.IO) }
-            .mapLatest { it?.toSeriesInfo() ?: fallbackSeriesWithUserData(id).series }
+            // TODO: Force not null
+            .mapLatestNotNull { it?.toSeriesInfo() }
 
     fun getSeriesByIdWithUserData(id: String): Flow<SeriesWithUserData> =
         flowFromSuspend { seriesDao() }
             .flatMapLatest {
                 it.getSeriesByIdWithUserData(id).asFlow().mapToOneOrNull(PlatformDispatchers.IO)
             }
-            .mapLatest { it?.toSeriesWithUserData() ?: fallbackSeriesWithUserData(id) }
+            // TODO: Force not null
+            .mapLatestNotNull { it?.toSeriesWithUserData() }
 
     fun getSeriesByIdWithUserData(id: SeriesId): Flow<SeriesWithUserData> =
         getSeriesByIdWithUserData(id.legacyId)
@@ -182,7 +185,8 @@ class SeriesEntryDao(
             .mapToList(PlatformDispatchers.IO)
             .mapLatest { it.associateBy { it.id } }
             .mapLatest { series ->
-                ids.map { series[it]?.toSeriesWithUserData() ?: fallbackSeriesWithUserData(it) }
+                // TODO: Force not null
+                ids.mapNotNull { series[it]?.toSeriesWithUserData() }
             }
     }
 
@@ -470,14 +474,4 @@ class SeriesEntryDao(
         statement += ")"
         return statement
     }
-
-    private fun fallbackSeriesWithUserData(id: String) = SeriesWithUserData(
-        series = SeriesInfo.fake(id),
-        userEntry = SeriesUserEntry(
-            seriesId = id,
-            favorite = false,
-            generation = 0,
-            updatedAt = null,
-        )
-    )
 }

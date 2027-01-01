@@ -9,8 +9,10 @@ import com.thekeeperofpie.artistalleydatabase.alley.edit.artist.inference.SameAr
 import com.thekeeperofpie.artistalleydatabase.alley.edit.data.AlleyEditDatabase
 import com.thekeeperofpie.artistalleydatabase.alley.edit.images.EditImage
 import com.thekeeperofpie.artistalleydatabase.alley.edit.tags.EditTagAutocomplete
+import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchInput
 import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistDatabaseEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.network.BackendRequest
+import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesInput
 import com.thekeeperofpie.artistalleydatabase.inject.NavigatorScope
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
 import com.thekeeperofpie.artistalleydatabase.utils.kotlin.CustomDispatchers
@@ -22,6 +24,7 @@ import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.withContext
 import kotlin.uuid.Uuid
 
@@ -58,7 +61,9 @@ class ArtistAddViewModel(
     )
 
     fun seriesPredictions(query: String) = tagAutocomplete.seriesPredictions(query)
+        .mapLatest { it.map(SeriesInput::Series) }
     fun merchPredictions(query: String) = tagAutocomplete.merchPredictions(query)
+        .mapLatest { it.map(MerchInput::Merch) }
 
     fun onClickSave() = saveTask.triggerAuto { captureDatabaseEntry(false) }
     fun onClickDone() = saveTask.triggerManual { captureDatabaseEntry(true) }
@@ -70,10 +75,10 @@ class ArtistAddViewModel(
 
     private suspend fun save(pair: Pair<ArtistFormState.CapturedState, Boolean>) =
         withContext(dispatchers.io) {
-            val (capturedState, isManual) = pair
+            val [capturedState, isManual] = pair
 
             // TODO: Adding with images doesn't work
-            val (profileImage, images, databaseEntry) = capturedState
+            (val profileImage, val images, val databaseEntry = artist) = capturedState
 
             val hasChanged = ArtistDatabaseEntry.hasChanged(null, databaseEntry)
             if (!isManual &&
@@ -93,8 +98,8 @@ class ArtistAddViewModel(
                     if (!isManual) {
                         state.artistFormState.applyDatabaseEntry(
                             artist = databaseEntry,
-                            seriesById = tagAutocomplete.seriesById.first(),
-                            merchById = tagAutocomplete.merchById.first(),
+                            seriesById = tagAutocomplete.seriesByUuid.first(),
+                            merchById = tagAutocomplete.merchByUuid.first(),
                         )
                     }
                 }

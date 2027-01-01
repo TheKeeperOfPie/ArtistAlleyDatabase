@@ -33,13 +33,17 @@ import com.thekeeperofpie.artistalleydatabase.alley.edit.ui.LazyColumnSideBySide
 import com.thekeeperofpie.artistalleydatabase.alley.images.ImageGrid
 import com.thekeeperofpie.artistalleydatabase.alley.images.ImagePager
 import com.thekeeperofpie.artistalleydatabase.alley.images.rememberImagePagerState
+import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchInput
 import com.thekeeperofpie.artistalleydatabase.alley.models.MerchInfo
 import com.thekeeperofpie.artistalleydatabase.alley.models.SeriesInfo
 import com.thekeeperofpie.artistalleydatabase.alley.models.network.BackendRequest
+import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesInput
 import com.thekeeperofpie.artistalleydatabase.alley.shortName
 import com.thekeeperofpie.artistalleydatabase.icons.Icons
 import com.thekeeperofpie.artistalleydatabase.icons.filled.DoneAll
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.MerchId
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
 import com.thekeeperofpie.artistalleydatabase.utils_compose.ArrowBackIconButton
 import com.thekeeperofpie.artistalleydatabase.utils_compose.GenericTaskErrorEffect
 import com.thekeeperofpie.artistalleydatabase.utils_compose.TaskState
@@ -74,8 +78,8 @@ object StampRallyAddScreen {
             )
         },
     ) {
-        val seriesById by viewModel.tagAutocomplete.seriesById.collectAsStateWithLifecycle()
-        val merchById by viewModel.tagAutocomplete.merchById.collectAsStateWithLifecycle()
+        val seriesById by viewModel.tagAutocomplete.seriesByUuid.collectAsStateWithLifecycle()
+        val merchById by viewModel.tagAutocomplete.merchByUuid.collectAsStateWithLifecycle()
         StampRallyAddScreen(
             dataYear = dataYear,
             state = viewModel.state,
@@ -96,12 +100,12 @@ object StampRallyAddScreen {
     operator fun invoke(
         dataYear: DataYear,
         state: State,
-        seriesById: () -> Map<String, SeriesInfo>,
-        seriesPredictions: suspend (String) -> Flow<List<SeriesInfo>>,
-        merchById: () -> Map<String, MerchInfo>,
-        merchPredictions: suspend (String) -> Flow<List<MerchInfo>>,
+        seriesById: () -> Map<SeriesId, SeriesInfo>,
+        seriesPredictions: suspend (String) -> Flow<List<SeriesInput>>,
+        merchById: () -> Map<MerchId, MerchInfo>,
+        merchPredictions: suspend (String) -> Flow<List<MerchInput>>,
         tablePredictions: suspend (String) -> Flow<List<ArtistTable>>,
-        inferRallies: (List<String>, List<String>) -> Flow<StampRallyInference.Output>,
+        inferRallies: (List<String>, List<SeriesId>) -> Flow<StampRallyInference.Output>,
         onClickBack: (force: Boolean) -> Unit,
         onClickEditImages: (NavigationRequestKey<List<EditImage>>, displayName: String, List<EditImage>) -> Unit,
         onClickSave: () -> Unit,

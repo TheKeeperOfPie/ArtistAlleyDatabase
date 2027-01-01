@@ -13,11 +13,14 @@ import com.thekeeperofpie.artistalleydatabase.alley.edit.images.EditImage
 import com.thekeeperofpie.artistalleydatabase.alley.edit.images.ImageUploader
 import com.thekeeperofpie.artistalleydatabase.alley.edit.images.ImageUtils
 import com.thekeeperofpie.artistalleydatabase.alley.edit.tags.EditTagAutocomplete
+import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchInput
 import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyDatabaseEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.network.BackendRequest
+import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesInput
 import com.thekeeperofpie.artistalleydatabase.inject.NavigatorScope
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DatabaseImage
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
 import com.thekeeperofpie.artistalleydatabase.utils.ExclusiveProgressJob
 import com.thekeeperofpie.artistalleydatabase.utils.buildconfig.BuildConfig
 import com.thekeeperofpie.artistalleydatabase.utils.kotlin.CustomDispatchers
@@ -32,6 +35,7 @@ import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 
@@ -89,8 +93,8 @@ class StampRallyEditViewModel(
                 this@StampRallyEditViewModel.stampRally.value = stampRally
                 state.stampRallyFormState.applyDatabaseEntry(
                     stampRally = stampRally,
-                    seriesById = tagAutocomplete.seriesById.first(),
-                    merchById = tagAutocomplete.merchById.first(),
+                    seriesById = tagAutocomplete.seriesByUuid.first(),
+                    merchById = tagAutocomplete.merchByUuid.first(),
                     tablesByBooth = artistTableAutocomplete.tablesByBooth(dataYear).first(),
                     mergeBehavior = FormMergeBehavior.REPLACE,
                 )
@@ -102,10 +106,12 @@ class StampRallyEditViewModel(
     }
 
     fun seriesPredictions(query: String) = tagAutocomplete.seriesPredictions(query)
+        .mapLatest { it.map(SeriesInput::Series) }
     fun merchPredictions(query: String) = tagAutocomplete.merchPredictions(query)
+        .mapLatest { it.map(MerchInput::Merch) }
     fun tablePredictions(query: String) = artistTableAutocomplete.predictions(dataYear, query)
 
-    fun inferRallies(tables: List<String>, seriesIds: List<String>) =
+    fun inferRallies(tables: List<String>, seriesIds: List<SeriesId>) =
         rallyInference.inferRallies(
             dataYear = dataYear,
             input = StampRallyInference.Input(
@@ -136,13 +142,13 @@ class StampRallyEditViewModel(
     private fun captureDatabaseEntry(
         isManual: Boolean,
     ): Triple<List<EditImage>, StampRallyDatabaseEntry, Boolean> {
-        val (images, databaseEntry) = state.stampRallyFormState.captureDatabaseEntry(dataYear = dataYear)
+        val [images, databaseEntry] = state.stampRallyFormState.captureDatabaseEntry(dataYear = dataYear)
         return Triple(images, databaseEntry, isManual)
     }
 
     private suspend fun save(triple: Triple<List<EditImage>, StampRallyDatabaseEntry, Boolean>) =
         withContext(dispatchers.io) {
-            val (images, databaseEntry, isManual) = triple
+            val [images, databaseEntry, isManual] = triple
 
             val hasChanged = StampRallyDatabaseEntry.hasChanged(stampRally.value, databaseEntry)
             if (!isManual && !hasChanged && images.none { it is EditImage.LocalImage }) {
@@ -159,7 +165,7 @@ class StampRallyEditViewModel(
                 stampRallyImages = mapOf(stampRallyId to triple.first),
             )
 
-            val (stampRallyCatalogImages, uploadedImages) = when (imagesResult) {
+            val [stampRallyCatalogImages, uploadedImages] = when (imagesResult) {
                 ImageUploader.UploadResult.Empty -> emptyList<DatabaseImage>() to emptyMap()
                 is ImageUploader.UploadResult.Error ->
                     return@withContext BackendRequest.StampRallySave.Response.Failed(imagesResult.message)
@@ -183,8 +189,8 @@ class StampRallyEditViewModel(
                     if (!isManual) {
                         state.stampRallyFormState.applyDatabaseEntry(
                             stampRally = updatedStampRally,
-                            seriesById = tagAutocomplete.seriesById.first(),
-                            merchById = tagAutocomplete.merchById.first(),
+                            seriesById = tagAutocomplete.seriesByUuid.first(),
+                            merchById = tagAutocomplete.merchByUuid.first(),
                             tablesByBooth = artistTableAutocomplete.tablesByBooth(dataYear).first(),
                         )
                     }

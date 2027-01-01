@@ -95,6 +95,8 @@ import com.thekeeperofpie.artistalleydatabase.icons.filled.DoneAll
 import com.thekeeperofpie.artistalleydatabase.icons.filled.SaveAs
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.LinkCategory
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.MerchId
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
 import com.thekeeperofpie.artistalleydatabase.utils_compose.ArrowBackIconButton
 import com.thekeeperofpie.artistalleydatabase.utils_compose.GenericTaskErrorEffect
 import com.thekeeperofpie.artistalleydatabase.utils_compose.LoadingResult
@@ -130,8 +132,8 @@ internal object RemoteArtistDataMergeScreen {
     ) {
         val entry by viewModel.currentEntry.collectAsStateWithLifecycle()
         val entryInfo by viewModel.entryInfo.collectAsStateWithLifecycle()
-        val seriesById by viewModel.tagAutocomplete.seriesById.collectAsStateWithLifecycle()
-        val merchById by viewModel.tagAutocomplete.merchById.collectAsStateWithLifecycle()
+        val seriesById by viewModel.tagAutocomplete.seriesByUuid.collectAsStateWithLifecycle()
+        val merchById by viewModel.tagAutocomplete.merchByUuid.collectAsStateWithLifecycle()
         val snackbarHostState = remember { SnackbarHostState() }
         val saveTaskState = viewModel.saveTaskState
         val confirmedArtistId by viewModel.confirmedArtistId.collectAsStateWithLifecycle()
@@ -200,8 +202,8 @@ internal object RemoteArtistDataMergeScreen {
         entryInfo: EntryInfo?,
         snackbarHostState: SnackbarHostState,
         saving: () -> Boolean,
-        seriesById: () -> Map<String, SeriesInfo>,
-        merchById: () -> Map<String, MerchInfo>,
+        seriesById: () -> Map<SeriesId, SeriesInfo>,
+        merchById: () -> Map<MerchId, MerchInfo>,
         inferredArtists: () -> LoadingResult<List<ArtistInference.MatchResult>>,
         onConfirmId: (Uuid?) -> Unit,
         onClickBack: (force: Boolean) -> Unit,
@@ -690,8 +692,8 @@ internal object RemoteArtistDataMergeScreen {
 
         fun applyChanges(
             base: ArtistDatabaseEntry.Impl,
-            seriesById: Map<String, SeriesInfo>,
-            merchById: Map<String, MerchInfo>,
+            seriesById: Map<SeriesId, SeriesInfo>,
+            merchById: Map<MerchId, MerchInfo>,
             diff: RemoteArtistDataDiff,
         ): ArtistFormState {
             fun <T> applyDiff(

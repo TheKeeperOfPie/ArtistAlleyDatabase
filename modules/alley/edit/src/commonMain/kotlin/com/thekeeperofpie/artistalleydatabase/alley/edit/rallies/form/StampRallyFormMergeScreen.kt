@@ -84,6 +84,8 @@ import com.thekeeperofpie.artistalleydatabase.icons.Icons
 import com.thekeeperofpie.artistalleydatabase.icons.filled.Save
 import com.thekeeperofpie.artistalleydatabase.icons.filled.SaveAs
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.MerchId
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.TableMin
 import com.thekeeperofpie.artistalleydatabase.utils.buildconfig.LocalBuildConfig
 import com.thekeeperofpie.artistalleydatabase.utils_compose.ArrowBackIconButton
@@ -127,8 +129,8 @@ internal object StampRallyFormMergeScreen {
         },
     ) {
         val stampRallyWithFormEntry by viewModel.entry.collectAsStateWithLifecycle()
-        val seriesById by viewModel.tagAutocomplete.seriesById.collectAsStateWithLifecycle()
-        val merchById by viewModel.tagAutocomplete.merchById.collectAsStateWithLifecycle()
+        val seriesById by viewModel.tagAutocomplete.seriesByUuid.collectAsStateWithLifecycle()
+        val merchById by viewModel.tagAutocomplete.merchByUuid.collectAsStateWithLifecycle()
         val tablesByBooth by viewModel.tablesByBooth.collectAsStateWithLifecycle()
         val snackbarHostState = remember { SnackbarHostState() }
         val saveTaskState = viewModel.saveTaskState
@@ -171,8 +173,8 @@ internal object StampRallyFormMergeScreen {
         LaunchedEffect(navigationResults, saveTaskState) {
             snapshotFlow { saveTaskState.lastResult }
                 .filterNotNull()
-                .collectLatest { (_, pair) ->
-                    val (result, rallyId) = pair
+                .collectLatest { [_, pair] ->
+                    val [result, rallyId] = pair
                     when (result) {
                         is BackendRequest.StampRallyCommitForm.Response.Failed -> {
                             snackbarHostState.showSnackbar(message = result.errorMessage)
@@ -224,10 +226,10 @@ internal object StampRallyFormMergeScreen {
         snackbarHostState: SnackbarHostState,
         entry: () -> Pair<StampRallyDatabaseEntry?, StampRallyEntryDiff>?,
         saving: () -> Boolean,
-        seriesById: () -> Map<String, SeriesInfo>,
-        merchById: () -> Map<String, MerchInfo>,
+        seriesById: () -> Map<SeriesId, SeriesInfo>,
+        merchById: () -> Map<MerchId, MerchInfo>,
         tablesByBooth: () -> Map<String, ArtistTable>,
-        inferRallies: (List<String>, List<String>) -> Flow<StampRallyInference.Output>,
+        inferRallies: (List<String>, List<SeriesId>) -> Flow<StampRallyInference.Output>,
         onClickBack: (force: Boolean) -> Unit,
         onClickSave: (List<EditImage>, StampRallyDatabaseEntry) -> Unit,
         onClickSaveAndEdit: (List<EditImage>, StampRallyDatabaseEntry) -> Unit,
@@ -355,9 +357,9 @@ internal object StampRallyFormMergeScreen {
         initialStampRally: () -> StampRallyDatabaseEntry?,
         stampRallyFormState: StampRallyFormState?,
         formTimestamp: Instant?,
-        seriesById: () -> Map<String, SeriesInfo>,
-        merchById: () -> Map<String, MerchInfo>,
-        inferRallies: (List<String>, List<String>) -> Flow<StampRallyInference.Output>,
+        seriesById: () -> Map<SeriesId, SeriesInfo>,
+        merchById: () -> Map<MerchId, MerchInfo>,
+        inferRallies: (List<String>, List<SeriesId>) -> Flow<StampRallyInference.Output>,
         modifier: Modifier = Modifier,
     ) {
         if (stampRallyFormState != null) {
@@ -517,8 +519,8 @@ internal object StampRallyFormMergeScreen {
         fun applyChanges(
             isDebug: Boolean,
             base: StampRallyDatabaseEntry,
-            seriesById: Map<String, SeriesInfo>,
-            merchById: Map<String, MerchInfo>,
+            seriesById: Map<SeriesId, SeriesInfo>,
+            merchById: Map<MerchId, MerchInfo>,
             tablesByBooth: Map<String, ArtistTable>,
             diff: StampRallyEntryDiff,
         ): StampRallyFormState {

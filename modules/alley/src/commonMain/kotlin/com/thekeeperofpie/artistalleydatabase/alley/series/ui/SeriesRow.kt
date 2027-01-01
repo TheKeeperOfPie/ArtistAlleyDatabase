@@ -31,9 +31,8 @@ import com.eygraber.compose.placeholder.material3.shimmer
 import com.thekeeperofpie.artistalleydatabase.alley.database.GetSeriesTitles
 import com.thekeeperofpie.artistalleydatabase.alley.models.AniListType
 import com.thekeeperofpie.artistalleydatabase.alley.models.Logo
-import com.thekeeperofpie.artistalleydatabase.alley.models.SeriesInfo
+import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesInput
 import com.thekeeperofpie.artistalleydatabase.alley.series.name
-import com.thekeeperofpie.artistalleydatabase.alley.series.otherTitles
 import com.thekeeperofpie.artistalleydatabase.alley.tags.TagsRow
 import com.thekeeperofpie.artistalleydatabase.alley.ui.FavoriteIconButton
 import com.thekeeperofpie.artistalleydatabase.alley.ui.UnrecognizedTagIcon
@@ -93,7 +92,7 @@ fun SeriesRow(
     textStyle: TextStyle = MaterialTheme.typography.bodyMedium,
 ) {
     SeriesRow(
-        series = data?.series,
+        series = data?.series?.let(SeriesInput::Series),
         favoritesButton = {
             val languageOptionMedia = LocalLanguageOptionMedia.current
             FavoriteIconButton(
@@ -110,9 +109,10 @@ fun SeriesRow(
     )
 }
 
+// TODO: Split this into concrete subclass implementations?
 @Composable
 fun SeriesRow(
-    series: SeriesInfo?,
+    series: SeriesInput?,
     favoritesButton: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
@@ -138,11 +138,13 @@ fun SeriesRow(
                     .width(56.dp)
                     .height(80.dp)
                     .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .sharedElement("seriesImage", series?.id)
+                    .sharedElement("seriesImage", series?.uuidOrValue)
             )
 
             // TODO: Show on other series image usages
-            if (series?.tmdbId != null && series.tmdbType != null) {
+            if (series is SeriesInput.Series &&
+                series.info.tmdbId != null && series.info.tmdbType != null
+            ) {
                 Icon(
                     imageVector = Logo.TMDB.icon,
                     contentDescription = null,
@@ -153,7 +155,7 @@ fun SeriesRow(
         }
 
         // For highlighting tag that needs resolution in edit app
-        if (series?.faked == true && showUnknownIndicator) {
+        if (series is SeriesInput.Custom && showUnknownIndicator) {
             UnrecognizedTagIcon()
         }
 
@@ -186,43 +188,46 @@ fun SeriesRow(
                 }
             }
 
-            if (showNotes && !series?.notes.isNullOrEmpty()) {
+            if (showNotes && series is SeriesInput.Series && !series.info.notes.isNullOrEmpty()) {
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = series.notes.orEmpty(),
+                    text = series.info.notes.orEmpty(),
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.fillMaxWidth()
                 )
             }
         }
 
-        val uriHandler = LocalUriHandler.current
-        if (series?.aniListId != null) {
-            val mediaType = when (series.aniListType) {
-                AniListType.NONE -> MediaType.UNKNOWN__
-                AniListType.ANIME -> MediaType.ANIME
-                AniListType.MANGA -> MediaType.MANGA
+        if (series is SeriesInput.Series) {
+            val uriHandler = LocalUriHandler.current
+            if (series.info.aniListId != null) {
+                val mediaType = when (series.info.aniListType) {
+                    AniListType.NONE -> MediaType.UNKNOWN__
+                    AniListType.ANIME -> MediaType.ANIME
+                    AniListType.MANGA -> MediaType.MANGA
+                }
+                val icon = when (series.info.aniListType) {
+                    AniListType.NONE -> Icons.Default.Monitor
+                    AniListType.ANIME -> Icons.Default.Monitor
+                    AniListType.MANGA -> Icons.Default.Book
+                }
+                val aniListUrl =
+                    AniListDataUtils.mediaUrl(mediaType, series.info.aniListId.toString())
+                TooltipIconButton(
+                    icon = icon,
+                    tooltipText = aniListUrl,
+                    onClick = { uriHandler.openUri(aniListUrl) },
+                )
             }
-            val icon = when (series.aniListType) {
-                AniListType.NONE -> Icons.Default.Monitor
-                AniListType.ANIME -> Icons.Default.Monitor
-                AniListType.MANGA -> Icons.Default.Book
-            }
-            val aniListUrl = AniListDataUtils.mediaUrl(mediaType, series.aniListId.toString())
-            TooltipIconButton(
-                icon = icon,
-                tooltipText = aniListUrl,
-                onClick = { uriHandler.openUri(aniListUrl) },
-            )
-        }
 
-        val link = series?.resolvedLink
-        if (link != null) {
-            TooltipIconButton(
-                icon = Icons.Default.Link,
-                tooltipText = link,
-                onClick = { uriHandler.openUri(link) },
-            )
+            val link = series.info.resolvedLink
+            if (link != null) {
+                TooltipIconButton(
+                    icon = Icons.Default.Link,
+                    tooltipText = link,
+                    onClick = { uriHandler.openUri(link) },
+                )
+            }
         }
     }
 }

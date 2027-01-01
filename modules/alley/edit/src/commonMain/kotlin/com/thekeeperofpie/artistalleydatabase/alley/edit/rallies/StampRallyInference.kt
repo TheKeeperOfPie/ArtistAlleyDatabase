@@ -2,6 +2,7 @@ package com.thekeeperofpie.artistalleydatabase.alley.edit.rallies
 
 import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallySummary
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
@@ -39,17 +40,17 @@ class StampRallyInference(
 
     data class Input(
         val tables: Set<String>,
-        val seriesIds: Set<String>,
+        val seriesIds: Set<SeriesId>,
     )
 
     data class Output(
         val byTables: Map<Set<String>, List<StampRallySummary>>,
-        val bySeries: Map<Set<String>, List<StampRallySummary>>,
+        val bySeries: Map<Set<SeriesId>, List<StampRallySummary>>,
         val byBoth: Map<TablesAndSeries, List<StampRallySummary>>,
     ) {
         data class TablesAndSeries(
             val tables: Set<String>,
-            val seriesIds: Set<String>,
+            val seriesIds: Set<SeriesId>,
         )
     }
 }

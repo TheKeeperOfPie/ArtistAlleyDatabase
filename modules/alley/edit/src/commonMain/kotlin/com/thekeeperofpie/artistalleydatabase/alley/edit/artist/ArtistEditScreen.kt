@@ -119,11 +119,13 @@ import com.thekeeperofpie.artistalleydatabase.alley.edit.ui.ScrollableColumn
 import com.thekeeperofpie.artistalleydatabase.alley.images.ImageGrid
 import com.thekeeperofpie.artistalleydatabase.alley.images.ImagePager
 import com.thekeeperofpie.artistalleydatabase.alley.images.rememberImagePagerState
+import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchInput
 import com.thekeeperofpie.artistalleydatabase.alley.models.AlleyCryptography
 import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistDatabaseEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.MerchInfo
 import com.thekeeperofpie.artistalleydatabase.alley.models.SeriesInfo
 import com.thekeeperofpie.artistalleydatabase.alley.models.network.BackendRequest
+import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesInput
 import com.thekeeperofpie.artistalleydatabase.alley.shortName
 import com.thekeeperofpie.artistalleydatabase.alley.ui.InfiniteProgressIndicator
 import com.thekeeperofpie.artistalleydatabase.icons.Icons
@@ -135,6 +137,8 @@ import com.thekeeperofpie.artistalleydatabase.icons.filled.Warning
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.LastViewedEvent
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.LastViewedPage
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.MerchId
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
 import com.thekeeperofpie.artistalleydatabase.utils.AnimationUtils
 import com.thekeeperofpie.artistalleydatabase.utils.JobProgress
 import com.thekeeperofpie.artistalleydatabase.utils.buildconfig.LocalBuildConfig
@@ -201,8 +205,8 @@ object ArtistEditScreen {
         LaunchedEffect(viewModel) {
             viewModel.initialize()
         }
-        val seriesById by viewModel.tagAutocomplete.seriesById.collectAsStateWithLifecycle()
-        val merchById by viewModel.tagAutocomplete.merchById.collectAsStateWithLifecycle()
+        val seriesById by viewModel.tagAutocomplete.seriesByUuid.collectAsStateWithLifecycle()
+        val merchById by viewModel.tagAutocomplete.merchByUuid.collectAsStateWithLifecycle()
         ArtistEditScreen(
             dataYear = dataYear,
             artistId = artistId,
@@ -243,10 +247,10 @@ object ArtistEditScreen {
         artistId: Uuid,
         state: State,
         usersToVisits: () -> Map<String, List<LastViewedEvent.Sync.PageVisit>>,
-        seriesById: () -> Map<String, SeriesInfo>,
-        seriesPredictions: (String) -> Flow<List<SeriesInfo>>,
-        merchById: () -> Map<String, MerchInfo>,
-        merchPredictions: (String) -> Flow<List<MerchInfo>>,
+        seriesById: () -> Map<SeriesId, SeriesInfo>,
+        seriesPredictions: (String) -> Flow<List<SeriesInput>>,
+        merchById: () -> Map<MerchId, MerchInfo>,
+        merchPredictions: (String) -> Flow<List<MerchInput>>,
         generateFormLink: (forceRegenerate: Boolean) -> Unit,
         hasPendingChanges: () -> Boolean,
         onClickBack: (force: Boolean) -> Unit,
@@ -293,7 +297,7 @@ object ArtistEditScreen {
         DeleteProgressEffect(state.deleteProgress, snackbarHostState, onClickBack)
 
         val errorState = rememberErrorState(state.artistFormState)
-        var showFormLinkDialog by mutableStateOf(false)
+        var showFormLinkDialog by remember { mutableStateOf(false) }
         var requestedMergingArtist by rememberSaveable { mutableStateOf(false) }
         val previousYearData by state.previousYearData.collectAsStateWithLifecycle()
         Scaffold(
@@ -621,8 +625,8 @@ object ArtistEditScreen {
         artistFormState: ArtistFormState,
         previousYearData: () -> ArtistPreviousYearData?,
         fieldState: ArtistInferenceFieldState,
-        seriesById: () -> Map<String, SeriesInfo>,
-        merchById: () -> Map<String, MerchInfo>,
+        seriesById: () -> Map<SeriesId, SeriesInfo>,
+        merchById: () -> Map<MerchId, MerchInfo>,
     ): Pair<ArtistDatabaseEntry.Impl?, ArtistFormState> {
         val saveableStateRegistry = LocalSaveableStateRegistry.current
         val saverScope = remember(saveableStateRegistry) {
@@ -762,10 +766,10 @@ object ArtistEditScreen {
         artistFormState: ArtistFormState,
         initialArtist: () -> ArtistDatabaseEntry.Impl?,
         errorState: ArtistErrorState,
-        seriesById: () -> Map<String, SeriesInfo>,
-        seriesPredictions: (String) -> Flow<List<SeriesInfo>>,
-        merchById: () -> Map<String, MerchInfo>,
-        merchPredictions: (String) -> Flow<List<MerchInfo>>,
+        seriesById: () -> Map<SeriesId, SeriesInfo>,
+        seriesPredictions: (String) -> Flow<List<SeriesInput>>,
+        merchById: () -> Map<MerchId, MerchInfo>,
+        merchPredictions: (String) -> Flow<List<MerchInput>>,
         hasPendingChanges: () -> Boolean,
         onClickMerge: () -> Unit,
         onClickSameArtist: (artistId: Uuid) -> Unit,

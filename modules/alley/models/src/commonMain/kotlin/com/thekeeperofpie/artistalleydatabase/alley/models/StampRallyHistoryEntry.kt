@@ -113,18 +113,18 @@ data class StampRallyHistoryEntry(
                 prize = prize,
                 prizeLimit = prizeLimit,
                 prizeMerch = prizeMerch.orEmpty(),
-                prizeMerchIds = prizeMerch?.map {
-                    val merch = merchById[it]!!
+                prizeMerchIds = prizeMerch?.mapNotNull {
+                    val merch = merchById[it] ?: return@mapNotNull null
                     MerchId(merch.uuid, merch.name)
                 }.orEmpty(),
                 series = series.orEmpty(),
-                seriesIds = series?.map {
-                    val series = seriesById[it]!!
+                seriesIds = series?.mapNotNull {
+                    val series = seriesById[it] ?: return@mapNotNull null
                     SeriesId(series.uuid, series.id)
                 }.orEmpty(),
                 merch = merch.orEmpty(),
-                merchIds = merch?.map {
-                    val merch = merchById[it]!!
+                merchIds = merch?.mapNotNull {
+                    val merch = merchById[it] ?: return@mapNotNull null
                     MerchId(merch.uuid, merch.name)
                 }.orEmpty(),
                 notes = notes,

@@ -40,8 +40,8 @@ object ArtistFormHistoryScreen {
         },
     ) {
         val artistWithFormEntry by viewModel.entry.collectAsStateWithLifecycle()
-        val seriesById by viewModel.tagAutocomplete.seriesById.collectAsStateWithLifecycle()
-        val merchById by viewModel.tagAutocomplete.merchById.collectAsStateWithLifecycle()
+        val seriesById by viewModel.tagAutocomplete.seriesByUuid.collectAsStateWithLifecycle()
+        val merchById by viewModel.tagAutocomplete.merchByUuid.collectAsStateWithLifecycle()
         val snackbarHostState = remember { SnackbarHostState() }
         val saveTaskState = viewModel.saveTaskState
         ArtistFormMergeScreen(
@@ -73,8 +73,8 @@ object ArtistFormHistoryScreen {
         LaunchedEffect(navigationResults, saveTaskState) {
             snapshotFlow { saveTaskState.lastResult }
                 .filterNotNull()
-                .collectLatest { (_, pair) ->
-                    val (result, artistId) = pair
+                .collectLatest { [_, pair] ->
+                    val [result, artistId] = pair
                     when (result) {
                         is BackendRequest.ArtistCommitForm.Response.Failed -> {
                             snackbarHostState.showSnackbar(message = result.errorMessage)

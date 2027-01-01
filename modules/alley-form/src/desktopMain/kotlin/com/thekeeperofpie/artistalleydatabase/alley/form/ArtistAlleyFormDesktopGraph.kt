@@ -1,5 +1,6 @@
 package com.thekeeperofpie.artistalleydatabase.alley.form
 
+import com.thekeeperofpie.artistalleydatabase.alley.database.ArtistAlleyDatabase
 import com.thekeeperofpie.artistalleydatabase.alley.edit.ArtistAlleyEditGraph
 import com.thekeeperofpie.artistalleydatabase.alley.edit.data.AlleyEditRemoteDatabase
 import com.thekeeperofpie.artistalleydatabase.alley.edit.data.AlleyFormRemoteDatabase
@@ -15,6 +16,7 @@ import dev.zacsweers.metro.SingleIn
 @DependencyGraph(AppScope::class)
 internal interface ArtistAlleyFormDesktopGraph : ArtistAlleyFormGraph, ArtistAlleyEditGraph {
 
+    val alleyDatabase: ArtistAlleyDatabase
     val editRemoteDatabase: AlleyEditRemoteDatabase
     val formRemoteDatabase: AlleyFormRemoteDatabase
 

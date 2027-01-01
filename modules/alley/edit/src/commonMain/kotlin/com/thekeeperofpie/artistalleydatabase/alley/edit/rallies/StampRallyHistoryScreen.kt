@@ -84,6 +84,8 @@ import com.thekeeperofpie.artistalleydatabase.icons.automirrored.filled.Undo
 import com.thekeeperofpie.artistalleydatabase.icons.filled.Close
 import com.thekeeperofpie.artistalleydatabase.icons.filled.Refresh
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.MerchId
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.TableMin
 import com.thekeeperofpie.artistalleydatabase.utils.JobProgress
 import com.thekeeperofpie.artistalleydatabase.utils.kotlin.PlatformDispatchers
@@ -117,8 +119,10 @@ object StampRallyHistoryScreen {
         },
     ) {
         val history by viewModel.history.collectAsStateWithLifecycle()
-        val seriesById by viewModel.tagAutocomplete.seriesById.collectAsStateWithLifecycle()
-        val merchById by viewModel.tagAutocomplete.merchById.collectAsStateWithLifecycle()
+        val seriesById by viewModel.tagAutocomplete.seriesByUuid.collectAsStateWithLifecycle()
+        val seriesByLegacyId by viewModel.tagAutocomplete.seriesById.collectAsStateWithLifecycle()
+        val merchById by viewModel.tagAutocomplete.merchByUuid.collectAsStateWithLifecycle()
+        val merchByLegacyId by viewModel.tagAutocomplete.merchById.collectAsStateWithLifecycle()
         val tablesByBooth by viewModel.tablesByBooth.collectAsStateWithLifecycle()
         val initialStampRally by viewModel.initial.collectAsStateWithLifecycle()
         StampRallyHistoryScreen(
@@ -127,7 +131,9 @@ object StampRallyHistoryScreen {
             stampRallyId = stampRallyId,
             initialStampRally = { initialStampRally },
             seriesById = { seriesById },
+            seriesByLegacyId = { seriesByLegacyId },
             merchById = { merchById },
+            merchByLegacyId = { merchByLegacyId },
             tablesByBooth = { tablesByBooth },
             saveProgress = viewModel.saveProgress,
             onClickBack = onClickBack,
@@ -142,8 +148,10 @@ object StampRallyHistoryScreen {
         dataYear: DataYear,
         stampRallyId: String,
         initialStampRally: () -> StampRallyDatabaseEntry?,
-        seriesById: () -> Map<String, SeriesInfo>,
-        merchById: () -> Map<String, MerchInfo>,
+        seriesById: () -> Map<SeriesId, SeriesInfo>,
+        seriesByLegacyId: () -> Map<String, SeriesInfo>,
+        merchById: () -> Map<MerchId, MerchInfo>,
+        merchByLegacyId: () -> Map<String, MerchInfo>,
         tablesByBooth: () -> Map<String, ArtistTable>,
         saveProgress: MutableStateFlow<JobProgress<BackendRequest.StampRallySave.Response>>,
         onClickBack: (force: Boolean) -> Unit,
@@ -210,16 +218,16 @@ object StampRallyHistoryScreen {
 
                     val timelineListState = rememberLazyListState()
 
-                    val seriesById = seriesById()
-                    val merchById = merchById()
+                    val seriesByLegacyId = seriesByLegacyId()
+                    val merchByLegacyId = merchByLegacyId()
                     val activeRevertPair by produceState<Pair<StampRallyHistoryEntryWithDiff, StampRallyDatabaseEntry>?>(
                         initialValue = null,
                         history,
-                        seriesById,
-                                merchById,
+                        seriesByLegacyId,
+                                merchByLegacyId,
                     ) {
                         snapshotFlow { history() to activeRevert }
-                            .mapLatest { (history, activeRevertIndex) ->
+                            .mapLatest { [history, activeRevertIndex] ->
                                 if (activeRevertIndex == null) {
                                     null
                                 } else {
@@ -227,8 +235,8 @@ object StampRallyHistoryScreen {
                                         dataYear = dataYear,
                                         stampRallyId = stampRallyId,
                                         list = history.drop(activeRevertIndex).map { it.entry },
-                                        seriesById = seriesById,
-                                        merchById = merchById,
+                                        seriesById = seriesByLegacyId,
+                                        merchById = merchByLegacyId,
                                     )
                                 }
                             }
@@ -267,14 +275,14 @@ object StampRallyHistoryScreen {
                             modifier = Modifier.weight(1f)
                         )
                     } else {
-                        val stampRally by remember(seriesById, merchById) {
+                        val stampRally by remember(seriesByLegacyId, merchByLegacyId) {
                             derivedStateOf {
                                 StampRallyHistoryEntry.rebuild(
                                     dataYear = dataYear,
                                     stampRallyId = stampRallyId,
                                     list = history().drop(selectedIndex).map { it.entry },
-                                    seriesById = seriesById,
-                                    merchById = merchById,
+                                    seriesById = seriesByLegacyId,
+                                    merchById = merchByLegacyId,
                                 )
                             }
                         }
@@ -305,8 +313,8 @@ object StampRallyHistoryScreen {
     private fun StampRallyPreview(
         initialStampRally: () -> StampRallyDatabaseEntry?,
         stampRally: () -> StampRallyDatabaseEntry?,
-        seriesById: Map<String, SeriesInfo>,
-        merchById: Map<String, MerchInfo>,
+        seriesById: Map<SeriesId, SeriesInfo>,
+        merchById: Map<MerchId, MerchInfo>,
         tablesByBooth: Map<String, ArtistTable>,
         modifier: Modifier = Modifier,
     ) {

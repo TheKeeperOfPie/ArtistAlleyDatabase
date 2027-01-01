@@ -131,18 +131,18 @@ data class ArtistHistoryEntry(
                     SeriesId(series.uuid, series.id)
                 }.orEmpty(),
                 seriesConfirmed = seriesConfirmed.orEmpty(),
-                seriesConfirmedIds = seriesConfirmed?.map {
-                    val series = seriesById[it]!!
+                seriesConfirmedIds = seriesConfirmed?.mapNotNull {
+                    val series = seriesById[it] ?: return@mapNotNull null
                     SeriesId(series.uuid, series.id)
                 }.orEmpty(),
                 merchInferred = merchInferred.orEmpty(),
-                merchInferredIds = merchInferred?.map {
-                    val merch = merchById[it]!!
+                merchInferredIds = merchInferred?.mapNotNull {
+                    val merch = merchById[it] ?: return@mapNotNull null
                     MerchId(merch.uuid, merch.name)
                 }.orEmpty(),
                 merchConfirmed = merchConfirmed.orEmpty(),
-                merchConfirmedIds = merchConfirmed?.map {
-                    val merch = merchById[it]!!
+                merchConfirmedIds = merchConfirmed?.mapNotNull {
+                    val merch = merchById[it] ?: return@mapNotNull null
                     MerchId(merch.uuid, merch.name)
                 }.orEmpty(),
                 _images = images.orEmpty(),

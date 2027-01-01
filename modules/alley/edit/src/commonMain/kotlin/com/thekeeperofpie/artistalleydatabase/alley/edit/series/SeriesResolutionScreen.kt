@@ -15,6 +15,7 @@ import artistalleydatabase.modules.alley.edit.generated.resources.alley_edit_ser
 import com.thekeeperofpie.artistalleydatabase.alley.artist.SeriesPrediction
 import com.thekeeperofpie.artistalleydatabase.alley.edit.tags.TagResolutionScreen
 import com.thekeeperofpie.artistalleydatabase.alley.models.SeriesInfo
+import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesInput
 import com.thekeeperofpie.artistalleydatabase.alley.series.ui.SeriesRow
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 
@@ -38,7 +39,7 @@ object SeriesResolutionScreen {
             onChosenValueChange = { chosenSeries = it },
             predictions = viewModel::seriesPredictions,
             prediction = { query, value ->
-                SeriesPrediction(query, value)
+                SeriesPrediction(query, SeriesInput.Series(value))
             },
             progress = viewModel.progress,
             onClickBack = onClickBack,
@@ -48,7 +49,7 @@ object SeriesResolutionScreen {
             if (series != null) {
                 OutlinedCard {
                     SeriesRow(
-                        series = series,
+                        series = SeriesInput.Series(series),
                         modifier = Modifier.fillMaxWidth()
                     )
                 }

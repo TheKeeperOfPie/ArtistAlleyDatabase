@@ -80,6 +80,8 @@ import com.thekeeperofpie.artistalleydatabase.icons.Icons
 import com.thekeeperofpie.artistalleydatabase.icons.filled.Save
 import com.thekeeperofpie.artistalleydatabase.icons.filled.SaveAs
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.MerchId
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
 import com.thekeeperofpie.artistalleydatabase.utils.buildconfig.LocalBuildConfig
 import com.thekeeperofpie.artistalleydatabase.utils_compose.ArrowBackIconButton
 import com.thekeeperofpie.artistalleydatabase.utils_compose.DisplayConstants
@@ -115,8 +117,8 @@ internal object ArtistFormMergeScreen {
         },
     ) {
         val artistWithFormEntry by viewModel.entry.collectAsStateWithLifecycle()
-        val seriesById by viewModel.tagAutocomplete.seriesById.collectAsStateWithLifecycle()
-        val merchById by viewModel.tagAutocomplete.merchById.collectAsStateWithLifecycle()
+        val seriesById by viewModel.tagAutocomplete.seriesByUuid.collectAsStateWithLifecycle()
+        val merchById by viewModel.tagAutocomplete.merchByUuid.collectAsStateWithLifecycle()
         val snackbarHostState = remember { SnackbarHostState() }
         val saveTaskState = viewModel.saveTaskState
         ArtistFormMergeScreen(
@@ -180,8 +182,8 @@ internal object ArtistFormMergeScreen {
         snackbarHostState: SnackbarHostState,
         entry: () -> Pair<ArtistDatabaseEntry.Impl, ArtistEntryDiff>?,
         saving: () -> Boolean,
-        seriesById: () -> Map<String, SeriesInfo>,
-        merchById: () -> Map<String, MerchInfo>,
+        seriesById: () -> Map<SeriesId, SeriesInfo>,
+        merchById: () -> Map<MerchId, MerchInfo>,
         onClickBack: (force: Boolean) -> Unit,
         onClickSave: (ArtistFormState.CapturedState) -> Unit,
         onClickSaveAndEdit: (ArtistFormState.CapturedState) -> Unit?,
@@ -297,8 +299,8 @@ internal object ArtistFormMergeScreen {
         initialArtist: () -> ArtistDatabaseEntry.Impl?,
         artistFormState: ArtistFormState?,
         formTimestamp: Instant?,
-        seriesById: () -> Map<String, SeriesInfo>,
-        merchById: () -> Map<String, MerchInfo>,
+        seriesById: () -> Map<SeriesId, SeriesInfo>,
+        merchById: () -> Map<MerchId, MerchInfo>,
         modifier: Modifier = Modifier,
     ) {
         if (artistFormState != null) {
@@ -454,8 +456,8 @@ internal object ArtistFormMergeScreen {
         fun applyChanges(
             isDebug: Boolean,
             base: ArtistDatabaseEntry.Impl,
-            seriesById: Map<String, SeriesInfo>,
-            merchById: Map<String, MerchInfo>,
+            seriesById: Map<SeriesId, SeriesInfo>,
+            merchById: Map<MerchId, MerchInfo>,
             diff: ArtistEntryDiff,
         ): ArtistFormState {
             fun <T> applyDiff(

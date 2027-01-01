@@ -85,6 +85,8 @@ import com.thekeeperofpie.artistalleydatabase.icons.automirrored.filled.Undo
 import com.thekeeperofpie.artistalleydatabase.icons.filled.Close
 import com.thekeeperofpie.artistalleydatabase.icons.filled.Refresh
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.MerchId
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
 import com.thekeeperofpie.artistalleydatabase.utils.JobProgress
 import com.thekeeperofpie.artistalleydatabase.utils.kotlin.PlatformDispatchers
 import com.thekeeperofpie.artistalleydatabase.utils_compose.ArrowBackIconButton
@@ -118,8 +120,10 @@ object ArtistHistoryScreen {
         },
     ) {
         val history by viewModel.history.collectAsStateWithLifecycle()
-        val seriesById by viewModel.tagAutocomplete.seriesById.collectAsStateWithLifecycle()
-        val merchById by viewModel.tagAutocomplete.merchById.collectAsStateWithLifecycle()
+        val seriesById by viewModel.tagAutocomplete.seriesByUuid.collectAsStateWithLifecycle()
+        val seriesByLegacyId by viewModel.tagAutocomplete.seriesById.collectAsStateWithLifecycle()
+        val merchById by viewModel.tagAutocomplete.merchByUuid.collectAsStateWithLifecycle()
+        val merchByLegacyId by viewModel.tagAutocomplete.merchById.collectAsStateWithLifecycle()
         val initialArtist by viewModel.initial.collectAsStateWithLifecycle()
         ArtistHistoryScreen(
             history = { history },
@@ -127,7 +131,9 @@ object ArtistHistoryScreen {
             artistId = artistId,
             initialArtist = { initialArtist },
             seriesById = { seriesById },
+            seriesByLegacyId = { seriesByLegacyId },
             merchById = { merchById },
+            merchByLegacyId = { merchByLegacyId },
             saveProgress = viewModel.saveProgress,
             onClickBack = onClickBack,
             onClickRefresh = viewModel::onClickRefresh,
@@ -141,8 +147,10 @@ object ArtistHistoryScreen {
         dataYear: DataYear,
         artistId: Uuid,
         initialArtist: () -> ArtistDatabaseEntry.Impl?,
-        seriesById: () -> Map<String, SeriesInfo>,
-        merchById: () -> Map<String, MerchInfo>,
+        seriesById: () -> Map<SeriesId, SeriesInfo>,
+        seriesByLegacyId: () -> Map<String, SeriesInfo>,
+        merchById: () -> Map<MerchId, MerchInfo>,
+        merchByLegacyId: () -> Map<String, MerchInfo>,
         saveProgress: MutableStateFlow<JobProgress<BackendRequest.ArtistSave.Response>>,
         onClickBack: (force: Boolean) -> Unit,
         onClickRefresh: () -> Unit,
@@ -208,16 +216,16 @@ object ArtistHistoryScreen {
 
                     val timelineListState = rememberLazyListState()
 
-                    val seriesById = seriesById()
-                    val merchById = merchById()
+                    val seriesByLegacyId = seriesByLegacyId()
+                    val merchByLegacyId = merchByLegacyId()
                     val activeRevertPair by produceState<Pair<ArtistHistoryEntryWithDiff, ArtistDatabaseEntry.Impl>?>(
                         initialValue = null,
                         history,
-                        seriesById,
-                        merchById,
+                        seriesByLegacyId,
+                        merchByLegacyId,
                     ) {
                         snapshotFlow { history() to activeRevert }
-                            .mapLatest { (history, activeRevertIndex) ->
+                            .mapLatest { [history, activeRevertIndex] ->
                                 if (activeRevertIndex == null) {
                                     null
                                 } else {
@@ -225,8 +233,8 @@ object ArtistHistoryScreen {
                                         dataYear = dataYear,
                                         artistId = artistId,
                                         list = history.drop(activeRevertIndex).map { it.entry },
-                                        seriesById = seriesById,
-                                        merchById = merchById,
+                                        seriesById = seriesByLegacyId,
+                                        merchById = merchByLegacyId,
                                     )
                                 }
                             }
@@ -264,14 +272,16 @@ object ArtistHistoryScreen {
                             modifier = Modifier.weight(1f)
                         )
                     } else {
-                        val artist by remember(seriesById, merchById) {
+                        val seriesByLegacyId = seriesByLegacyId()
+                        val merchByLegacyId = merchByLegacyId()
+                        val artist by remember(seriesByLegacyId, merchByLegacyId) {
                             derivedStateOf {
                                 ArtistHistoryEntry.rebuild(
                                     dataYear = dataYear,
                                     artistId = artistId,
                                     list = history().drop(selectedIndex).map { it.entry },
-                                    seriesById = seriesById,
-                                    merchById = merchById,
+                                    seriesById = seriesByLegacyId,
+                                    merchById = merchByLegacyId,
                                 )
                             }
                         }
@@ -301,8 +311,8 @@ object ArtistHistoryScreen {
     private fun ArtistPreview(
         initialArtist: () -> ArtistDatabaseEntry.Impl?,
         artist: () -> ArtistDatabaseEntry?,
-        seriesById: Map<String, SeriesInfo>,
-        merchById: Map<String, MerchInfo>,
+        seriesById: Map<SeriesId, SeriesInfo>,
+        merchById: Map<MerchId, MerchInfo>,
         modifier: Modifier = Modifier,
     ) {
         Column(modifier = modifier) {

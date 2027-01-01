@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.saveable
 import com.github.terrakok.fuzzykot.MicroFuzz
 import com.thekeeperofpie.artistalleydatabase.alley.edit.tags.EditTagAutocomplete
+import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesEntryCache
 import com.thekeeperofpie.artistalleydatabase.inject.NavigatorScope
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
 import com.thekeeperofpie.artistalleydatabase.utils_compose.state.Fixed
@@ -27,6 +28,7 @@ import kotlin.time.Duration.Companion.milliseconds
 
 @AssistedInject
 class StampRallyListViewModel(
+    seriesEntryCache: SeriesEntryCache,
     private val stampRallyCache: StampRallyCache,
     val tagAutocomplete: EditTagAutocomplete,
     @Assisted savedStateHandle: SavedStateHandle,
@@ -41,18 +43,28 @@ class StampRallyListViewModel(
     private val debouncedQuery = snapshotFlow { query.text.toString() }
         .debounce(500.milliseconds)
 
-    private val entries = combine(stampRallyEntries, debouncedQuery, ::Pair)
-        .mapLatest { (entries, query) ->
+    private val entries = combine(
+        stampRallyEntries,
+        debouncedQuery,
+        snapshotFlow { seriesEntryCache.seriesById },
+        ::Triple
+    )
+        .mapLatest { [entries, query, allSeries] ->
             if (query.isBlank()) {
                 return@mapLatest entries
             }
 
             entries.filter {
                 (MicroFuzz.ratio(query, it.id) > 10) ||
-                    (MicroFuzz.ratio(query, it.hostTable) > 10) ||
-                    (MicroFuzz.ratio(query, it.fandom) > 10) ||
-                    it.tables.any { MicroFuzz.ratio(query, it) > 10 } ||
-                    it.series.any { MicroFuzz.ratio(query, it) > 10 }
+                        (MicroFuzz.ratio(query, it.hostTable) > 10) ||
+                        (MicroFuzz.ratio(query, it.fandom) > 10) ||
+                        it.tables.any { MicroFuzz.ratio(query, it) > 10 } ||
+                        it.series.any {
+                            val info = allSeries[it] ?: return@any false
+                            MicroFuzz.ratio(query, info.titleRomaji) > 10 ||
+                                    MicroFuzz.ratio(query, info.titleEnglish) > 10 ||
+                                    MicroFuzz.ratio(query, info.titleNative) > 10
+                        }
             }
         }
         .flatMapLatest { artists ->

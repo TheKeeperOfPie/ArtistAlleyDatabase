@@ -11,11 +11,14 @@ import com.thekeeperofpie.artistalleydatabase.alley.edit.images.EditImage
 import com.thekeeperofpie.artistalleydatabase.alley.edit.images.ImageUploader
 import com.thekeeperofpie.artistalleydatabase.alley.edit.tags.EditTagAutocomplete
 import com.thekeeperofpie.artistalleydatabase.alley.links.LinkModel
+import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchInput
 import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyDatabaseEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.network.BackendRequest
+import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesInput
 import com.thekeeperofpie.artistalleydatabase.inject.NavigatorScope
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DatabaseImage
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
 import com.thekeeperofpie.artistalleydatabase.utils.kotlin.CustomDispatchers
 import com.thekeeperofpie.artistalleydatabase.utils_compose.ExclusiveTask
 import com.thekeeperofpie.artistalleydatabase.utils_compose.state.replaceAll
@@ -26,6 +29,7 @@ import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
 @AssistedInject
@@ -64,10 +68,12 @@ class StampRallyAddViewModel(
     )
 
     fun seriesPredictions(query: String) = tagAutocomplete.seriesPredictions(query)
+        .map { it.map(SeriesInput::Series) }
     fun merchPredictions(query: String) = tagAutocomplete.merchPredictions(query)
+        .map { it.map(MerchInput::Merch) }
     fun tablePredictions(query: String) = artistTableAutocomplete.predictions(dataYear, query)
 
-    fun inferRallies(tables: List<String>, seriesIds: List<String>) =
+    fun inferRallies(tables: List<String>, seriesIds: List<SeriesId>) =
         rallyInference.inferRallies(
             dataYear = dataYear,
             input = StampRallyInference.Input(
@@ -82,14 +88,14 @@ class StampRallyAddViewModel(
     private fun captureDatabaseEntry(
         isManual: Boolean,
     ): Triple<List<EditImage>, StampRallyDatabaseEntry, Boolean> {
-        val (images, databaseEntry) = state.stampRallyFormState
+        val [images, databaseEntry] = state.stampRallyFormState
             .captureDatabaseEntry(dataYear = dataYear)
         return Triple(images, databaseEntry, isManual)
     }
 
     private suspend fun save(triple: Triple<List<EditImage>, StampRallyDatabaseEntry, Boolean>) =
         withContext(dispatchers.io) {
-            val (images, databaseEntry, isManual) = triple
+            val [images, databaseEntry, isManual] = triple
 
             val hasChanged = StampRallyDatabaseEntry.hasChanged(null, databaseEntry)
             if (!isManual && !hasChanged && images.none { it is EditImage.LocalImage }) {
@@ -128,8 +134,8 @@ class StampRallyAddViewModel(
                     if (!isManual) {
                         state.stampRallyFormState.applyDatabaseEntry(
                             stampRally = databaseEntry,
-                            seriesById = tagAutocomplete.seriesById.first(),
-                            merchById = tagAutocomplete.merchById.first(),
+                            seriesById = tagAutocomplete.seriesByUuid.first(),
+                            merchById = tagAutocomplete.merchByUuid.first(),
                             tablesByBooth = artistTableAutocomplete.tablesByBooth(dataYear).first(),
                         )
                     }

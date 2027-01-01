@@ -43,6 +43,7 @@ import artistalleydatabase.modules.alley.generated.resources.alley_series_filter
 import artistalleydatabase.modules.alley.generated.resources.alley_series_filter_search_clear_content_description
 import artistalleydatabase.modules.alley.generated.resources.alley_series_filter_search_placeholder
 import com.thekeeperofpie.artistalleydatabase.alley.models.SeriesInfo
+import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesInput
 import com.thekeeperofpie.artistalleydatabase.alley.series.name
 import com.thekeeperofpie.artistalleydatabase.alley.series.ui.SeriesRow
 import com.thekeeperofpie.artistalleydatabase.anilist.data.LocalLanguageOptionMedia
@@ -147,7 +148,7 @@ internal fun SeriesFilterSection(
                                     state.seriesIn += SeriesFilterEntry(it)
                                     focusManager.clearFocus(true)
                                 },
-                                text = { SeriesRow(series = it) },
+                                text = { SeriesRow(series = SeriesInput.Series(it)) },
                                 contentPadding = PaddingValues(
                                     horizontal = 12.dp,
                                     vertical = 4.dp,

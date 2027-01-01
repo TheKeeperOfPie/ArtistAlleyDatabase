@@ -19,8 +19,10 @@ import com.thekeeperofpie.artistalleydatabase.alley.edit.images.ImageUtils
 import com.thekeeperofpie.artistalleydatabase.alley.edit.lastviewed.LastViewedConnection
 import com.thekeeperofpie.artistalleydatabase.alley.edit.tags.EditTagAutocomplete
 import com.thekeeperofpie.artistalleydatabase.alley.links.LinkModel
+import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchInput
 import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistDatabaseEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.network.BackendRequest
+import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesInput
 import com.thekeeperofpie.artistalleydatabase.inject.NavigatorScope
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
 import com.thekeeperofpie.artistalleydatabase.utils.ConsoleLogger
@@ -134,8 +136,8 @@ class ArtistEditViewModel(
                 this@ArtistEditViewModel.artist.value = artist
                 state.artistFormState.applyDatabaseEntry(
                     artist = artist,
-                    seriesById = tagAutocomplete.seriesById.first(),
-                    merchById = tagAutocomplete.merchById.first(),
+                    seriesById = tagAutocomplete.seriesByUuid.first(),
+                    merchById = tagAutocomplete.merchByUuid.first(),
                     mergeBehavior = FormMergeBehavior.REPLACE,
                 )
                 state.artistFormState.images
@@ -156,7 +158,9 @@ class ArtistEditViewModel(
     }
 
     fun seriesPredictions(query: String) = tagAutocomplete.seriesPredictions(query)
+        .mapLatest { it.map { SeriesInput.Series(it) } }
     fun merchPredictions(query: String) = tagAutocomplete.merchPredictions(query)
+        .mapLatest { it.map { MerchInput.Merch(it) } }
 
     fun onClickSave() = saveTask.triggerAuto { captureDatabaseEntry(false) }
     fun onClickDone() = saveTask.triggerManual { captureDatabaseEntry(true) }
@@ -183,10 +187,10 @@ class ArtistEditViewModel(
         if (fieldState.isEmpty()) return
         val previousYearData = previousYearData.value ?: return
         val seriesById =
-            tagAutocomplete.seriesById.replayCache.firstOrNull()?.takeIf { it.isNotEmpty() }
+            tagAutocomplete.seriesByUuid.replayCache.firstOrNull()?.takeIf { it.isNotEmpty() }
                 ?: return
         val merchById =
-            tagAutocomplete.merchById.replayCache.firstOrNull()?.takeIf { it.isNotEmpty() }
+            tagAutocomplete.merchByUuid.replayCache.firstOrNull()?.takeIf { it.isNotEmpty() }
                 ?: return
 
         val formEntry = artistFormState.captureDatabaseEntry(
@@ -280,8 +284,8 @@ class ArtistEditViewModel(
                         if (!isManual) {
                             state.artistFormState.applyDatabaseEntry(
                                 artist = updatedArtist,
-                                seriesById = tagAutocomplete.seriesById.first(),
-                                merchById = tagAutocomplete.merchById.first(),
+                                seriesById = tagAutocomplete.seriesByUuid.first(),
+                                merchById = tagAutocomplete.merchByUuid.first(),
                             )
                         }
                     }

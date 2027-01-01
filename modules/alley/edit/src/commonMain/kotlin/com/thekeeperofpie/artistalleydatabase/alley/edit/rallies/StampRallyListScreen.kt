@@ -63,6 +63,7 @@ import com.thekeeperofpie.artistalleydatabase.icons.filled.Add
 import com.thekeeperofpie.artistalleydatabase.icons.filled.Clear
 import com.thekeeperofpie.artistalleydatabase.icons.filled.Refresh
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
 import com.thekeeperofpie.artistalleydatabase.utils_compose.DisplayConstants
 import com.thekeeperofpie.artistalleydatabase.utils_compose.EnterAlwaysTopAppBarHeightChange
 import com.thekeeperofpie.artistalleydatabase.utils_compose.StaticSearchBar
@@ -85,7 +86,7 @@ internal object StampRallyListScreen {
             create(it.createSavedStateHandle())
         },
     ) {
-        val seriesById by viewModel.tagAutocomplete.seriesById.collectAsStateWithLifecycle()
+        val seriesById by viewModel.tagAutocomplete.seriesByUuid.collectAsStateWithLifecycle()
         StampRallyListScreen(
             state = viewModel.state,
             seriesById = { seriesById },
@@ -98,7 +99,7 @@ internal object StampRallyListScreen {
     @Composable
     operator fun invoke(
         state: State,
-        seriesById: () -> Map<String, SeriesInfo>,
+        seriesById: () -> Map<SeriesId, SeriesInfo>,
         onRefresh: () -> Unit,
         onAddStampRally: () -> Unit,
         onEditStampRally: (id: String) -> Unit,

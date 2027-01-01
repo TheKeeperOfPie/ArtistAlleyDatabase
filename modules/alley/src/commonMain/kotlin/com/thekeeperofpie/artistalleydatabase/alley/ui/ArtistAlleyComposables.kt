@@ -123,6 +123,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.fullName
 import com.thekeeperofpie.artistalleydatabase.alley.models.MerchInfo
 import com.thekeeperofpie.artistalleydatabase.alley.models.SeriesInfo
 import com.thekeeperofpie.artistalleydatabase.alley.secrets.BuildKonfig
+import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesInput
 import com.thekeeperofpie.artistalleydatabase.alley.shortName
 import com.thekeeperofpie.artistalleydatabase.alley.utils.end
 import com.thekeeperofpie.artistalleydatabase.alley.utils.start
@@ -807,7 +808,7 @@ fun AlleyTagAutocompleteSearchBar(
                 ) { series ->
                     SeriesPrediction(
                         query = query.text.toString(),
-                        series = series,
+                        series = SeriesInput.Series(series),
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable {

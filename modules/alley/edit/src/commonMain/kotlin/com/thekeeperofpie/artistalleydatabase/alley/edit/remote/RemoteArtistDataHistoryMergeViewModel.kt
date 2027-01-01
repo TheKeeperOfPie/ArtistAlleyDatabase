@@ -65,8 +65,8 @@ class RemoteArtistDataHistoryMergeViewModel(
                     ArtistFormState(Uuid.parse(artist.id))
                         .applyDatabaseEntry(
                             artist = artist,
-                            seriesById = tagAutocomplete.seriesById.first(),
-                            merchById = tagAutocomplete.merchById.first(),
+                            seriesById = tagAutocomplete.seriesByUuid.first(),
+                            merchById = tagAutocomplete.merchByUuid.first(),
                             mergeBehavior = FormMergeBehavior.REPLACE,
                         ) to entryInfo
                 }

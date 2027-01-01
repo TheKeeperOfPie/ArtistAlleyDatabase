@@ -39,8 +39,8 @@ internal object RemoteArtistDataHistoryMergeScreen {
     ) {
         val entry by viewModel.entry.collectAsStateWithLifecycle()
         val entryInfo by viewModel.entryInfo.collectAsStateWithLifecycle()
-        val seriesById by viewModel.tagAutocomplete.seriesById.collectAsStateWithLifecycle()
-        val merchById by viewModel.tagAutocomplete.merchById.collectAsStateWithLifecycle()
+        val seriesById by viewModel.tagAutocomplete.seriesByUuid.collectAsStateWithLifecycle()
+        val merchById by viewModel.tagAutocomplete.merchByUuid.collectAsStateWithLifecycle()
         val snackbarHostState = remember { SnackbarHostState() }
         val saveTaskState = viewModel.saveTaskState
         RemoteArtistDataMergeScreen(

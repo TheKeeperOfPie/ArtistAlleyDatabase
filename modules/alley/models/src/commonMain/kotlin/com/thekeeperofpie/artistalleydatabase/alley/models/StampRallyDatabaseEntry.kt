@@ -99,5 +99,5 @@ fun StampRallyDatabaseEntry.toStampRallySummary() = StampRallySummary(
     fandom = fandom,
     hostTable = hostTable,
     tables = tables,
-    series = series,
+    series = seriesIds,
 )
