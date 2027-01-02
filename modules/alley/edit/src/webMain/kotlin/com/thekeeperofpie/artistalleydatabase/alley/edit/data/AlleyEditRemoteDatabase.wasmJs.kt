@@ -45,6 +45,8 @@ import io.ktor.websocket.Frame
 import io.ktor.websocket.readText
 import kotlinx.browser.window
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -159,6 +161,7 @@ actual class AlleyEditRemoteDatabase(
                     )
                 )!!
             } catch (t: Throwable) {
+                currentCoroutineContext().ensureActive()
                 t.printStackTrace()
                 BackendRequest.ArtistSave.Response.Failed(t.message.orEmpty())
             }
@@ -172,6 +175,7 @@ actual class AlleyEditRemoteDatabase(
             try {
                 sendRequest(BackendRequest.ArtistDelete(dataYear, expected))!!
             } catch (t: Throwable) {
+                currentCoroutineContext().ensureActive()
                 t.printStackTrace()
                 BackendRequest.ArtistDelete.Response.Failed(t.message.orEmpty())
             }
@@ -193,6 +197,7 @@ actual class AlleyEditRemoteDatabase(
                 )
             )!!
         } catch (t: Throwable) {
+            currentCoroutineContext().ensureActive()
             t.printStackTrace()
             BackendRequest.UploadImageUrls.Response.Failed(t.message.orEmpty())
         }
@@ -212,6 +217,7 @@ actual class AlleyEditRemoteDatabase(
             try {
                 sendRequest(BackendRequest.SeriesSave(initial = initial, updated = updated))!!
             } catch (t: Throwable) {
+                currentCoroutineContext().ensureActive()
                 t.printStackTrace()
                 BackendRequest.SeriesSave.Response.Failed(t.message.orEmpty())
             }
@@ -222,6 +228,7 @@ actual class AlleyEditRemoteDatabase(
             try {
                 sendRequest(BackendRequest.SeriesDelete(expected))!!
             } catch (t: Throwable) {
+                currentCoroutineContext().ensureActive()
                 t.printStackTrace()
                 BackendRequest.SeriesDelete.Response.Failed(t.message.orEmpty())
             }
@@ -241,6 +248,7 @@ actual class AlleyEditRemoteDatabase(
             try {
                 sendRequest(BackendRequest.MerchSave(initial = initial, updated = updated))!!
             } catch (t: Throwable) {
+                currentCoroutineContext().ensureActive()
                 t.printStackTrace()
                 BackendRequest.MerchSave.Response.Failed(t.message.orEmpty())
             }
@@ -251,6 +259,7 @@ actual class AlleyEditRemoteDatabase(
             try {
                 sendRequest(BackendRequest.MerchDelete(expected))!!
             } catch (t: Throwable) {
+                currentCoroutineContext().ensureActive()
                 t.printStackTrace()
                 BackendRequest.MerchDelete.Response.Failed(t.message.orEmpty())
             }
@@ -278,6 +287,7 @@ actual class AlleyEditRemoteDatabase(
 
                 formLink(accessKey)
             } catch (t: Throwable) {
+                currentCoroutineContext().ensureActive()
                 t.printStackTrace()
                 null
             }
@@ -288,6 +298,7 @@ actual class AlleyEditRemoteDatabase(
             try {
                 sendRequest(BackendRequest.ArtistFormQueue(dataYear)) ?: emptyList()
             } catch (t: Throwable) {
+                currentCoroutineContext().ensureActive()
                 t.printStackTrace()
                 emptyList()
             }
@@ -298,6 +309,7 @@ actual class AlleyEditRemoteDatabase(
             try {
                 sendRequest(BackendRequest.ArtistFormHistory(dataYear)) ?: emptyList()
             } catch (t: Throwable) {
+                currentCoroutineContext().ensureActive()
                 t.printStackTrace()
                 emptyList()
             }
@@ -311,6 +323,7 @@ actual class AlleyEditRemoteDatabase(
             try {
                 sendRequest(BackendRequest.ArtistWithFormEntry(dataYear, artistId))
             } catch (t: Throwable) {
+                currentCoroutineContext().ensureActive()
                 t.printStackTrace()
                 null
             }
@@ -331,6 +344,7 @@ actual class AlleyEditRemoteDatabase(
                     )
                 )
             } catch (t: Throwable) {
+                currentCoroutineContext().ensureActive()
                 t.printStackTrace()
                 null
             }
@@ -353,6 +367,7 @@ actual class AlleyEditRemoteDatabase(
                     )
                 ) ?: BackendRequest.ArtistCommitForm.Response.Failed("Failed to commit form diff")
             } catch (t: Throwable) {
+                currentCoroutineContext().ensureActive()
                 t.printStackTrace()
                 BackendRequest.ArtistCommitForm.Response.Failed(t.message.orEmpty())
             }
@@ -373,6 +388,7 @@ actual class AlleyEditRemoteDatabase(
                 )
                 formLink(accessKey)
             } catch (t: Throwable) {
+                currentCoroutineContext().ensureActive()
                 t.printStackTrace()
                 null
             }
@@ -419,6 +435,7 @@ actual class AlleyEditRemoteDatabase(
                     )
                 )!!
             } catch (t: Throwable) {
+                currentCoroutineContext().ensureActive()
                 t.printStackTrace()
                 BackendRequest.StampRallySave.Response.Failed(t.message.orEmpty())
             }
@@ -432,6 +449,7 @@ actual class AlleyEditRemoteDatabase(
             try {
                 sendRequest(BackendRequest.StampRallyDelete(dataYear, expected))!!
             } catch (t: Throwable) {
+                currentCoroutineContext().ensureActive()
                 t.printStackTrace()
                 BackendRequest.StampRallyDelete.Response.Failed(t.message.orEmpty())
             }
@@ -454,6 +472,7 @@ actual class AlleyEditRemoteDatabase(
                     )
                 )!!
             } catch (t: Throwable) {
+                currentCoroutineContext().ensureActive()
                 t.printStackTrace()
                 BackendRequest.StampRallyDeleteFromForm.Response.Failed(t.message.orEmpty())
             }
@@ -464,6 +483,7 @@ actual class AlleyEditRemoteDatabase(
             try {
                 sendRequest(BackendRequest.StampRallyFormQueue) ?: emptyList()
             } catch (t: Throwable) {
+                currentCoroutineContext().ensureActive()
                 t.printStackTrace()
                 emptyList()
             }
@@ -474,6 +494,7 @@ actual class AlleyEditRemoteDatabase(
             try {
                 sendRequest(BackendRequest.StampRallyFormHistory) ?: emptyList()
             } catch (t: Throwable) {
+                currentCoroutineContext().ensureActive()
                 t.printStackTrace()
                 emptyList()
             }
@@ -494,6 +515,7 @@ actual class AlleyEditRemoteDatabase(
                     )
                 )
             } catch (t: Throwable) {
+                currentCoroutineContext().ensureActive()
                 t.printStackTrace()
                 null
             }
@@ -516,6 +538,7 @@ actual class AlleyEditRemoteDatabase(
                     )
                 )
             } catch (t: Throwable) {
+                currentCoroutineContext().ensureActive()
                 t.printStackTrace()
                 null
             }
@@ -541,6 +564,7 @@ actual class AlleyEditRemoteDatabase(
                 )
                     ?: BackendRequest.StampRallyCommitForm.Response.Failed("Failed to commit form diff")
             } catch (t: Throwable) {
+                currentCoroutineContext().ensureActive()
                 t.printStackTrace()
                 BackendRequest.StampRallyCommitForm.Response.Failed(t.message.orEmpty())
             }
@@ -551,6 +575,7 @@ actual class AlleyEditRemoteDatabase(
             try {
                 sendRequest(BackendRequest.RemoteArtistData(dataYear = dataYear))
             } catch (t: Throwable) {
+                currentCoroutineContext().ensureActive()
                 t.printStackTrace()
                 null
             } ?: emptyList()
@@ -564,6 +589,7 @@ actual class AlleyEditRemoteDatabase(
             try {
                 sendRequest(BackendRequest.RemoteArtistDataEntry(dataYear = dataYear, id = id))
             } catch (t: Throwable) {
+                currentCoroutineContext().ensureActive()
                 t.printStackTrace()
                 null
             }
@@ -576,6 +602,7 @@ actual class AlleyEditRemoteDatabase(
             try {
                 sendRequest(BackendRequest.RemoteArtistDataForDiff(dataYear = dataYear))
             } catch (t: Throwable) {
+                currentCoroutineContext().ensureActive()
                 t.printStackTrace()
                 null
             } ?: emptyMap()
@@ -586,6 +613,7 @@ actual class AlleyEditRemoteDatabase(
             try {
                 sendRequest(BackendRequest.RemoteArtistDataHistory(dataYear = dataYear))
             } catch (t: Throwable) {
+                currentCoroutineContext().ensureActive()
                 t.printStackTrace()
                 null
             } ?: emptyList()
@@ -606,6 +634,7 @@ actual class AlleyEditRemoteDatabase(
                     )
                 )
             } catch (t: Throwable) {
+                currentCoroutineContext().ensureActive()
                 t.printStackTrace()
                 null
             }
@@ -616,6 +645,7 @@ actual class AlleyEditRemoteDatabase(
             try {
                 sendRequest(BackendRequest.SubmitRemoteArtistData(dataYear = dataYear, data = data))
             } catch (t: Throwable) {
+                currentCoroutineContext().ensureActive()
                 t.printStackTrace()
             }
         }
@@ -640,6 +670,7 @@ actual class AlleyEditRemoteDatabase(
                     )
                 )!!
             } catch (t: Throwable) {
+                currentCoroutineContext().ensureActive()
                 t.printStackTrace()
                 BackendRequest.SaveRemoteArtistData.Response.Failed(t.message.orEmpty())
             }
@@ -650,6 +681,7 @@ actual class AlleyEditRemoteDatabase(
             try {
                 sendRequest(BackendRequest.QueueArtistCatalog(dataYear, artistId, booth, link))
             } catch (t: Throwable) {
+                currentCoroutineContext().ensureActive()
                 t.printStackTrace()
             }
         }
@@ -659,6 +691,7 @@ actual class AlleyEditRemoteDatabase(
             try {
                 sendRequest(BackendRequest.ArtistCatalogsQueue(dataYear))!!
             } catch (t: Throwable) {
+                currentCoroutineContext().ensureActive()
                 t.printStackTrace()
                 emptyList()
             }
@@ -673,6 +706,7 @@ actual class AlleyEditRemoteDatabase(
             try {
                 sendRequest(BackendRequest.QueueStampRally(dataYear, link, booths))
             } catch (t: Throwable) {
+                currentCoroutineContext().ensureActive()
                 t.printStackTrace()
             }
         }
@@ -682,6 +716,7 @@ actual class AlleyEditRemoteDatabase(
             try {
                 sendRequest(BackendRequest.DeleteStampRallyQueueEntry(dataYear, link))
             } catch (t: Throwable) {
+                currentCoroutineContext().ensureActive()
                 t.printStackTrace()
             }
         }
@@ -691,6 +726,7 @@ actual class AlleyEditRemoteDatabase(
             try {
                 sendRequest(BackendRequest.StampRalliesQueue(dataYear))!!
             } catch (t: Throwable) {
+                currentCoroutineContext().ensureActive()
                 t.printStackTrace()
                 emptyList()
             }
