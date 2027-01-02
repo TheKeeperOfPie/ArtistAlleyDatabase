@@ -176,9 +176,7 @@ object DebugTestData {
                     seriesConfirmed = seriesConfirmed,
                     seriesConfirmedIds = seriesConfirmed.mapNotNull { seriesByLegacyId[it] },
                     merchConfirmed = merchConfirmed,
-                    merchConfirmedIds = merchConfirmed.mapNotNull { merchByLegacyId[it] }.also {
-                        println("merchConfirmedIds = $it")
-                    },
+                    merchConfirmedIds = merchConfirmed.mapNotNull { merchByLegacyId[it] },
                 )
             },
         )

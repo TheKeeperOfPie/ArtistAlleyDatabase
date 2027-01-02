@@ -103,19 +103,35 @@ internal object BackendUtils {
             ),
             seriesInferred = ListDiff.diffList(
                 formEntry.beforeSeriesInferred,
-                formEntry.afterSeriesInferred
+                formEntry.afterSeriesInferred,
+            ),
+            seriesInferredIds = ListDiff.diffList(
+                formEntry.beforeSeriesInferredIds,
+                formEntry.afterSeriesInferredIds,
             ),
             seriesConfirmed = ListDiff.diffList(
                 formEntry.beforeSeriesConfirmed,
                 formEntry.afterSeriesConfirmed
             ),
+            seriesConfirmedIds = ListDiff.diffList(
+                formEntry.beforeSeriesConfirmedIds,
+                formEntry.afterSeriesConfirmedIds,
+            ),
             merchInferred = ListDiff.diffList(
                 formEntry.beforeMerchInferred,
-                formEntry.afterMerchInferred
+                formEntry.afterMerchInferred,
+            ),
+            merchInferredIds = ListDiff.diffList(
+                formEntry.beforeMerchInferredIds,
+                formEntry.afterMerchInferredIds,
             ),
             merchConfirmed = ListDiff.diffList(
                 formEntry.beforeMerchConfirmed,
                 formEntry.afterMerchConfirmed
+            ),
+            merchConfirmedIds = ListDiff.diffList(
+                formEntry.beforeMerchConfirmedIds,
+                formEntry.afterMerchConfirmedIds,
             ),
             formNotes = formEntry.formNotes.orEmpty(),
             timestamp = formEntry.timestamp,
@@ -151,15 +167,15 @@ internal object BackendUtils {
                 .takeIf { it != formEntry.beforeNotes.orEmpty() },
             socialLinks = ListDiff.diffList(
                 formEntry.beforeSocialLinks,
-                formEntry.afterSocialLinks
+                formEntry.afterSocialLinks,
             ),
             storeLinks = ListDiff.diffList(
                 formEntry.beforeStoreLinks,
-                formEntry.afterStoreLinks
+                formEntry.afterStoreLinks,
             ),
             portfolioLinks = ListDiff.diffList(
                 formEntry.beforePortfolioLinks,
-                formEntry.afterPortfolioLinks
+                formEntry.afterPortfolioLinks,
             ),
             catalogLinks = ListDiff.diffList(
                 formEntry.beforeCatalogLinks,
@@ -167,23 +183,39 @@ internal object BackendUtils {
             ),
             commissions = ListDiff.diffList(
                 formEntry.beforeCommissions,
-                formEntry.afterCommissions
+                formEntry.afterCommissions,
             ),
             seriesInferred = ListDiff.diffList(
                 formEntry.beforeSeriesInferred,
-                formEntry.afterSeriesInferred
+                formEntry.afterSeriesInferred,
+            ),
+            seriesInferredIds = ListDiff.diffList(
+                formEntry.beforeSeriesInferredIds,
+                formEntry.afterSeriesInferredIds,
             ),
             seriesConfirmed = ListDiff.diffList(
                 formEntry.beforeSeriesConfirmed,
-                formEntry.afterSeriesConfirmed
+                formEntry.afterSeriesConfirmed,
+            ),
+            seriesConfirmedIds = ListDiff.diffList(
+                formEntry.beforeSeriesConfirmedIds,
+                formEntry.afterSeriesConfirmedIds,
             ),
             merchInferred = ListDiff.diffList(
                 formEntry.beforeMerchInferred,
-                formEntry.afterMerchInferred
+                formEntry.afterMerchInferred,
+            ),
+            merchInferredIds = ListDiff.diffList(
+                formEntry.beforeMerchInferredIds,
+                formEntry.afterMerchInferredIds,
             ),
             merchConfirmed = ListDiff.diffList(
                 formEntry.beforeMerchConfirmed,
-                formEntry.afterMerchConfirmed
+                formEntry.afterMerchConfirmed,
+            ),
+            merchConfirmedIds = ListDiff.diffList(
+                formEntry.beforeMerchConfirmedIds,
+                formEntry.afterMerchConfirmedIds,
             ),
             formNotes = formEntry.formNotes.orEmpty(),
             timestamp = formEntry.timestamp,

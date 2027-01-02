@@ -68,7 +68,8 @@ actual class AlleyEditRemoteDatabase(
     private var remoteArtistData = mutableMapOf<DataYear, List<ArtistRemoteEntry>>()
     private var remoteArtistDataHistory = mutableMapOf<DataYear, List<ArtistRemoteEntry>>()
 
-    private var artistCatalogsQueue = mutableMapOf<DataYear, MutableList<Triple<Uuid, String, String>>>()
+    private var artistCatalogsQueue =
+        mutableMapOf<DataYear, MutableList<Triple<Uuid, String, String>>>()
     private var stampRallyLinksQueue = mutableMapOf<DataYear, MutableList<StampRallyQueueEntry>>()
 
     private val simulatedLatency = 1.seconds
@@ -581,7 +582,12 @@ actual class AlleyEditRemoteDatabase(
         return BackendRequest.SaveRemoteArtistData.Response.Success
     }
 
-    actual suspend fun queueArtistCatalog(dataYear: DataYear, artistId: Uuid, booth: String, link: String?) {
+    actual suspend fun queueArtistCatalog(
+        dataYear: DataYear,
+        artistId: Uuid,
+        booth: String,
+        link: String?,
+    ) {
         val list = artistCatalogsQueue.getOrPut(dataYear) { mutableListOf() }
         if (link == null) {
             list.removeIf { it.first == artistId }
@@ -652,20 +658,33 @@ actual class AlleyEditRemoteDatabase(
             storeLinks = ListDiff.diffList(before.storeLinks, after.storeLinks),
             portfolioLinks = ListDiff.diffList(
                 before.portfolioLinks,
-                after.portfolioLinks
+                after.portfolioLinks,
             ),
             catalogLinks = ListDiff.diffList(before.catalogLinks, after.catalogLinks),
             commissions = ListDiff.diffList(before.commissions, after.commissions),
             seriesInferred = ListDiff.diffList(
                 before.seriesInferred,
-                after.seriesInferred
+                after.seriesInferred,
+            ),
+            seriesInferredIds = ListDiff.diffList(
+                before.seriesInferredIds,
+                after.seriesInferredIds,
             ),
             seriesConfirmed =
                 ListDiff.diffList(before.seriesConfirmed, after.seriesConfirmed),
+            seriesConfirmedIds = ListDiff.diffList(
+                before.seriesConfirmedIds,
+                after.seriesConfirmedIds,
+            ),
             merchInferred = ListDiff.diffList(before.merchInferred, after.merchInferred),
+            merchInferredIds = ListDiff.diffList(before.merchInferredIds, after.merchInferredIds),
             merchConfirmed = ListDiff.diffList(
                 before.merchConfirmed,
-                after.merchConfirmed
+                after.merchConfirmed,
+            ),
+            merchConfirmedIds = ListDiff.diffList(
+                before.merchConfirmedIds,
+                after.merchConfirmedIds,
             ),
             formNotes = formNotes,
             timestamp = timestamp,

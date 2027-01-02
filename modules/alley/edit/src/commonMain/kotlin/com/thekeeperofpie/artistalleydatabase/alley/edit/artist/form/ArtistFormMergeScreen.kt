@@ -118,7 +118,9 @@ internal object ArtistFormMergeScreen {
     ) {
         val artistWithFormEntry by viewModel.entry.collectAsStateWithLifecycle()
         val seriesById by viewModel.tagAutocomplete.seriesByUuid.collectAsStateWithLifecycle()
+        val seriesByLegacyId by viewModel.tagAutocomplete.seriesById.collectAsStateWithLifecycle()
         val merchById by viewModel.tagAutocomplete.merchByUuid.collectAsStateWithLifecycle()
+        val merchByLegacyId by viewModel.tagAutocomplete.merchById.collectAsStateWithLifecycle()
         val snackbarHostState = remember { SnackbarHostState() }
         val saveTaskState = viewModel.saveTaskState
         ArtistFormMergeScreen(
@@ -128,7 +130,9 @@ internal object ArtistFormMergeScreen {
             entry = { artistWithFormEntry?.run { artist to formDiff } },
             saving = { saveTaskState.showBlockingLoadingIndicator },
             seriesById = { seriesById },
+            seriesByLegacyId = { seriesByLegacyId },
             merchById = { merchById },
+            merchByLegacyId = { merchByLegacyId },
             onClickBack = onClickBack,
             onClickSave = {
                 viewModel.onClickSave(
@@ -183,7 +187,9 @@ internal object ArtistFormMergeScreen {
         entry: () -> Pair<ArtistDatabaseEntry.Impl, ArtistEntryDiff>?,
         saving: () -> Boolean,
         seriesById: () -> Map<SeriesId, SeriesInfo>,
+        seriesByLegacyId: () -> Map<String, SeriesInfo>,
         merchById: () -> Map<MerchId, MerchInfo>,
+        merchByLegacyId: () -> Map<String, MerchInfo>,
         onClickBack: (force: Boolean) -> Unit,
         onClickSave: (ArtistFormState.CapturedState) -> Unit,
         onClickSaveAndEdit: (ArtistFormState.CapturedState) -> Unit?,
@@ -191,15 +197,21 @@ internal object ArtistFormMergeScreen {
         val buildConfig = LocalBuildConfig.current
         val entry = entry()
         val fieldState = rememberFieldState(entry()?.second)
-        val artistFormState by remember(buildConfig, entry, fieldState, seriesById, merchById) {
+        val seriesById = seriesById()
+        val seriesByLegacyId = seriesByLegacyId()
+        val merchById = merchById()
+        val merchByLegacyId = merchByLegacyId()
+        val artistFormState by remember(buildConfig, entry, fieldState, seriesById, merchById, seriesByLegacyId, merchByLegacyId) {
             derivedStateOf {
                 val entry = entry() ?: return@derivedStateOf null
-                val (initialArtist, formDiff) = entry
+                val [initialArtist, formDiff] = entry
                 fieldState.applyChanges(
                     isDebug = buildConfig.isDebug,
                     base = initialArtist,
-                    seriesById = seriesById(),
-                    merchById = merchById(),
+                    seriesById = seriesById,
+                    seriesByLegacyId = seriesByLegacyId,
+                    merchById = merchById,
+                    merchByLegacyId = merchByLegacyId,
                     diff = formDiff,
                 )
             }
@@ -282,8 +294,8 @@ internal object ArtistFormMergeScreen {
                                 initialArtist = { initialArtist },
                                 artistFormState = artistFormState,
                                 formTimestamp = entry()?.second?.timestamp,
-                                seriesById = seriesById,
-                                merchById = merchById,
+                                seriesById = { seriesById },
+                                merchById = { merchById },
                             )
                         },
                         secondary = { fieldsList() },
@@ -457,7 +469,9 @@ internal object ArtistFormMergeScreen {
             isDebug: Boolean,
             base: ArtistDatabaseEntry.Impl,
             seriesById: Map<SeriesId, SeriesInfo>,
+            seriesByLegacyId: Map<String, SeriesInfo>,
             merchById: Map<MerchId, MerchInfo>,
+            merchByLegacyId: Map<String, MerchInfo>,
             diff: ArtistEntryDiff,
         ): ArtistFormState {
             fun <T> applyDiff(
@@ -482,6 +496,30 @@ internal object ArtistFormMergeScreen {
                 return base.sortedBy { diff?.after?.indexOf(it) }
             }
 
+            val seriesInferred = applyDiff(
+                base.seriesInferred,
+                diff.seriesInferred,
+                ArtistField.SERIES_INFERRED_ADDED,
+                ArtistField.SERIES_INFERRED_REMOVED,
+            )
+            val seriesConfirmed = applyDiff(
+                base.seriesConfirmed,
+                diff.seriesConfirmed,
+                ArtistField.SERIES_CONFIRMED_ADDED,
+                ArtistField.SERIES_CONFIRMED_REMOVED,
+            )
+            val merchInferred = applyDiff(
+                base.merchInferred,
+                diff.merchInferred,
+                ArtistField.MERCH_INFERRED_ADDED,
+                ArtistField.MERCH_INFERRED_REMOVED,
+            )
+            val merchConfirmed = applyDiff(
+                base.merchConfirmed,
+                diff.merchConfirmed,
+                ArtistField.MERCH_CONFIRMED_ADDED,
+                ArtistField.MERCH_CONFIRMED_REMOVED,
+            )
             val artist = base.copy(
                 _images = applyDiff(
                     base.images,
@@ -528,30 +566,14 @@ internal object ArtistFormMergeScreen {
                     ArtistField.COMMISSIONS_ADDED,
                     ArtistField.COMMISSIONS_REMOVED,
                 ),
-                seriesInferred = applyDiff(
-                    base.seriesInferred,
-                    diff.seriesInferred,
-                    ArtistField.SERIES_INFERRED_ADDED,
-                    ArtistField.SERIES_INFERRED_REMOVED,
-                ),
-                seriesConfirmed = applyDiff(
-                    base.seriesConfirmed,
-                    diff.seriesConfirmed,
-                    ArtistField.SERIES_CONFIRMED_ADDED,
-                    ArtistField.SERIES_CONFIRMED_REMOVED,
-                ),
-                merchInferred = applyDiff(
-                    base.merchInferred,
-                    diff.merchInferred,
-                    ArtistField.MERCH_INFERRED_ADDED,
-                    ArtistField.MERCH_INFERRED_REMOVED,
-                ),
-                merchConfirmed = applyDiff(
-                    base.merchConfirmed,
-                    diff.merchConfirmed,
-                    ArtistField.MERCH_CONFIRMED_ADDED,
-                    ArtistField.MERCH_CONFIRMED_REMOVED,
-                ),
+                seriesInferred = seriesInferred,
+                seriesInferredIds = seriesInferred.mapNotNull { seriesByLegacyId[it]?.seriesId },
+                seriesConfirmed = seriesConfirmed,
+                seriesConfirmedIds = seriesConfirmed.mapNotNull { seriesByLegacyId[it]?.seriesId },
+                merchInferred = merchInferred,
+                merchInferredIds = merchInferred.mapNotNull { merchByLegacyId[it]?.merchId },
+                merchConfirmed = merchConfirmed,
+                merchConfirmedIds = merchConfirmed.mapNotNull { merchByLegacyId[it]?.merchId },
             )
             return ArtistFormState()
                 .applyDatabaseEntry(

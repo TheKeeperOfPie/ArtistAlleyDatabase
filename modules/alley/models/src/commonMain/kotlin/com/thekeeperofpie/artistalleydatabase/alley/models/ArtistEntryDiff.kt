@@ -1,6 +1,8 @@
 package com.thekeeperofpie.artistalleydatabase.alley.models
 
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DatabaseImage
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.MerchId
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
 import kotlinx.serialization.Serializable
 import kotlin.time.Instant
 
@@ -18,9 +20,13 @@ data class ArtistEntryDiff(
     val catalogLinks: ListDiff<String>?,
     val commissions: ListDiff<String>?,
     val seriesInferred: ListDiff<String>?,
+    val seriesInferredIds: ListDiff<SeriesId>?,
     val seriesConfirmed: ListDiff<String>?,
+    val seriesConfirmedIds: ListDiff<SeriesId>?,
     val merchInferred: ListDiff<String>?,
+    val merchInferredIds: ListDiff<MerchId>?,
     val merchConfirmed: ListDiff<String>?,
+    val merchConfirmedIds: ListDiff<MerchId>?,
     val formNotes: String,
     val timestamp: Instant,
 )

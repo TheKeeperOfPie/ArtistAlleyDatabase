@@ -103,14 +103,14 @@ object ColumnAdapters {
         override fun encode(value: Map<String, DatabaseImage>) = Json.encodeToString(value)
     }
 
-    private val listSeriesIdAdapter = object : ColumnAdapter<List<SeriesId>, String> {
+    val listSeriesIdAdapter = object : ColumnAdapter<List<SeriesId>, String> {
         override fun decode(databaseValue: String) =
             Json.decodeFromString<List<SeriesId>>(databaseValue)
 
         override fun encode(value: List<SeriesId>) = Json.encodeToString(value)
     }
 
-    private val listMerchIdAdapter = object : ColumnAdapter<List<MerchId>, String> {
+    val listMerchIdAdapter = object : ColumnAdapter<List<MerchId>, String> {
         override fun decode(databaseValue: String) =
             Json.decodeFromString<List<MerchId>>(databaseValue)
 
