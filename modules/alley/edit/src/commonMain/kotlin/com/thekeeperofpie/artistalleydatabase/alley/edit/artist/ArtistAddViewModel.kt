@@ -10,7 +10,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.edit.data.AlleyEditDatabase
 import com.thekeeperofpie.artistalleydatabase.alley.edit.images.EditImage
 import com.thekeeperofpie.artistalleydatabase.alley.edit.tags.EditTagAutocomplete
 import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchInput
-import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistDatabaseEntry
+import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistBackendEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.network.BackendRequest
 import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesInput
 import com.thekeeperofpie.artistalleydatabase.inject.NavigatorScope
@@ -71,16 +71,16 @@ class ArtistAddViewModel(
     private fun captureDatabaseEntry(
         isManual: Boolean,
     ): Pair<ArtistFormState.CapturedState, Boolean> = state.artistFormState
-        .captureDatabaseEntry(dataYear = dataYear, verifiedArtist = false) to isManual
+        .captureBackendEntry(dataYear = dataYear, verifiedArtist = false) to isManual
 
     private suspend fun save(pair: Pair<ArtistFormState.CapturedState, Boolean>) =
         withContext(dispatchers.io) {
             val [capturedState, isManual] = pair
 
             // TODO: Adding with images doesn't work
-            (val profileImage, val images, val databaseEntry = artist) = capturedState
+            val (profileImage, images, artist) = capturedState
 
-            val hasChanged = ArtistDatabaseEntry.hasChanged(null, databaseEntry)
+            val hasChanged = ArtistBackendEntry.hasChanged(null, artist)
             if (!isManual &&
                 !hasChanged &&
                 profileImage !is EditImage.LocalImage &&
@@ -92,12 +92,12 @@ class ArtistAddViewModel(
             database.saveArtist(
                 dataYear = dataYear,
                 initial = null,
-                updated = databaseEntry,
+                updated = artist,
             ).also {
                 if (it is BackendRequest.ArtistSave.Response.Success) {
                     if (!isManual) {
-                        state.artistFormState.applyDatabaseEntry(
-                            artist = databaseEntry,
+                        state.artistFormState.applyBackendEntry(
+                            artist = artist,
                             seriesById = tagAutocomplete.seriesByUuid.first(),
                             merchById = tagAutocomplete.merchByUuid.first(),
                         )

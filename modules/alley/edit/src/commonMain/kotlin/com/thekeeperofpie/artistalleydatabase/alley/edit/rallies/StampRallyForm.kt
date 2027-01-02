@@ -72,14 +72,13 @@ import com.thekeeperofpie.artistalleydatabase.alley.edit.ui.ShowRevertIconButton
 import com.thekeeperofpie.artistalleydatabase.alley.edit.ui.rememberListRevertDialogState
 import com.thekeeperofpie.artistalleydatabase.alley.links.LinkModel
 import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchInput
-import com.thekeeperofpie.artistalleydatabase.alley.merch.merchInputs
-import com.thekeeperofpie.artistalleydatabase.alley.merch.prizeMerchInputs
+import com.thekeeperofpie.artistalleydatabase.alley.merch.toInput
 import com.thekeeperofpie.artistalleydatabase.alley.models.ImageUploadUtils
 import com.thekeeperofpie.artistalleydatabase.alley.models.MerchInfo
 import com.thekeeperofpie.artistalleydatabase.alley.models.SeriesInfo
-import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyDatabaseEntry
+import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyBackendEntry
 import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesInput
-import com.thekeeperofpie.artistalleydatabase.alley.series.seriesInputs
+import com.thekeeperofpie.artistalleydatabase.alley.series.toInput
 import com.thekeeperofpie.artistalleydatabase.alley.ui.UnrecognizedTagIcon
 import com.thekeeperofpie.artistalleydatabase.entry.form.EntryForm2
 import com.thekeeperofpie.artistalleydatabase.entry.form.EntryForm2.rememberFocusState
@@ -118,7 +117,7 @@ object StampRallyForm {
     operator fun invoke(
         state: StampRallyFormState,
         errorState: StampRallyErrorState,
-        initialStampRally: () -> StampRallyDatabaseEntry?,
+        initialStampRally: () -> StampRallyBackendEntry?,
         seriesById: () -> Map<SeriesId, SeriesInfo>,
         seriesPredictions: suspend (String) -> Flow<List<SeriesInput>>,
         merchById: () -> Map<MerchId, MerchInfo>,
@@ -220,7 +219,7 @@ object StampRallyForm {
         state: StampRallyFormState,
         errorState: StampRallyErrorState,
         focusState: EntryForm2.FocusState,
-        initialStampRally: () -> StampRallyDatabaseEntry?,
+        initialStampRally: () -> StampRallyBackendEntry?,
         seriesById: () -> Map<SeriesId, SeriesInfo>,
         seriesPredictions: suspend (String) -> Flow<List<SeriesInput>>,
         merchById: () -> Map<MerchId, MerchInfo>,
@@ -233,7 +232,7 @@ object StampRallyForm {
         EntryForm2(forceLocked = forceLocked, focusState = focusState, modifier = modifier) {
             val scope = remember(this, initialStampRally) {
                 object : StampRallyFormScope(this) {
-                    override val initialStampRally: StampRallyDatabaseEntry?
+                    override val initialStampRally: StampRallyBackendEntry?
                         get() = initialStampRally()
                 }
             }
@@ -250,7 +249,7 @@ object StampRallyForm {
 abstract class StampRallyFormScope(
     entryFormScope: EntryFormScope,
 ) : EntryFormScope by entryFormScope {
-    abstract val initialStampRally: StampRallyDatabaseEntry?
+    abstract val initialStampRally: StampRallyBackendEntry?
 
     @Composable
     fun ImagesSection(
@@ -629,8 +628,8 @@ abstract class StampRallyFormScope(
         showUnknownIndicator: Boolean = true,
     ) {
         val seriesById = seriesById()
-        val initialSeries = remember(seriesById, initialStampRally?.series, initialStampRally?.seriesIds) {
-            initialStampRally?.seriesInputs(seriesById)
+        val initialSeries = remember(seriesById, initialStampRally?.series) {
+            initialStampRally?.series?.map { it.toInput(seriesById) }.orEmpty()
         }
 
         val listRevertDialogState = rememberListRevertDialogState(initialSeries)
@@ -659,8 +658,8 @@ abstract class StampRallyFormScope(
         merchPredictions: suspend (String) -> Flow<List<MerchInput>>,
     ) {
         val merchById = merchById()
-        val initialMerch = remember(merchById, initialStampRally?.prizeMerch, initialStampRally?.prizeMerchIds) {
-            initialStampRally?.prizeMerchInputs(merchById).orEmpty()
+        val initialMerch = remember(merchById, initialStampRally?.prizeMerch) {
+            initialStampRally?.prizeMerch?.map { it.toInput(merchById) }.orEmpty()
         }
         MerchSection(
             state = state,
@@ -682,8 +681,8 @@ abstract class StampRallyFormScope(
         labelText: StringResource = Res.string.alley_edit_stamp_rally_edit_merch_label,
     ) {
         val merchById = merchById()
-        val initialMerch = remember(merchById, initialStampRally?.merch, initialStampRally?.merchIds) {
-            initialStampRally?.merchInputs(merchById).orEmpty()
+        val initialMerch = remember(merchById, initialStampRally?.merch) {
+            initialStampRally?.merch?.map { it.toInput(merchById) }.orEmpty()
         }
         MerchSection(
             state = state,

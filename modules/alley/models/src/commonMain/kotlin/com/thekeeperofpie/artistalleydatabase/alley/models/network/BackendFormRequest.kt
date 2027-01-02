@@ -1,10 +1,10 @@
 package com.thekeeperofpie.artistalleydatabase.alley.models.network
 
-import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistDatabaseEntry
+import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistBackendEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistEntryDiff
 import com.thekeeperofpie.artistalleydatabase.alley.models.ImageFileData
 import com.thekeeperofpie.artistalleydatabase.alley.models.PresignedImageUrl
-import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyDatabaseEntry
+import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyBackendEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyEntryDiff
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
 import kotlinx.serialization.Serializable
@@ -24,8 +24,8 @@ sealed interface BackendFormRequest {
     data class Artist(val dataYear: DataYear) : BackendFormRequest, WithResponse<Artist.Response> {
         @Serializable
         data class Response(
-            val artist: ArtistDatabaseEntry.Impl,
-            val stampRallies: List<StampRallyDatabaseEntry>,
+            val artist: ArtistBackendEntry,
+            val stampRallies: List<StampRallyBackendEntry>,
             val artistFormDiff: ArtistEntryDiff?,
             val stampRallyFormDiffs: List<StampRallyEntryDiff>,
         )
@@ -35,10 +35,10 @@ sealed interface BackendFormRequest {
     data class ArtistSave(
         val nonce: Uuid,
         val dataYear: DataYear,
-        val beforeArtist: ArtistDatabaseEntry.Impl,
-        val afterArtist: ArtistDatabaseEntry.Impl,
-        val beforeStampRallies: List<StampRallyDatabaseEntry>,
-        val afterStampRallies: List<StampRallyDatabaseEntry>,
+        val beforeArtist: ArtistBackendEntry,
+        val afterArtist: ArtistBackendEntry,
+        val beforeStampRallies: List<StampRallyBackendEntry>,
+        val afterStampRallies: List<StampRallyBackendEntry>,
         val deletedRallyIds: List<String>,
         val formNotes: String,
     ) : BackendFormRequest, WithResponse<ArtistSave.Response> {
@@ -46,7 +46,7 @@ sealed interface BackendFormRequest {
         @Serializable
         sealed interface Response {
             @Serializable
-            data class Success(val stampRallies: List<StampRallyDatabaseEntry>) : Response
+            data class Success(val stampRallies: List<StampRallyBackendEntry>) : Response
 
             @Serializable
             data class Failed(val errorMessage: String) : Response

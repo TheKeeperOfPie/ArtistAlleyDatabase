@@ -88,14 +88,12 @@ import com.thekeeperofpie.artistalleydatabase.alley.edit.ui.rememberListRevertDi
 import com.thekeeperofpie.artistalleydatabase.alley.links.CommissionModel
 import com.thekeeperofpie.artistalleydatabase.alley.links.LinkModel
 import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchInput
-import com.thekeeperofpie.artistalleydatabase.alley.merch.confirmedMerchInputs
-import com.thekeeperofpie.artistalleydatabase.alley.merch.inferredMerchInputs
-import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistDatabaseEntry
+import com.thekeeperofpie.artistalleydatabase.alley.merch.toInput
+import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistBackendEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.MerchInfo
 import com.thekeeperofpie.artistalleydatabase.alley.models.SeriesInfo
 import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesInput
-import com.thekeeperofpie.artistalleydatabase.alley.series.confirmedSeriesInputs
-import com.thekeeperofpie.artistalleydatabase.alley.series.inferredSeriesInputs
+import com.thekeeperofpie.artistalleydatabase.alley.series.toInput
 import com.thekeeperofpie.artistalleydatabase.alley.ui.UnrecognizedTagIcon
 import com.thekeeperofpie.artistalleydatabase.entry.EntryLockState
 import com.thekeeperofpie.artistalleydatabase.entry.form.DropdownSection
@@ -140,7 +138,7 @@ import artistalleydatabase.modules.alley.generated.resources.Res as AlleyRes
 @LayoutScopeMarker
 @Immutable
 interface ArtistFormScope : EntryFormScope {
-    val initialArtist: ArtistDatabaseEntry.Impl?
+    val initialArtist: ArtistBackendEntry?
 
     @Composable
     fun PasteLinkSection(state: ArtistFormState.LinksState)
@@ -367,7 +365,7 @@ private abstract class ArtistFormScopeImpl(
     entryFormScope: EntryFormScope,
 ) : ArtistFormScope, EntryFormScope by entryFormScope {
 
-    abstract override val initialArtist: ArtistDatabaseEntry.Impl?
+    abstract override val initialArtist: ArtistBackendEntry?
 
     @Composable
     override fun PasteLinkSection(state: ArtistFormState.LinksState) {
@@ -437,7 +435,7 @@ private abstract class ArtistFormScopeImpl(
         forceLock: Boolean,
         errorText: (() -> String?)?,
     ) {
-        val revertDialogState = rememberRevertDialogState(initialArtist?.id)
+        val revertDialogState = rememberRevertDialogState(initialArtist?.id?.toString())
         SingleTextSection(
             state = state,
             headerText = { Text(stringResource(Res.string.alley_edit_artist_edit_id)) },
@@ -780,8 +778,8 @@ private abstract class ArtistFormScopeImpl(
         showUnknownIndicator: Boolean,
     ) {
         val seriesByIdMap = seriesById()
-        val initialInferred = remember(seriesByIdMap, initialArtist?.seriesInferred, initialArtist?.seriesInferredIds) {
-            initialArtist?.inferredSeriesInputs(seriesByIdMap)
+        val initialInferred = remember(seriesByIdMap, initialArtist?.seriesInferred) {
+            initialArtist?.seriesInferred?.map { it.toInput(seriesByIdMap) }.orEmpty()
         }
 
         val revertDialogStateInferred = rememberListRevertDialogState(initialInferred)
@@ -820,8 +818,8 @@ private abstract class ArtistFormScopeImpl(
         showUnknownIndicator: Boolean,
     ) {
         val seriesById = seriesById()
-        val initialConfirmed = remember(seriesById, initialArtist?.seriesConfirmed, initialArtist?.seriesConfirmedIds) {
-            initialArtist?.confirmedSeriesInputs(seriesById).orEmpty()
+        val initialConfirmed = remember(seriesById, initialArtist?.seriesConfirmed) {
+            initialArtist?.seriesConfirmed?.map { it.toInput(seriesById) }.orEmpty()
         }
         val revertDialogStateConfirmed = rememberListRevertDialogState(initialConfirmed)
         SeriesSection(
@@ -874,8 +872,8 @@ private abstract class ArtistFormScopeImpl(
         showUnknownIndicator: Boolean,
     ) {
         val merchByIdMap = merchById()
-        val initialInferred = remember(merchByIdMap, initialArtist?.merchInferred, initialArtist?.merchInferredIds) {
-            initialArtist?.inferredMerchInputs(merchByIdMap).orEmpty()
+        val initialInferred = remember(merchByIdMap, initialArtist?.merchInferred) {
+            initialArtist?.merchInferred?.map { it.toInput(merchByIdMap) }.orEmpty()
         }
         val listRevertDialogStateInferred = rememberListRevertDialogState(initialInferred)
         BasicMultiTextSection(
@@ -939,8 +937,8 @@ private abstract class ArtistFormScopeImpl(
         showUnknownIndicator: Boolean,
     ) {
         val merchById = merchById()
-        val initialConfirmed = remember(merchById, initialArtist?.merchConfirmed, initialArtist?.merchConfirmedIds) {
-            initialArtist?.confirmedMerchInputs(merchById).orEmpty()
+        val initialConfirmed = remember(merchById, initialArtist?.merchConfirmed) {
+            initialArtist?.merchConfirmed?.map { it.toInput(merchById) }.orEmpty()
         }
 
         val listRevertDialogStateConfirmed = rememberListRevertDialogState(initialConfirmed)
@@ -1013,7 +1011,7 @@ object ArtistForm {
     operator fun invoke(
         state: ArtistFormState,
         errorState: ArtistErrorState,
-        initialArtist: () -> ArtistDatabaseEntry.Impl?,
+        initialArtist: () -> ArtistBackendEntry?,
         seriesById: () -> Map<SeriesId, SeriesInfo>,
         seriesPredictions: (String) -> Flow<List<SeriesInput>>,
         merchById: () -> Map<MerchId, MerchInfo>,
@@ -1161,7 +1159,7 @@ object ArtistForm {
     @Composable
     operator fun invoke(
         focusState: EntryForm2.FocusState,
-        initialArtist: () -> ArtistDatabaseEntry.Impl?,
+        initialArtist: () -> ArtistBackendEntry?,
         modifier: Modifier = Modifier,
         forceLocked: Boolean = false,
         content: @Composable ArtistFormScope.() -> Unit,
@@ -1169,7 +1167,7 @@ object ArtistForm {
         EntryForm2(forceLocked = forceLocked, focusState = focusState, modifier = modifier) {
             val scope = remember(this, initialArtist) {
                 object : ArtistFormScopeImpl(this) {
-                    override val initialArtist: ArtistDatabaseEntry.Impl?
+                    override val initialArtist: ArtistBackendEntry?
                         get() = initialArtist()
                 }
             }

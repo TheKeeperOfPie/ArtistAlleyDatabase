@@ -11,6 +11,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.models.MerchInfo
 import com.thekeeperofpie.artistalleydatabase.alley.models.network.BackendRequest
 import com.thekeeperofpie.artistalleydatabase.inject.NavigatorScope
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SerializedMerch
 import com.thekeeperofpie.artistalleydatabase.utils.ExclusiveProgressJob
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
@@ -27,6 +28,7 @@ class MerchResolutionViewModel(
     private val artistCache: ArtistCache,
     private val editDatabase: AlleyEditDatabase,
     private val tagAutocomplete: EditTagAutocomplete,
+    // TODO: Rename
     @Assisted private val merchId: String,
     @Assisted savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
@@ -43,8 +45,8 @@ class MerchResolutionViewModel(
     fun onClickDone(merch: MerchInfo) = commitJob.launch { merch }
 
     private suspend fun loadArtists() = artistCache.artists(DataYear.LATEST).first().filter {
-        it.merchInferred.contains(merchId) ||
-                it.merchConfirmed.contains(merchId)
+        it.merchInferred.any { it is SerializedMerch.Custom && it.value == merchId } ||
+                it.merchConfirmed.any { it is SerializedMerch.Custom && it.value == merchId }
     }
 
     private suspend fun commit(merch: MerchInfo): BackendRequest.ArtistSave.Response {
@@ -54,8 +56,20 @@ class MerchResolutionViewModel(
                 dataYear = DataYear.LATEST,
                 initial = artist,
                 updated = artist.copy(
-                    merchInferred = artist.merchInferred.map { if (it == merchId) merch.name else it },
-                    merchConfirmed = artist.merchConfirmed.map { if (it == merchId) merch.name else it },
+                    merchInferred = artist.merchInferred.mapTo(mutableSetOf()) {
+                        if (it is SerializedMerch.Custom && it.value == merchId) {
+                            SerializedMerch.Merch(merch.merchId)
+                        } else {
+                            it
+                        }
+                    },
+                    merchConfirmed = artist.merchConfirmed.mapTo(mutableSetOf()) {
+                        if (it is SerializedMerch.Custom && it.value == merchId) {
+                            SerializedMerch.Merch(merch.merchId)
+                        } else {
+                            it
+                        }
+                    },
                 )
             )
             if (response != BackendRequest.ArtistSave.Response.Success) {

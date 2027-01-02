@@ -51,7 +51,6 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.createSavedStateHandle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import artistalleydatabase.modules.alley.edit.generated.resources.Res
 import artistalleydatabase.modules.alley.edit.generated.resources.alley_edit_artist_field_label_booth
 import artistalleydatabase.modules.alley.edit.generated.resources.alley_edit_artist_field_label_commissions
@@ -72,7 +71,6 @@ import artistalleydatabase.modules.alley.edit.generated.resources.alley_edit_rem
 import artistalleydatabase.modules.alley.edit.generated.resources.alley_edit_remote_artist_data_merge_which_artist_manual_id_action_submit
 import artistalleydatabase.modules.alley.edit.generated.resources.alley_edit_remote_artist_data_merge_which_artist_manual_id_label
 import artistalleydatabase.modules.alley.edit.generated.resources.alley_edit_remote_artist_data_merge_which_artist_prompt
-import com.thekeeperofpie.artistalleydatabase.alley.edit.ArtistAlleyEditGraph
 import com.thekeeperofpie.artistalleydatabase.alley.edit.artist.ArtistForm
 import com.thekeeperofpie.artistalleydatabase.alley.edit.artist.ArtistFormState
 import com.thekeeperofpie.artistalleydatabase.alley.edit.artist.inference.ArtistInference
@@ -80,7 +78,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.edit.form.FormMergeBehavior
 import com.thekeeperofpie.artistalleydatabase.alley.edit.ui.ContentSavingBox
 import com.thekeeperofpie.artistalleydatabase.alley.edit.ui.ScrollableSideBySide
 import com.thekeeperofpie.artistalleydatabase.alley.links.textRes
-import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistDatabaseEntry
+import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistBackendEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistRemoteEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.ListDiff
 import com.thekeeperofpie.artistalleydatabase.alley.models.MerchInfo
@@ -88,7 +86,6 @@ import com.thekeeperofpie.artistalleydatabase.alley.models.SeriesInfo
 import com.thekeeperofpie.artistalleydatabase.alley.models.network.BackendRequest
 import com.thekeeperofpie.artistalleydatabase.alley.shortName
 import com.thekeeperofpie.artistalleydatabase.alley.ui.InfiniteProgressIndicator
-import com.thekeeperofpie.artistalleydatabase.alley.ui.theme.AlleyTheme
 import com.thekeeperofpie.artistalleydatabase.entry.form.EntryForm2.rememberFocusState
 import com.thekeeperofpie.artistalleydatabase.icons.Icons
 import com.thekeeperofpie.artistalleydatabase.icons.filled.DoneAll
@@ -227,7 +224,7 @@ internal object RemoteArtistDataMergeScreen {
                 fieldState.applyChanges(
                     base = initialArtist ?: ArtistFormState(
                         entryInfo.artistId ?: Uuid.random()
-                    ).captureDatabaseEntry(dataYear, false).artist,
+                    ).captureBackendEntry(dataYear, false).artist,
                     seriesById = seriesByIdMap,
                     merchById = merchByIdMap,
                     diff = entryDiff,
@@ -239,7 +236,7 @@ internal object RemoteArtistDataMergeScreen {
                 TopAppBar(
                     title = {
                         val conventionName = stringResource(dataYear.shortName)
-                        val name = initialArtist?.name ?: initialArtist?.id.orEmpty()
+                        val name = initialArtist?.name ?: initialArtist?.id?.toString().orEmpty()
                         val booth = initialArtist?.booth.orEmpty()
                         val text = if (booth.isEmpty()) {
                             stringResource(
@@ -272,7 +269,7 @@ internal object RemoteArtistDataMergeScreen {
                                 icon = Icons.Default.SaveAs,
                                 tooltipText = stringResource(Res.string.alley_edit_remote_artist_data_action_save_and_edit),
                                 onClick = {
-                                    artistFormState?.captureDatabaseEntry(dataYear, true)?.let {
+                                    artistFormState?.captureBackendEntry(dataYear, true)?.let {
                                         onClickSaveAndEdit(it)
                                     }
                                 },
@@ -282,7 +279,7 @@ internal object RemoteArtistDataMergeScreen {
                             icon = Icons.Default.DoneAll,
                             tooltipText = stringResource(Res.string.alley_edit_artist_form_merge_action_save),
                             onClick = {
-                                artistFormState?.captureDatabaseEntry(dataYear, true)?.let {
+                                artistFormState?.captureBackendEntry(dataYear, true)?.let {
                                     onClickSave(it)
                                 }
                             },
@@ -469,7 +466,7 @@ internal object RemoteArtistDataMergeScreen {
 
     @Composable
     private fun ArtistPreview(
-        initialArtist: () -> ArtistDatabaseEntry.Impl?,
+        initialArtist: () -> ArtistBackendEntry?,
         artistFormState: ArtistFormState?,
         timestamp: Instant?,
         modifier: Modifier = Modifier,
@@ -691,7 +688,7 @@ internal object RemoteArtistDataMergeScreen {
         fun remove(link: String) = otherLinks.remove(link)
 
         fun applyChanges(
-            base: ArtistDatabaseEntry.Impl,
+            base: ArtistBackendEntry,
             seriesById: Map<SeriesId, SeriesInfo>,
             merchById: Map<MerchId, MerchInfo>,
             diff: RemoteArtistDataDiff,
@@ -748,7 +745,7 @@ internal object RemoteArtistDataMergeScreen {
                     ArtistDataField.COMMISSIONS_REMOVED,
                 ) + otherLinks.filterValues { it == LinkCategory.COMMISSIONS }.keys,
             )
-            return ArtistFormState().applyDatabaseEntry(
+            return ArtistFormState().applyBackendEntry(
                 artist = artist,
                 seriesById = seriesById,
                 merchById = merchById,
@@ -759,7 +756,7 @@ internal object RemoteArtistDataMergeScreen {
 
     @Composable
     private fun rememberFieldState(
-        initialArtist: ArtistDatabaseEntry.Impl?,
+        initialArtist: ArtistBackendEntry?,
         diff: RemoteArtistDataDiff?,
     ): FieldState {
         val map = rememberSaveable(initialArtist, diff) {
@@ -824,7 +821,7 @@ internal object RemoteArtistDataMergeScreen {
 
     data class EntryInfo(
         val artistId: Uuid?,
-        val artist: ArtistDatabaseEntry.Impl?,
+        val artist: ArtistBackendEntry?,
         val previousEntry: ArtistRemoteEntry?,
         val diff: RemoteArtistDataDiff,
     )

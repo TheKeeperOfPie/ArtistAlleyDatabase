@@ -14,7 +14,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.edit.images.ImageUploader
 import com.thekeeperofpie.artistalleydatabase.alley.edit.images.ImageUtils
 import com.thekeeperofpie.artistalleydatabase.alley.edit.tags.EditTagAutocomplete
 import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchInput
-import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyDatabaseEntry
+import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyBackendEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.network.BackendRequest
 import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesInput
 import com.thekeeperofpie.artistalleydatabase.inject.NavigatorScope
@@ -52,10 +52,10 @@ class StampRallyEditViewModel(
     @Assisted private val stampRallyId: String,
     @Assisted savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
-    private val saveTask: ExclusiveTask<Triple<List<EditImage>, StampRallyDatabaseEntry, Boolean>, BackendRequest.StampRallySave.Response> =
+    private val saveTask: ExclusiveTask<Triple<List<EditImage>, StampRallyBackendEntry, Boolean>, BackendRequest.StampRallySave.Response> =
         ExclusiveTask(viewModelScope, ::save)
     private val stampRally =
-        savedStateHandle.getMutableStateFlow<StampRallyDatabaseEntry?>(Json, "stampRally", null)
+        savedStateHandle.getMutableStateFlow<StampRallyBackendEntry?>(Json, "stampRally", null)
     private val stampRallyJob: ExclusiveProgressJob<Unit, Unit> =
         ExclusiveProgressJob(viewModelScope, ::loadStampRallyInfo)
 
@@ -91,7 +91,7 @@ class StampRallyEditViewModel(
         withContext(dispatchers.main) {
             Snapshot.withMutableSnapshot {
                 this@StampRallyEditViewModel.stampRally.value = stampRally
-                state.stampRallyFormState.applyDatabaseEntry(
+                state.stampRallyFormState.applyBackendEntry(
                     stampRally = stampRally,
                     seriesById = tagAutocomplete.seriesByUuid.first(),
                     merchById = tagAutocomplete.merchByUuid.first(),
@@ -124,9 +124,9 @@ class StampRallyEditViewModel(
     fun onClickDone() = saveTask.triggerManual { captureDatabaseEntry(true) }
 
     fun hasPendingChanges(): Boolean = stampRally.value.let {
-        it != null && StampRallyDatabaseEntry.hasChanged(
+        it != null && StampRallyBackendEntry.hasChanged(
             before = it,
-            after = state.stampRallyFormState.captureDatabaseEntry(dataYear).second
+            after = state.stampRallyFormState.captureBackendEntry(dataYear).second
         )
     }
 
@@ -135,22 +135,22 @@ class StampRallyEditViewModel(
         deleteJob.launch { stampRally }
     }
 
-    private suspend fun delete(stampRally: StampRallyDatabaseEntry) = withContext(dispatchers.io) {
+    private suspend fun delete(stampRally: StampRallyBackendEntry) = withContext(dispatchers.io) {
         database.deleteStampRally(dataYear, stampRally)
     }
 
     private fun captureDatabaseEntry(
         isManual: Boolean,
-    ): Triple<List<EditImage>, StampRallyDatabaseEntry, Boolean> {
-        val [images, databaseEntry] = state.stampRallyFormState.captureDatabaseEntry(dataYear = dataYear)
+    ): Triple<List<EditImage>, StampRallyBackendEntry, Boolean> {
+        val [images, databaseEntry] = state.stampRallyFormState.captureBackendEntry(dataYear = dataYear)
         return Triple(images, databaseEntry, isManual)
     }
 
-    private suspend fun save(triple: Triple<List<EditImage>, StampRallyDatabaseEntry, Boolean>) =
+    private suspend fun save(triple: Triple<List<EditImage>, StampRallyBackendEntry, Boolean>) =
         withContext(dispatchers.io) {
             val [images, databaseEntry, isManual] = triple
 
-            val hasChanged = StampRallyDatabaseEntry.hasChanged(stampRally.value, databaseEntry)
+            val hasChanged = StampRallyBackendEntry.hasChanged(stampRally.value, databaseEntry)
             if (!isManual && !hasChanged && images.none { it is EditImage.LocalImage }) {
                 // Don't save if no data has changed
                 return@withContext BackendRequest.StampRallySave.Response.Success
@@ -187,7 +187,7 @@ class StampRallyEditViewModel(
                     hasLoaded = false
                     stampRally.value = updatedStampRally
                     if (!isManual) {
-                        state.stampRallyFormState.applyDatabaseEntry(
+                        state.stampRallyFormState.applyBackendEntry(
                             stampRally = updatedStampRally,
                             seriesById = tagAutocomplete.seriesByUuid.first(),
                             merchById = tagAutocomplete.merchByUuid.first(),

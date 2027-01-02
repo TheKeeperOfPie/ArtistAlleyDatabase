@@ -1,6 +1,6 @@
 package com.thekeeperofpie.artistalleydatabase.alley.models.network
 
-import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistDatabaseEntry
+import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistBackendEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistEntryDiff
 import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistFormHistoryEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistFormQueueEntry
@@ -12,7 +12,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.models.ImageFileData
 import com.thekeeperofpie.artistalleydatabase.alley.models.MerchInfo
 import com.thekeeperofpie.artistalleydatabase.alley.models.PresignedImageUrl
 import com.thekeeperofpie.artistalleydatabase.alley.models.SeriesInfo
-import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyDatabaseEntry
+import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyBackendEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyEntryDiff
 import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyFormHistoryEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyFormQueueEntry
@@ -34,7 +34,7 @@ sealed interface BackendRequest {
     data class Artist(
         val dataYear: DataYear,
         val artistId: Uuid,
-    ) : BackendRequest, WithResponse<ArtistDatabaseEntry.Impl?>
+    ) : BackendRequest, WithResponse<ArtistBackendEntry?>
 
     @Serializable
     data class ArtistWithFormMetadata(
@@ -43,7 +43,7 @@ sealed interface BackendRequest {
     ) : BackendRequest, WithResponse<ArtistWithFormMetadata.Response?> {
         @Serializable
         data class Response(
-            val artist: ArtistDatabaseEntry.Impl,
+            val artist: ArtistBackendEntry,
             val hasPendingFormSubmission: Boolean,
             val hasFormLink: Boolean,
         )
@@ -64,7 +64,7 @@ sealed interface BackendRequest {
     ) : BackendRequest, WithResponse<ArtistWithFormEntry.Response> {
         @Serializable
         data class Response(
-            val artist: ArtistDatabaseEntry.Impl,
+            val artist: ArtistBackendEntry,
             val formDiff: ArtistEntryDiff,
         )
     }
@@ -78,7 +78,7 @@ sealed interface BackendRequest {
 
         @Serializable
         data class Response(
-            val artist: ArtistDatabaseEntry.Impl,
+            val artist: ArtistBackendEntry,
             val formDiff: ArtistEntryDiff,
         )
     }
@@ -90,8 +90,8 @@ sealed interface BackendRequest {
     @Serializable
     data class ArtistCommitForm(
         val dataYear: DataYear,
-        val initial: ArtistDatabaseEntry.Impl,
-        val updated: ArtistDatabaseEntry.Impl,
+        val initial: ArtistBackendEntry,
+        val updated: ArtistBackendEntry,
         val formEntryTimestamp: Instant,
     ) : BackendRequest, WithResponse<ArtistCommitForm.Response> {
         @Serializable
@@ -100,7 +100,7 @@ sealed interface BackendRequest {
             data object Success : Response
 
             @Serializable
-            data class Outdated(val current: ArtistDatabaseEntry.Impl) : Response
+            data class Outdated(val current: ArtistBackendEntry) : Response
 
             @Serializable
             data class Failed(val errorMessage: String) : Response
@@ -110,7 +110,7 @@ sealed interface BackendRequest {
     @Serializable
     data class ArtistDelete(
         val dataYear: DataYear,
-        val expected: ArtistDatabaseEntry.Impl,
+        val expected: ArtistBackendEntry,
     ) : BackendRequest, WithResponse<ArtistDelete.Response> {
         @Serializable
         sealed interface Response {
@@ -118,7 +118,7 @@ sealed interface BackendRequest {
             data object Success : Response
 
             @Serializable
-            data class Outdated(val current: ArtistDatabaseEntry.Impl?) : Response
+            data class Outdated(val current: ArtistBackendEntry?) : Response
 
             @Serializable
             data class Failed(val errorMessage: String) : Response
@@ -130,9 +130,10 @@ sealed interface BackendRequest {
 
     @Serializable
     data class ArtistSave(
+        // TODO: Remove DataYear?
         val dataYear: DataYear,
-        val initial: ArtistDatabaseEntry.Impl?,
-        val updated: ArtistDatabaseEntry.Impl,
+        val initial: ArtistBackendEntry?,
+        val updated: ArtistBackendEntry,
     ) : BackendRequest, WithResponse<ArtistSave.Response> {
         @Serializable
         sealed interface Response {
@@ -140,7 +141,7 @@ sealed interface BackendRequest {
             data object Success : Response
 
             @Serializable
-            data class Outdated(val current: ArtistDatabaseEntry.Impl) : Response
+            data class Outdated(val current: ArtistBackendEntry) : Response
 
             @Serializable
             data class Failed(val errorMessage: String) : Response
@@ -261,7 +262,7 @@ sealed interface BackendRequest {
     data class StampRally(
         val dataYear: DataYear,
         val stampRallyId: String,
-    ) : BackendRequest, WithResponse<StampRallyDatabaseEntry?>
+    ) : BackendRequest, WithResponse<StampRallyBackendEntry?>
 
     // TODO: Split by DataYear
     @Serializable
@@ -270,8 +271,8 @@ sealed interface BackendRequest {
     @Serializable
     data class StampRallySave(
         val dataYear: DataYear,
-        val initial: StampRallyDatabaseEntry?,
-        val updated: StampRallyDatabaseEntry,
+        val initial: StampRallyBackendEntry?,
+        val updated: StampRallyBackendEntry,
     ) : BackendRequest, WithResponse<StampRallySave.Response> {
         @Serializable
         sealed interface Response {
@@ -279,7 +280,7 @@ sealed interface BackendRequest {
             data object Success : Response
 
             @Serializable
-            data class Outdated(val current: StampRallyDatabaseEntry) : Response
+            data class Outdated(val current: StampRallyBackendEntry) : Response
 
             @Serializable
             data class Failed(val errorMessage: String) : Response
@@ -289,7 +290,7 @@ sealed interface BackendRequest {
     @Serializable
     data class StampRallyDelete(
         val dataYear: DataYear,
-        val expected: StampRallyDatabaseEntry,
+        val expected: StampRallyBackendEntry,
     ) : BackendRequest, WithResponse<StampRallyDelete.Response> {
         @Serializable
         sealed interface Response {
@@ -297,7 +298,7 @@ sealed interface BackendRequest {
             data object Success : Response
 
             @Serializable
-            data class Outdated(val current: StampRallyDatabaseEntry?) : Response
+            data class Outdated(val current: StampRallyBackendEntry?) : Response
 
             @Serializable
             data class Failed(val errorMessage: String) : Response
@@ -308,7 +309,7 @@ sealed interface BackendRequest {
     data class StampRallyDeleteFromForm(
         val dataYear: DataYear,
         val artistId: Uuid,
-        val expected: StampRallyDatabaseEntry,
+        val expected: StampRallyBackendEntry,
         val formEntryTimestamp: Instant,
     ) : BackendRequest, WithResponse<StampRallyDeleteFromForm.Response> {
         @Serializable
@@ -317,7 +318,7 @@ sealed interface BackendRequest {
             data object Success : Response
 
             @Serializable
-            data class Outdated(val current: StampRallyDatabaseEntry?) : Response
+            data class Outdated(val current: StampRallyBackendEntry?) : Response
 
             @Serializable
             data class Failed(val errorMessage: String) : Response
@@ -355,7 +356,7 @@ sealed interface BackendRequest {
     ) : BackendRequest, WithResponse<StampRallyWithFormEntry.Response> {
         @Serializable
         data class Response(
-            val stampRally: StampRallyDatabaseEntry?,
+            val stampRally: StampRallyBackendEntry?,
             val formDiff: StampRallyEntryDiff,
         )
     }
@@ -370,7 +371,7 @@ sealed interface BackendRequest {
 
         @Serializable
         data class Response(
-            val stampRally: StampRallyDatabaseEntry,
+            val stampRally: StampRallyBackendEntry,
             val formDiff: StampRallyEntryDiff,
         )
     }
@@ -379,8 +380,8 @@ sealed interface BackendRequest {
     data class StampRallyCommitForm(
         val dataYear: DataYear,
         val artistId: Uuid,
-        val initial: StampRallyDatabaseEntry?,
-        val updated: StampRallyDatabaseEntry,
+        val initial: StampRallyBackendEntry?,
+        val updated: StampRallyBackendEntry,
         val formEntryTimestamp: Instant,
     ) : BackendRequest, WithResponse<StampRallyCommitForm.Response> {
         @Serializable
@@ -389,7 +390,7 @@ sealed interface BackendRequest {
             data object Success : Response
 
             @Serializable
-            data class Outdated(val current: StampRallyDatabaseEntry) : Response
+            data class Outdated(val current: StampRallyBackendEntry) : Response
 
             @Serializable
             data class Failed(val errorMessage: String) : Response
@@ -426,8 +427,8 @@ sealed interface BackendRequest {
     @Serializable
     data class SaveRemoteArtistData(
         val dataYear: DataYear,
-        val initial: ArtistDatabaseEntry.Impl?,
-        val updated: ArtistDatabaseEntry.Impl,
+        val initial: ArtistBackendEntry?,
+        val updated: ArtistBackendEntry,
         val entry: ArtistRemoteEntry,
         val isHistory: Boolean,
     ) : BackendRequest, WithResponse<SaveRemoteArtistData.Response> {
@@ -437,7 +438,7 @@ sealed interface BackendRequest {
             data object Success : Response
 
             @Serializable
-            data class Outdated(val current: ArtistDatabaseEntry.Impl) : Response
+            data class Outdated(val current: ArtistBackendEntry) : Response
 
             @Serializable
             data class Failed(val errorMessage: String) : Response

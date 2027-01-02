@@ -5,7 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.thekeeperofpie.artistalleydatabase.alley.edit.ArtistTableAutocomplete
 import com.thekeeperofpie.artistalleydatabase.alley.edit.data.AlleyEditDatabase
 import com.thekeeperofpie.artistalleydatabase.alley.edit.tags.EditTagAutocomplete
-import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyDatabaseEntry
+import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyBackendEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyHistoryEntry
 import com.thekeeperofpie.artistalleydatabase.inject.NavigatorScope
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
@@ -69,7 +69,7 @@ class StampRallyHistoryViewModel(
         }
     }
 
-    private suspend fun save(stampRally: StampRallyDatabaseEntry) =
+    private suspend fun save(stampRally: StampRallyBackendEntry) =
         database.saveStampRally(dataYear, initial.value, stampRally)
 
     @AssistedFactory

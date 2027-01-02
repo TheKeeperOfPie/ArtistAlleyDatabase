@@ -4,7 +4,7 @@ import com.hoc081098.flowext.interval
 import com.thekeeperofpie.artistalleydatabase.alley.data.AlleyDataUtils
 import com.thekeeperofpie.artistalleydatabase.alley.models.AlleyCryptography
 import com.thekeeperofpie.artistalleydatabase.alley.models.AlleyCryptography.generateOneTimeEncryptionKeys
-import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistDatabaseEntry
+import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistBackendEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistFormHistoryEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistFormQueueEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistHistoryEntry
@@ -14,7 +14,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistSummary
 import com.thekeeperofpie.artistalleydatabase.alley.models.ImageFileData
 import com.thekeeperofpie.artistalleydatabase.alley.models.MerchInfo
 import com.thekeeperofpie.artistalleydatabase.alley.models.SeriesInfo
-import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyDatabaseEntry
+import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyBackendEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyFormHistoryEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyFormQueueEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyHistoryEntry
@@ -121,7 +121,7 @@ actual class AlleyEditRemoteDatabase(
     }
 
     // TODO: Error handling
-    actual suspend fun loadArtist(dataYear: DataYear, artistId: Uuid): ArtistDatabaseEntry.Impl? =
+    actual suspend fun loadArtist(dataYear: DataYear, artistId: Uuid): ArtistBackendEntry? =
         withContext(dispatchers.io) {
             sendRequest(BackendRequest.Artist(dataYear, artistId))
         }
@@ -148,8 +148,8 @@ actual class AlleyEditRemoteDatabase(
 
     actual suspend fun saveArtist(
         dataYear: DataYear,
-        initial: ArtistDatabaseEntry.Impl?,
-        updated: ArtistDatabaseEntry.Impl,
+        initial: ArtistBackendEntry?,
+        updated: ArtistBackendEntry,
     ): BackendRequest.ArtistSave.Response =
         withContext(dispatchers.io) {
             try {
@@ -169,7 +169,7 @@ actual class AlleyEditRemoteDatabase(
 
     actual suspend fun deleteArtist(
         dataYear: DataYear,
-        expected: ArtistDatabaseEntry.Impl,
+        expected: ArtistBackendEntry,
     ): BackendRequest.ArtistDelete.Response =
         withContext(dispatchers.io) {
             try {
@@ -352,8 +352,8 @@ actual class AlleyEditRemoteDatabase(
 
     actual suspend fun saveArtistAndClearFormEntry(
         dataYear: DataYear,
-        initial: ArtistDatabaseEntry.Impl,
-        updated: ArtistDatabaseEntry.Impl,
+        initial: ArtistBackendEntry,
+        updated: ArtistBackendEntry,
         formEntryTimestamp: Instant,
     ): BackendRequest.ArtistCommitForm.Response =
         withContext(dispatchers.io) {
@@ -408,7 +408,7 @@ actual class AlleyEditRemoteDatabase(
     actual suspend fun loadStampRally(
         dataYear: DataYear,
         stampRallyId: String,
-    ): StampRallyDatabaseEntry? =
+    ): StampRallyBackendEntry? =
         withContext(dispatchers.io) {
             sendRequest(BackendRequest.StampRally(dataYear, stampRallyId))
         }
@@ -422,8 +422,8 @@ actual class AlleyEditRemoteDatabase(
 
     actual suspend fun saveStampRally(
         dataYear: DataYear,
-        initial: StampRallyDatabaseEntry?,
-        updated: StampRallyDatabaseEntry,
+        initial: StampRallyBackendEntry?,
+        updated: StampRallyBackendEntry,
     ): BackendRequest.StampRallySave.Response =
         withContext(dispatchers.io) {
             try {
@@ -443,7 +443,7 @@ actual class AlleyEditRemoteDatabase(
 
     actual suspend fun deleteStampRally(
         dataYear: DataYear,
-        expected: StampRallyDatabaseEntry,
+        expected: StampRallyBackendEntry,
     ): BackendRequest.StampRallyDelete.Response =
         withContext(dispatchers.io) {
             try {
@@ -458,7 +458,7 @@ actual class AlleyEditRemoteDatabase(
     actual suspend fun deleteStampRallyAndClearFormEntry(
         dataYear: DataYear,
         artistId: Uuid,
-        expected: StampRallyDatabaseEntry,
+        expected: StampRallyBackendEntry,
         formEntryTimestamp: Instant,
     ): BackendRequest.StampRallyDeleteFromForm.Response =
         withContext(dispatchers.io) {
@@ -547,8 +547,8 @@ actual class AlleyEditRemoteDatabase(
     actual suspend fun saveStampRallyAndClearFormEntry(
         dataYear: DataYear,
         artistId: Uuid,
-        initial: StampRallyDatabaseEntry?,
-        updated: StampRallyDatabaseEntry,
+        initial: StampRallyBackendEntry?,
+        updated: StampRallyBackendEntry,
         formEntryTimestamp: Instant,
     ): BackendRequest.StampRallyCommitForm.Response =
         withContext(dispatchers.io) {
@@ -653,8 +653,8 @@ actual class AlleyEditRemoteDatabase(
 
     actual suspend fun saveRemoteArtistData(
         dataYear: DataYear,
-        initial: ArtistDatabaseEntry.Impl?,
-        updated: ArtistDatabaseEntry.Impl,
+        initial: ArtistBackendEntry?,
+        updated: ArtistBackendEntry,
         entry: ArtistRemoteEntry,
         isHistory: Boolean,
     ): BackendRequest.SaveRemoteArtistData.Response =

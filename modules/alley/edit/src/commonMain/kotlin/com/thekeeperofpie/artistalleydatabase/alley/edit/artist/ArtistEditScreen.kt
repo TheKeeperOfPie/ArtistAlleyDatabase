@@ -121,7 +121,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.images.ImagePager
 import com.thekeeperofpie.artistalleydatabase.alley.images.rememberImagePagerState
 import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchInput
 import com.thekeeperofpie.artistalleydatabase.alley.models.AlleyCryptography
-import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistDatabaseEntry
+import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistBackendEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.MerchInfo
 import com.thekeeperofpie.artistalleydatabase.alley.models.SeriesInfo
 import com.thekeeperofpie.artistalleydatabase.alley.models.network.BackendRequest
@@ -411,7 +411,7 @@ object ArtistEditScreen {
                                 clipboardManager.setText(buildAnnotatedString {
                                     append(
                                         Json.encodeToString(
-                                            state.artistFormState.captureDatabaseEntry(
+                                            state.artistFormState.captureBackendEntry(
                                                 dataYear = dataYear,
                                                 verifiedArtist = false,
                                             )
@@ -475,7 +475,7 @@ object ArtistEditScreen {
                 }
 
                 val mergingFormState = rememberMergingFormState(
-                    year = { initialArtist?.year },
+                    year = { initialArtist?.dataYear },
                     artistFormState = state.artistFormState,
                     previousYearData = { previousYearData },
                     fieldState = fieldState,
@@ -627,7 +627,7 @@ object ArtistEditScreen {
         fieldState: ArtistInferenceFieldState,
         seriesById: () -> Map<SeriesId, SeriesInfo>,
         merchById: () -> Map<MerchId, MerchInfo>,
-    ): Pair<ArtistDatabaseEntry.Impl?, ArtistFormState> {
+    ): Pair<ArtistBackendEntry?, ArtistFormState> {
         val saveableStateRegistry = LocalSaveableStateRegistry.current
         val saverScope = remember(saveableStateRegistry) {
             SaverScope { value ->
@@ -650,7 +650,7 @@ object ArtistEditScreen {
                 if (year == null || previousYearData == null) {
                     return@derivedStateOf null to ArtistFormState()
                 }
-                val formEntry = artistFormState.captureDatabaseEntry(
+                val formEntry = artistFormState.captureBackendEntry(
                     dataYear = year,
                     verifiedArtist = false, // Shouldn't be used
                 ).artist
@@ -668,7 +668,7 @@ object ArtistEditScreen {
                     }
                 }
                 val restored = ArtistFormState.Saver.restore(saved)
-                restored.applyDatabaseEntry(
+                restored.applyBackendEntry(
                     artist = mergeEntry,
                     seriesById = seriesById(),
                     merchById = merchById(),
@@ -764,7 +764,7 @@ object ArtistEditScreen {
     private fun Form(
         state: State,
         artistFormState: ArtistFormState,
-        initialArtist: () -> ArtistDatabaseEntry.Impl?,
+        initialArtist: () -> ArtistBackendEntry?,
         errorState: ArtistErrorState,
         seriesById: () -> Map<SeriesId, SeriesInfo>,
         seriesPredictions: (String) -> Flow<List<SeriesInput>>,
@@ -1023,7 +1023,7 @@ object ArtistEditScreen {
     @Stable
     class State(
         val artistProgress: StateFlow<JobProgress<Unit>>,
-        val initialArtist: StateFlow<ArtistDatabaseEntry.Impl?>,
+        val initialArtist: StateFlow<ArtistBackendEntry?>,
         val previousYearData: StateFlow<ArtistPreviousYearData?>,
         val artistFormState: ArtistFormState,
         val formMetadata: StateFlow<FormMetadata?>,

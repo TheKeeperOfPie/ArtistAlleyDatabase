@@ -4,7 +4,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.artist.ArtistEntryDao
 import com.thekeeperofpie.artistalleydatabase.alley.artist.ArtistTable
 import com.thekeeperofpie.artistalleydatabase.alley.data.toMerchInfo
 import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchEntryDao
-import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistDatabaseEntry
+import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistBackendEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistFormHistoryEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistFormQueueEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistRemoteEntry
@@ -12,7 +12,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistSummary
 import com.thekeeperofpie.artistalleydatabase.alley.models.ImageFileData
 import com.thekeeperofpie.artistalleydatabase.alley.models.MerchInfo
 import com.thekeeperofpie.artistalleydatabase.alley.models.SeriesInfo
-import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyDatabaseEntry
+import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyBackendEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyFormHistoryEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyFormQueueEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallySummary
@@ -24,7 +24,6 @@ import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import kotlinx.coroutines.flow.firstOrNull
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
@@ -40,34 +39,14 @@ class AlleyEditDatabase(
     suspend fun databaseCreate() = remoteDatabase.databaseCreate()
 
     // TODO: Failure result
-    suspend fun loadArtists(dataYear: DataYear): List<ArtistSummary> {
-        val remoteArtists = remoteDatabase.loadArtists(dataYear)
-        val remoteIds = remoteArtists.map { it.id }.toSet()
-        val databaseArtists = artistEntryDao.getAllEntries(dataYear)
-            .filter { it.id !in remoteIds }
-        return databaseArtists + remoteArtists
-    }
+    suspend fun loadArtists(dataYear: DataYear): List<ArtistSummary> =
+        remoteDatabase.loadArtists(dataYear)
 
     suspend fun loadArtist(dataYear: DataYear, artistId: Uuid) =
         remoteDatabase.loadArtist(dataYear, artistId)
-            ?: artistEntryDao.getEntry(dataYear, artistId.toString())
-                .firstOrNull()
-                ?.artist
-                ?.databaseEntry
 
     suspend fun loadArtistWithFormMetadata(dataYear: DataYear, artistId: Uuid) =
         remoteDatabase.loadArtistWithFormMetadata(dataYear, artistId)
-            ?: artistEntryDao.getEntry(dataYear, artistId.toString())
-                .firstOrNull()
-                ?.artist
-                ?.databaseEntry
-                ?.let {
-                    BackendRequest.ArtistWithFormMetadata.Response(
-                        artist = it,
-                        hasPendingFormSubmission = false,
-                        hasFormLink = false,
-                    )
-                }
 
     suspend fun loadArtistHistory(dataYear: DataYear, artistId: Uuid) =
         remoteDatabase.loadArtistHistory(dataYear, artistId)
@@ -94,13 +73,13 @@ class AlleyEditDatabase(
 
     suspend fun saveArtist(
         dataYear: DataYear,
-        initial: ArtistDatabaseEntry.Impl?,
-        updated: ArtistDatabaseEntry.Impl,
+        initial: ArtistBackendEntry?,
+        updated: ArtistBackendEntry,
     ) = remoteDatabase.saveArtist(dataYear, initial, updated)
 
     suspend fun deleteArtist(
         dataYear: DataYear,
-        expected: ArtistDatabaseEntry.Impl,
+        expected: ArtistBackendEntry,
     ) = remoteDatabase.deleteArtist(dataYear, expected)
 
     suspend fun fetchUploadImageUrls(
@@ -158,8 +137,8 @@ class AlleyEditDatabase(
 
     suspend fun saveArtistAndClearFormEntry(
         dataYear: DataYear,
-        initial: ArtistDatabaseEntry.Impl,
-        updated: ArtistDatabaseEntry.Impl,
+        initial: ArtistBackendEntry,
+        updated: ArtistBackendEntry,
         formEntryTimestamp: Instant,
     ): BackendRequest.ArtistCommitForm.Response = remoteDatabase.saveArtistAndClearFormEntry(
         dataYear = dataYear,
@@ -171,23 +150,16 @@ class AlleyEditDatabase(
     suspend fun fakeArtistFormLink(): String? = remoteDatabase.fakeArtistFormLink()
     suspend fun deleteFakeArtistData() = remoteDatabase.deleteFakeArtistData()
 
-    suspend fun loadStampRallies(dataYear: DataYear): List<StampRallySummary> {
-        val remoteRallies = remoteDatabase.loadStampRallies(dataYear)
-        val remoteIds = remoteRallies.map { it.id }.toSet()
-        val databaseRallies = stampRallyEntryDao.getAllEntries(dataYear)
-            .filter { it.id !in remoteIds }
-        return databaseRallies + remoteRallies
-    }
+    suspend fun loadStampRallies(dataYear: DataYear): List<StampRallySummary> =
+        remoteDatabase.loadStampRallies(dataYear)
 
     suspend fun loadStampRally(dataYear: DataYear, stampRallyId: String) =
         remoteDatabase.loadStampRally(dataYear, stampRallyId)
-            ?: stampRallyEntryDao.getEntry(dataYear, stampRallyId)
-                ?.stampRally
 
     suspend fun saveStampRally(
         dataYear: DataYear,
-        initial: StampRallyDatabaseEntry?,
-        updated: StampRallyDatabaseEntry,
+        initial: StampRallyBackendEntry?,
+        updated: StampRallyBackendEntry,
     ) = remoteDatabase.saveStampRally(dataYear, initial, updated)
 
     suspend fun loadStampRallyHistory(dataYear: DataYear, stampRallyId: String) =
@@ -195,13 +167,13 @@ class AlleyEditDatabase(
 
     suspend fun deleteStampRally(
         dataYear: DataYear,
-        expected: StampRallyDatabaseEntry,
+        expected: StampRallyBackendEntry,
     ) = remoteDatabase.deleteStampRally(dataYear, expected)
 
     suspend fun deleteStampRallyAndClearFormEntry(
         dataYear: DataYear,
         artistId: Uuid,
-        expected: StampRallyDatabaseEntry,
+        expected: StampRallyBackendEntry,
         formEntryTimestamp: Instant,
     ) = remoteDatabase.deleteStampRallyAndClearFormEntry(
         dataYear = dataYear,
@@ -239,8 +211,8 @@ class AlleyEditDatabase(
     suspend fun saveStampRallyAndClearFormEntry(
         dataYear: DataYear,
         artistId: Uuid,
-        initial: StampRallyDatabaseEntry?,
-        updated: StampRallyDatabaseEntry,
+        initial: StampRallyBackendEntry?,
+        updated: StampRallyBackendEntry,
         formEntryTimestamp: Instant,
     ): BackendRequest.StampRallyCommitForm.Response =
         remoteDatabase.saveStampRallyAndClearFormEntry(
@@ -278,8 +250,8 @@ class AlleyEditDatabase(
 
     suspend fun saveRemoteArtistData(
         dataYear: DataYear,
-        initial: ArtistDatabaseEntry.Impl?,
-        updated: ArtistDatabaseEntry.Impl,
+        initial: ArtistBackendEntry?,
+        updated: ArtistBackendEntry,
         entry: ArtistRemoteEntry,
         isHistory: Boolean,
     ): BackendRequest.SaveRemoteArtistData.Response = remoteDatabase.saveRemoteArtistData(

@@ -18,11 +18,11 @@ import com.thekeeperofpie.artistalleydatabase.alley.edit.images.ImageUtils
 import com.thekeeperofpie.artistalleydatabase.alley.edit.rallies.StampRallyFormState
 import com.thekeeperofpie.artistalleydatabase.alley.edit.tags.FormTagAutocomplete
 import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchInput
-import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistDatabaseEntry
+import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistBackendEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistEntryDiff
 import com.thekeeperofpie.artistalleydatabase.alley.models.ListDiff
 import com.thekeeperofpie.artistalleydatabase.alley.models.SeriesInfo
-import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyDatabaseEntry
+import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyBackendEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.network.BackendFormRequest
 import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesInput
 import com.thekeeperofpie.artistalleydatabase.entry.EntryLockState
@@ -55,7 +55,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlin.time.Duration.Companion.seconds
-import kotlin.uuid.Uuid
 
 @AssistedInject
 class ArtistFormViewModel(
@@ -74,13 +73,13 @@ class ArtistFormViewModel(
         key = "progress",
     ) { ArtistFormScreen.State.Progress.LOADING }
     private val artist =
-        savedStateHandle.getMutableStateFlow<ArtistDatabaseEntry.Impl?>("artist", null)
+        savedStateHandle.getMutableStateFlow<ArtistBackendEntry?>("artist", null)
     private val rallies =
-        savedStateHandle.getMutableStateFlow<List<StampRallyDatabaseEntry>>("rallies", emptyList())
+        savedStateHandle.getMutableStateFlow<List<StampRallyBackendEntry>>("rallies", emptyList())
     private val initialFormDiff =
         savedStateHandle.getMutableStateFlow<ArtistEntryDiff?>("initialFormDiff", null)
     private val previousYearData =
-        artist.mapLatestNotNull { it?.id?.let(Uuid::parseOrNull) }
+        artist.mapLatestNotNull { it?.id }
             .mapLatest {
                 // These are used when merging, wait for them to be available before offering merge
                 tagAutocomplete.seriesById.first()
@@ -154,7 +153,7 @@ class ArtistFormViewModel(
                 baseArtist
             } else {
                 baseArtist.copy(
-                    _images = applyDiff(baseArtist.images, artistFormDiff.images),
+                    images = applyDiff(baseArtist.images, artistFormDiff.images),
                     profileImage = artistFormDiff.profileImage ?: baseArtist.profileImage,
                     booth = artistFormDiff.booth ?: baseArtist.booth,
                     name = artistFormDiff.name ?: baseArtist.name,
@@ -199,15 +198,15 @@ class ArtistFormViewModel(
             state.artistFormState.profileImage = artist.profileImage?.let { ImageUtils.toEditImage(buildConfig.isDebug, it) }
 
             val existingStampRallyStates = state.stampRallyStates.toList()
-            val emptyStampRallyDatabaseEntry by lazy {
-                StampRallyFormState("").captureDatabaseEntry(dataYear).second
+            val emptyStampRallyBackendEntry by lazy {
+                StampRallyFormState("").captureBackendEntry(dataYear).second
             }
             val newStampRallyStates =
                 (response.stampRallies.map { it.id } + response.stampRallyFormDiffs.map { it.id })
                     .distinct()
                     .map { stampRallyId ->
                         response.stampRallies.find { it.id == stampRallyId }
-                            ?: emptyStampRallyDatabaseEntry.copy(id = stampRallyId)
+                            ?: emptyStampRallyBackendEntry.copy(id = stampRallyId)
                     }
                     .map { baseStampRally ->
                         val existingState =
@@ -226,7 +225,6 @@ class ArtistFormViewModel(
                                     stampRallyFormDiff.images,
                                 ),
                                 fandom = stampRallyFormDiff.fandom ?: baseStampRally.fandom,
-                                hostTable = tables.firstOrNull().orEmpty(),
                                 tables = tables,
                                 startTables = applyDiff(
                                     baseStampRally.startTables,
@@ -248,7 +246,7 @@ class ArtistFormViewModel(
                                 merch = applyDiff(baseStampRally.merch, stampRallyFormDiff.merch),
                             )
                         }
-                        baseState.applyDatabaseEntry(
+                        baseState.applyBackendEntry(
                             stampRally = stampRally,
                             seriesById = tagAutocomplete.seriesByUuid.first(),
                             merchById = tagAutocomplete.merchByUuid.first(),
@@ -287,7 +285,7 @@ class ArtistFormViewModel(
         saveTask.triggerManual {
             val (profileImage, images, artist) = state.captureDatabaseEntry(artist)
             val stampRallyData = state.stampRallyStates.toList()
-                .map { it.captureDatabaseEntry(dataYear) }
+                .map { it.captureBackendEntry(dataYear) }
             CapturedState(
                 profileImage = profileImage,
                 artistImages = images,
@@ -351,7 +349,7 @@ class ArtistFormViewModel(
         // TODO: Show incremental progress to the user
         val imagesResult = imageUploader.uploadImages(
             dataYear = dataYear,
-            artistId = Uuid.parse(beforeArtist.id),
+            artistId = beforeArtist.id,
             profileImage = data.profileImage,
             artistImages = data.artistImages,
             stampRallyImages = stampRallyImages,
@@ -387,7 +385,7 @@ class ArtistFormViewModel(
         }
 
         val afterArtist =
-            data.artist.copy(_images = artistDatabaseImages, profileImage = profileDatabaseImage)
+            data.artist.copy(images = artistDatabaseImages, profileImage = profileDatabaseImage)
         val afterStampRallies = afterRallies.map {
             it.copy(images = stampRallyDatabaseImages[it.id].orEmpty())
         }
@@ -430,9 +428,9 @@ class ArtistFormViewModel(
     }
 
     private suspend fun reattachDeferredStampRallyImages(
-        beforeArtist: ArtistDatabaseEntry.Impl,
-        afterArtist: ArtistDatabaseEntry.Impl,
-        beforeStampRallies: List<StampRallyDatabaseEntry>,
+        beforeArtist: ArtistBackendEntry,
+        afterArtist: ArtistBackendEntry,
+        beforeStampRallies: List<StampRallyBackendEntry>,
         initialArtistResult: BackendFormRequest.ArtistSave.Response.Success,
         deferredStampRallyImages: Array<List<EditImage>?>,
         formNotes: String,
@@ -448,7 +446,7 @@ class ArtistFormViewModel(
 
         val reattachedImagesResult = imageUploader.uploadImages(
             dataYear = dataYear,
-            artistId = Uuid.parse(beforeArtist.id),
+            artistId = beforeArtist.id,
             profileImage = null,
             artistImages = emptyList(),
             stampRallyImages = reattachedImages,
@@ -486,9 +484,9 @@ class ArtistFormViewModel(
     data class CapturedState(
         val profileImage: EditImage?,
         val artistImages: List<EditImage>,
-        val artist: ArtistDatabaseEntry.Impl,
+        val artist: ArtistBackendEntry,
         val stampRallyImages: Map<String, List<EditImage>>,
-        val stampRallyEntries: List<StampRallyDatabaseEntry>,
+        val stampRallyEntries: List<StampRallyBackendEntry>,
         val deletedRallyIds: List<String>,
         val formNotes: String,
     )

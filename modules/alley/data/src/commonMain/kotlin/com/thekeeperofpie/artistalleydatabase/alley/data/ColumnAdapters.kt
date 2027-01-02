@@ -5,6 +5,8 @@ import com.thekeeperofpie.artistalleydatabase.shared.alley.data.ArtistStatus
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DatabaseImage
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.MerchId
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SerializedMerch
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SerializedSeries
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesSource
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.TableMin
@@ -28,6 +30,20 @@ object ColumnAdapters {
             Json.decodeFromString<Set<String>>(databaseValue)
 
         override fun encode(value: Set<String>) = Json.encodeToString(value)
+    }
+
+    val setSerializedSeriesAdapter = object : ColumnAdapter<Set<SerializedSeries>, String> {
+        override fun decode(databaseValue: String) =
+            Json.decodeFromString<Set<SerializedSeries>>(databaseValue)
+
+        override fun encode(value: Set<SerializedSeries>) = Json.encodeToString(value)
+    }
+
+    val setSerializedMerchAdapter = object : ColumnAdapter<Set<SerializedMerch>, String> {
+        override fun decode(databaseValue: String) =
+            Json.decodeFromString<Set<SerializedMerch>>(databaseValue)
+
+        override fun encode(value: Set<SerializedMerch>) = Json.encodeToString(value)
     }
 
     val listDatabaseImageAdapter = object : ColumnAdapter<List<DatabaseImage>, String> {

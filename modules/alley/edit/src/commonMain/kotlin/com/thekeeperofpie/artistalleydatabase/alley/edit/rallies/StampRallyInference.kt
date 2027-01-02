@@ -2,6 +2,7 @@ package com.thekeeperofpie.artistalleydatabase.alley.edit.rallies
 
 import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallySummary
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SerializedSeries
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
@@ -20,20 +21,33 @@ class StampRallyInference(
                 val byTable = rallies.filter { it.tables.intersect(input.tables).isNotEmpty() }
                     .groupBy { it.tables.intersect(input.tables) }
 
-                val bySeries = rallies.filter { it.series.intersect(input.seriesIds).isNotEmpty() }
-                    .groupBy { it.series.intersect(input.seriesIds) }
+                val bySeries = rallies.filter {
+                    it.series
+                        .filterIsInstance<SerializedSeries.Series>()
+                        .map { it.id }
+                        .intersect(input.seriesIds).isNotEmpty()
+                }.groupBy {
+                    it.series
+                        .filterIsInstance<SerializedSeries.Series>()
+                        .map { it.id }.intersect(input.seriesIds)
+                }
 
                 val both = byTable.values.flatten().intersect(bySeries.values.flatten().toSet())
                 val byBoth = both.groupBy {
                     Output.TablesAndSeries(
                         tables = it.tables.intersect(input.tables),
-                        seriesIds = it.series.intersect(input.seriesIds),
+                        seriesIds = it.series
+                            .filterIsInstance<SerializedSeries.Series>()
+                            .map { it.id }
+                            .intersect(input.seriesIds),
                     )
                 }
 
                 Output(
-                    byTables = byTable.mapValues { it.value - both }.filterValues { it.isNotEmpty() },
-                    bySeries = bySeries.mapValues { it.value - both }.filterValues { it.isNotEmpty() },
+                    byTables = byTable.mapValues { it.value - both }
+                        .filterValues { it.isNotEmpty() },
+                    bySeries = bySeries.mapValues { it.value - both }
+                        .filterValues { it.isNotEmpty() },
                     byBoth = byBoth,
                 )
             }

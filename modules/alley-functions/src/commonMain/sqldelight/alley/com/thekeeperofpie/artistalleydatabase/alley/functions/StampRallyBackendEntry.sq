@@ -1,0 +1,25 @@
+getStampRallies:
+SELECT *
+FROM stampRallyBackendEntry
+WHERE dataYear = :dataYear;
+
+getStampRally:
+SELECT * FROM stampRallyBackendEntry
+WHERE dataYear = :dataYear AND stampRallyBackendEntry.id = :id;
+
+insertStampRally:
+INSERT OR REPLACE INTO stampRallyBackendEntry
+VALUES ?;
+
+insertHistory:
+INSERT INTO stampRallyHistoryEntry
+VALUES ?;
+
+deleteStampRally:
+DELETE FROM stampRallyBackendEntry
+WHERE dataYear = :dataYear AND id = :stampRallyId;
+
+getHistory:
+SELECT * FROM stampRallyHistoryEntry
+WHERE dataYear = :dataYear AND id = :id
+ORDER BY lastEditTime DESC;

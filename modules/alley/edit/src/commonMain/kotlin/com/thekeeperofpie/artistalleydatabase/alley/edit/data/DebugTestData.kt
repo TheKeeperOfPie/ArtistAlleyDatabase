@@ -4,12 +4,14 @@ import app.cash.sqldelight.async.coroutines.awaitAsList
 import com.thekeeperofpie.artistalleydatabase.alley.database.ArtistAlleyDatabase
 import com.thekeeperofpie.artistalleydatabase.alley.edit.artist.form.ArtistFormAccessKey
 import com.thekeeperofpie.artistalleydatabase.alley.models.AlleyCryptography
-import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistDatabaseEntry
+import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistBackendEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistRemoteEntry
-import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyDatabaseEntry
+import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyBackendEntry
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.ArtistStatus
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.MerchId
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SerializedMerch
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SerializedSeries
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.TableMin
 import kotlin.time.Clock
@@ -41,15 +43,14 @@ object DebugTestData {
             seriesByLegacyId = seriesByLegacyId,
             merchByLegacyId = merchByLegacyId,
         )
-        val seriesInferred = artist.seriesInferred.drop(1) + "SeriesD"
-        val merchConfirmed = artist.merchConfirmed.drop(1) + "Photocards"
+        val seriesInferred = artist.seriesInferred.drop(1) + SerializedSeries.Custom("SeriesD")
+        val merchConfirmed =
+            artist.merchConfirmed.drop(1) + SerializedMerch.Merch(merchByLegacyId["Photocards"]!!)
         val artistAfter = artist.copy(
             name = artist.name + " - edited",
             summary = "New description",
-            seriesInferred = seriesInferred,
-            seriesInferredIds = seriesInferred.mapNotNull { seriesByLegacyId[it] },
-            merchConfirmed = merchConfirmed,
-            merchConfirmedIds = merchConfirmed.mapNotNull { merchByLegacyId[it] },
+            seriesInferred = seriesInferred.toSet(),
+            merchConfirmed = merchConfirmed.toSet(),
         )
 
         val stampRally = initializeTestStampRally(
@@ -62,20 +63,20 @@ object DebugTestData {
             fandom = stampRally.fandom + " - edited",
             tables = listOf("C38", "C39", "C41"),
             prizeLimit = 25,
-            series = stampRally.series.drop(1) + "SeriesD",
-            merch = stampRally.merch.drop(1) + "Photocards",
+            series = (stampRally.series.drop(1) + SerializedSeries.Custom("SeriesD")).toSet(),
+            merch = (stampRally.merch.drop(1) + SerializedMerch.Merch(merchByLegacyId["Photocards"]!!)).toSet(),
         )
 
         editRemoteDatabase
             .generateFormLink(
-                dataYear = artist.year,
-                artistId = Uuid.parse(artist.id),
+                dataYear = artist.dataYear,
+                artistId = artist.id,
                 forceRegenerate = false,
             )
             ?.substringAfter("${AlleyCryptography.ACCESS_KEY_PARAM}=")
             ?.let(ArtistFormAccessKey::setKey)
         formRemoteDatabase.saveArtist(
-            artist.year,
+            artist.dataYear,
             beforeArtist = artist,
             afterArtist = artistAfter,
             beforeStampRallies = listOfNotNull(stampRally),
@@ -112,9 +113,9 @@ object DebugTestData {
         remoteDatabase: AlleyEditRemoteDatabase,
         seriesByLegacyId: Map<String, SeriesId>,
         merchByLegacyId: Map<String, MerchId>,
-    ): ArtistDatabaseEntry.Impl {
+    ): ArtistBackendEntry {
         // Seed some initial data to make it easier to test out features locally
-        val artistUpdates = listOf<(ArtistDatabaseEntry.Impl) -> ArtistDatabaseEntry.Impl>(
+        val artistUpdates = listOf<(ArtistBackendEntry) -> ArtistBackendEntry>(
             { it.copy(name = "First Last", lastEditor = "firstlast@example.org") },
             { it.copy(summary = "Description", lastEditor = "fakeemail@example.com") },
             {
@@ -142,48 +143,47 @@ object DebugTestData {
                 )
             },
             {
-                val seriesInferred = listOf("SeriesA", "SeriesB")
-                val merchInferred = listOf("Prints")
+                val seriesInferred =
+                    setOf(SerializedSeries.Custom("SeriesA"), SerializedSeries.Custom("SeriesB"))
+                val merchInferred = setOf(SerializedMerch.Merch(merchByLegacyId["Prints"]!!))
                 it.copy(
                     seriesInferred = seriesInferred,
-                    seriesInferredIds = seriesInferred.mapNotNull { seriesByLegacyId[it] },
                     merchInferred = merchInferred,
-                    merchInferredIds = merchInferred.mapNotNull { merchByLegacyId[it] },
                     editorNotes = "",
                 )
             },
             {
-                val seriesInferred = it.seriesInferred + listOf("SeriesC")
-                val merchInferred = it.merchInferred + listOf("Charms")
+                val seriesInferred = it.seriesInferred + SerializedSeries.Custom("SeriesC")
+                val merchInferred =
+                    it.merchInferred + SerializedMerch.Merch(merchByLegacyId["Charms"]!!)
                 it.copy(
                     seriesInferred = seriesInferred,
-                    seriesInferredIds = seriesInferred.mapNotNull { seriesByLegacyId[it] },
                     merchInferred = merchInferred,
-                    merchInferredIds = merchInferred.mapNotNull { merchByLegacyId[it] },
                     lastEditor = "firstlast@example.com",
                 )
             },
             {
-                val seriesInferred = it.seriesInferred - listOf("SeriesA")
-                val merchInferred = it.merchInferred - listOf("Prints")
-                val seriesConfirmed = listOf("SeriesA", "SeriesC")
-                val merchConfirmed = listOf("Prints", "Washi tape")
+                val seriesInferred = it.seriesInferred - SerializedSeries.Custom("SeriesA")
+                val merchInferred =
+                    it.merchInferred - SerializedMerch.Merch(merchByLegacyId["Prints"]!!)
+                val seriesConfirmed =
+                    setOf(SerializedSeries.Custom("SeriesA"), SerializedSeries.Custom("SeriesC"))
+                val merchConfirmed = setOf(
+                    SerializedMerch.Merch(merchByLegacyId["Prints"]!!),
+                    SerializedMerch.Merch(merchByLegacyId["Washi tape"]!!),
+                )
                 it.copy(
                     seriesInferred = seriesInferred,
-                    seriesInferredIds = seriesInferred.mapNotNull { seriesByLegacyId[it] },
                     merchInferred = merchInferred,
-                    merchInferredIds = merchInferred.mapNotNull { merchByLegacyId[it] },
                     seriesConfirmed = seriesConfirmed,
-                    seriesConfirmedIds = seriesConfirmed.mapNotNull { seriesByLegacyId[it] },
                     merchConfirmed = merchConfirmed,
-                    merchConfirmedIds = merchConfirmed.mapNotNull { merchByLegacyId[it] },
                 )
             },
         )
         var previous =
-            ArtistDatabaseEntry.Impl(
-                year = dataYear,
-                id = AlleyCryptography.FAKE_ARTIST_ID.toString(),
+            ArtistBackendEntry(
+                dataYear = dataYear,
+                id = AlleyCryptography.FAKE_ARTIST_ID,
                 status = ArtistStatus.UNKNOWN,
                 booth = "C38",
                 name = "",
@@ -192,27 +192,19 @@ object DebugTestData {
                 storeLinks = emptyList(),
                 portfolioLinks = emptyList(),
                 catalogLinks = emptyList(),
-                driveLink = null,
                 notes = null,
                 commissions = emptyList(),
-                seriesInferred = emptyList(),
-                seriesInferredIds = emptyList(),
-                seriesConfirmed = emptyList(),
-                seriesConfirmedIds = emptyList(),
-                merchInferred = emptyList(),
-                merchInferredIds = emptyList(),
-                merchConfirmed = emptyList(),
-                merchConfirmedIds = emptyList(),
-                _images = emptyList(),
-                fallbackImageYear = null,
+                seriesInferred = emptySet(),
+                seriesConfirmed = emptySet(),
+                merchInferred = emptySet(),
+                merchConfirmed = emptySet(),
+                images = emptyList(),
                 tempImages = emptyList(),
                 profileImage = null,
-                embeds = emptyMap(),
                 editorNotes = null,
                 lastEditor = "fakeemail@example.com",
                 lastEditTime = Clock.System.now() - 1.hours,
                 verifiedArtist = false,
-                newArtist = false,
             )
         remoteDatabase.saveArtist(dataYear = dataYear, initial = null, updated = previous)
         remoteDatabase.saveArtist(
@@ -238,8 +230,8 @@ object DebugTestData {
         }
 
         remoteDatabase.queueArtistCatalog(
-            dataYear = previous.year,
-            artistId = Uuid.parse(previous.id),
+            dataYear = previous.dataYear,
+            artistId = previous.id,
             booth = previous.booth ?: "C38",
             link = "https://example.com",
         )
@@ -251,14 +243,13 @@ object DebugTestData {
         database: AlleyEditRemoteDatabase,
         seriesByLegacyId: Map<String, SeriesId>,
         merchByLegacyId: Map<String, MerchId>,
-    ): StampRallyDatabaseEntry? {
+    ): StampRallyBackendEntry? {
         if (!dataYear.hasRallies) return null
-        val updates = listOf<(StampRallyDatabaseEntry) -> StampRallyDatabaseEntry>(
+        val updates = listOf<(StampRallyBackendEntry) -> StampRallyBackendEntry>(
             {
                 it.copy(
                     tables = listOf("C38", "C39", "C40"),
                     links = listOf("https://example.com"),
-                    confirmed = true,
                     lastEditor = "firstlast@example.org",
                 )
             },
@@ -270,14 +261,23 @@ object DebugTestData {
             },
         )
 
-        val prizeMerch = listOf("Charms", "Prints", "Stickers")
-        val series = listOf("Vocaloid", "Original")
-        val merch = listOf("Stickers", "Photocards")
-        var previous = StampRallyDatabaseEntry(
-            year = dataYear,
+        val prizeMerch = setOf(
+            SerializedMerch.Merch(merchByLegacyId["Charms"]!!),
+            SerializedMerch.Merch(merchByLegacyId["Prints"]!!),
+            SerializedMerch.Merch(merchByLegacyId["Stickers"]!!),
+        )
+        val series = setOf(
+            SerializedSeries.Series(seriesByLegacyId["Vocaloid"]!!),
+            SerializedSeries.Series(seriesByLegacyId["Original"]!!),
+        )
+        val merch =setOf(
+            SerializedMerch.Merch(merchByLegacyId["Stickers"]!!),
+            SerializedMerch.Merch(merchByLegacyId["Photocards"]!!),
+        )
+        var previous = StampRallyBackendEntry(
+            dataYear = dataYear,
             id = Uuid.random().toString(),
             fandom = "Test stamp rally",
-            hostTable = "C39",
             tables = listOf("C38", "C39"),
             startTables = setOf("C38"),
             endTables = setOf("C38", "C39"),
@@ -287,14 +287,10 @@ object DebugTestData {
             prize = "3 charms, sticker pack, risograph",
             prizeLimit = 50,
             prizeMerch = prizeMerch,
-            prizeMerchIds = prizeMerch.map { merchByLegacyId[it]!! },
             series = series,
-            seriesIds = series.map { seriesByLegacyId[it]!! },
             merch = merch,
-            merchIds = merch.map { merchByLegacyId[it]!! },
             notes = null,
             images = emptyList(),
-            confirmed = false,
             editorNotes = "No images available",
             lastEditor = null,
             lastEditTime = Clock.System.now(),
@@ -315,7 +311,7 @@ object DebugTestData {
         }
 
         database.queueStampRally(
-            dataYear = previous.year,
+            dataYear = previous.dataYear,
             booths = setOf("C38", "C39"),
             link = "https://example.com",
         )

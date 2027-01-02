@@ -2,16 +2,14 @@ package com.thekeeperofpie.artistalleydatabase.alley.functions
 
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
-import com.thekeeperofpie.artistalleydatabase.alley.data.toArtistDatabaseEntry
-import com.thekeeperofpie.artistalleydatabase.alley.data.toStampRallyDatabaseEntry
 import com.thekeeperofpie.artistalleydatabase.alley.functions.aws4fetch.AwsClient
 import com.thekeeperofpie.artistalleydatabase.alley.functions.aws4fetch.AwsParamsInit
 import com.thekeeperofpie.artistalleydatabase.alley.functions.aws4fetch.AwsSignInit
 import com.thekeeperofpie.artistalleydatabase.alley.functions.secrets.BuildKonfig
-import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistDatabaseEntry
+import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistBackendEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistEntryDiff
 import com.thekeeperofpie.artistalleydatabase.alley.models.ListDiff
-import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyDatabaseEntry
+import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyBackendEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyEntryDiff
 import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallySummary
 import com.thekeeperofpie.artistalleydatabase.alley.models.network.BackendRequest
@@ -30,14 +28,13 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
-internal fun ArtistDatabaseEntry.Impl.fixForJs() =
+internal fun ArtistBackendEntry.fixForJs() =
     copy(
         verifiedArtist = coerceBooleanForJs(verifiedArtist),
-        newArtist = coerceBooleanForJs(newArtist),
     )
 
-internal fun StampRallyDatabaseEntry.fixForJs() =
-    copy(confirmed = coerceBooleanForJs(confirmed))
+// TODO: Remove
+internal fun StampRallyBackendEntry.fixForJs() = this
 
 // TODO: js target boolean equality broken
 // JS interop infers this as 0, whereas KotlinX Serialization requires true
@@ -49,10 +46,10 @@ internal object BackendUtils {
 
     suspend fun loadArtist(context: EventContext, dataYear: DataYear, artistId: Uuid) =
         BackendDatabases.editDatabase(context)
-            .artistEntryQueries
+            .artistBackendEntryQueries
             .getArtist(dataYear, artistId)
             .awaitAsOneOrNull()
-            ?.toArtistDatabaseEntry()
+            ?.toArtistBackendEntry()
             ?.fixForJs()
 
     suspend fun loadArtistFormDiff(
@@ -101,37 +98,21 @@ internal object BackendUtils {
                 formEntry.beforeCommissions,
                 formEntry.afterCommissions
             ),
-            seriesInferred = ListDiff.diffList(
+            seriesInferred = ListDiff.diffSet(
                 formEntry.beforeSeriesInferred,
                 formEntry.afterSeriesInferred,
             ),
-            seriesInferredIds = ListDiff.diffList(
-                formEntry.beforeSeriesInferredIds,
-                formEntry.afterSeriesInferredIds,
-            ),
-            seriesConfirmed = ListDiff.diffList(
+            seriesConfirmed = ListDiff.diffSet(
                 formEntry.beforeSeriesConfirmed,
                 formEntry.afterSeriesConfirmed
             ),
-            seriesConfirmedIds = ListDiff.diffList(
-                formEntry.beforeSeriesConfirmedIds,
-                formEntry.afterSeriesConfirmedIds,
-            ),
-            merchInferred = ListDiff.diffList(
+            merchInferred = ListDiff.diffSet(
                 formEntry.beforeMerchInferred,
                 formEntry.afterMerchInferred,
             ),
-            merchInferredIds = ListDiff.diffList(
-                formEntry.beforeMerchInferredIds,
-                formEntry.afterMerchInferredIds,
-            ),
-            merchConfirmed = ListDiff.diffList(
+            merchConfirmed = ListDiff.diffSet(
                 formEntry.beforeMerchConfirmed,
                 formEntry.afterMerchConfirmed
-            ),
-            merchConfirmedIds = ListDiff.diffList(
-                formEntry.beforeMerchConfirmedIds,
-                formEntry.afterMerchConfirmedIds,
             ),
             formNotes = formEntry.formNotes.orEmpty(),
             timestamp = formEntry.timestamp,
@@ -185,37 +166,21 @@ internal object BackendUtils {
                 formEntry.beforeCommissions,
                 formEntry.afterCommissions,
             ),
-            seriesInferred = ListDiff.diffList(
+            seriesInferred = ListDiff.diffSet(
                 formEntry.beforeSeriesInferred,
                 formEntry.afterSeriesInferred,
             ),
-            seriesInferredIds = ListDiff.diffList(
-                formEntry.beforeSeriesInferredIds,
-                formEntry.afterSeriesInferredIds,
-            ),
-            seriesConfirmed = ListDiff.diffList(
+            seriesConfirmed = ListDiff.diffSet(
                 formEntry.beforeSeriesConfirmed,
                 formEntry.afterSeriesConfirmed,
             ),
-            seriesConfirmedIds = ListDiff.diffList(
-                formEntry.beforeSeriesConfirmedIds,
-                formEntry.afterSeriesConfirmedIds,
-            ),
-            merchInferred = ListDiff.diffList(
+            merchInferred = ListDiff.diffSet(
                 formEntry.beforeMerchInferred,
                 formEntry.afterMerchInferred,
             ),
-            merchInferredIds = ListDiff.diffList(
-                formEntry.beforeMerchInferredIds,
-                formEntry.afterMerchInferredIds,
-            ),
-            merchConfirmed = ListDiff.diffList(
+            merchConfirmed = ListDiff.diffSet(
                 formEntry.beforeMerchConfirmed,
                 formEntry.afterMerchConfirmed,
-            ),
-            merchConfirmedIds = ListDiff.diffList(
-                formEntry.beforeMerchConfirmedIds,
-                formEntry.afterMerchConfirmedIds,
             ),
             formNotes = formEntry.formNotes.orEmpty(),
             timestamp = formEntry.timestamp,
@@ -225,12 +190,12 @@ internal object BackendUtils {
     suspend fun loadStampRally(
         context: EventContext,
         request: BackendRequest.StampRally,
-    ): StampRallyDatabaseEntry? =
+    ): StampRallyBackendEntry? =
         BackendDatabases.editDatabase(context)
-            .stampRallyEntryQueries
+            .stampRallyBackendEntryQueries
             .getStampRally(request.dataYear, request.stampRallyId)
             .awaitAsOneOrNull()
-            ?.toStampRallyDatabaseEntry()
+            ?.toStampRallyBackendEntry()
             ?.fixForJs()
 
     suspend fun loadStampRallyFormDiffs(
@@ -267,15 +232,15 @@ internal object BackendUtils {
                 tableMin = formEntry.afterTableMin.takeIf { it != formEntry.beforeTableMin },
                 prize = formEntry.afterPrize.takeIf { it != formEntry.beforePrize },
                 prizeLimit = formEntry.afterPrizeLimit.takeIf { it != formEntry.beforePrizeLimit },
-                prizeMerch = ListDiff.diffList(
+                prizeMerch = ListDiff.diffSet(
                     formEntry.beforePrizeMerch,
                     formEntry.afterPrizeMerch
                 ),
-                series = ListDiff.diffList(
+                series = ListDiff.diffSet(
                     formEntry.beforeSeries,
                     formEntry.afterSeries
                 ),
-                merch = ListDiff.diffList(formEntry.beforeMerch, formEntry.afterMerch),
+                merch = ListDiff.diffSet(formEntry.beforeMerch, formEntry.afterMerch),
                 notes = formEntry.afterNotes.takeIf { it != formEntry.beforeNotes },
                 deleted = coerceBooleanForJs(formEntry.deleted),
                 timestamp = formEntry.timestamp,
@@ -317,15 +282,15 @@ internal object BackendUtils {
                 tableMin = formEntry.afterTableMin.takeIf { it != formEntry.beforeTableMin },
                 prize = formEntry.afterPrize.takeIf { it != formEntry.beforePrize },
                 prizeLimit = formEntry.afterPrizeLimit.takeIf { it != formEntry.beforePrizeLimit },
-                prizeMerch = ListDiff.diffList(
+                prizeMerch = ListDiff.diffSet(
                     formEntry.beforePrizeMerch,
                     formEntry.afterPrizeMerch
                 ),
-                series = ListDiff.diffList(
+                series = ListDiff.diffSet(
                     formEntry.beforeSeries,
                     formEntry.afterSeries
                 ),
-                merch = ListDiff.diffList(formEntry.beforeMerch, formEntry.afterMerch),
+                merch = ListDiff.diffSet(formEntry.beforeMerch, formEntry.afterMerch),
                 notes = formEntry.afterNotes.takeIf { it != formEntry.beforeNotes },
                 deleted = coerceBooleanForJs(formEntry.deleted),
                 timestamp = formEntry.timestamp,
@@ -368,15 +333,15 @@ internal object BackendUtils {
                 tableMin = formEntry.afterTableMin.takeIf { it != formEntry.beforeTableMin },
                 prize = formEntry.afterPrize.takeIf { it != formEntry.beforePrize },
                 prizeLimit = formEntry.afterPrizeLimit.takeIf { it != formEntry.beforePrizeLimit },
-                prizeMerch = ListDiff.diffList(
+                prizeMerch = ListDiff.diffSet(
                     formEntry.beforePrizeMerch,
                     formEntry.afterPrizeMerch
                 ),
-                series = ListDiff.diffList(
+                series = ListDiff.diffSet(
                     formEntry.beforeSeries,
                     formEntry.afterSeries
                 ),
-                merch = ListDiff.diffList(formEntry.beforeMerch, formEntry.afterMerch),
+                merch = ListDiff.diffSet(formEntry.beforeMerch, formEntry.afterMerch),
                 notes = formEntry.afterNotes.takeIf { it != formEntry.beforeNotes },
                 deleted = coerceBooleanForJs(formEntry.deleted),
                 timestamp = formEntry.timestamp,
@@ -439,7 +404,7 @@ internal object BackendUtils {
             return cachedStampRalliesJson to null
         }
 
-        val stampRallies = BackendDatabases.editDatabase(context).stampRallyEntryQueries
+        val stampRallies = BackendDatabases.editDatabase(context).stampRallyBackendEntryQueries
             .getStampRallies(dataYear)
             .awaitAsList()
             .map {
@@ -448,7 +413,7 @@ internal object BackendUtils {
                     fandom = it.fandom,
                     hostTable = it.tables.firstOrNull().orEmpty(),
                     tables = it.tables,
-                    series = it.seriesIds,
+                    series = it.series,
                 )
             }
         return cacher.putStampRallies(stampRallies) to stampRallies

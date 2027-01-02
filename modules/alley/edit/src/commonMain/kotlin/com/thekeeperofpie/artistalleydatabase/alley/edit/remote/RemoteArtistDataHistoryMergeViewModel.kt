@@ -7,7 +7,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.edit.artist.ArtistFormState
 import com.thekeeperofpie.artistalleydatabase.alley.edit.data.AlleyEditDatabase
 import com.thekeeperofpie.artistalleydatabase.alley.edit.form.FormMergeBehavior
 import com.thekeeperofpie.artistalleydatabase.alley.edit.tags.EditTagAutocomplete
-import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistDatabaseEntry
+import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistBackendEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistRemoteEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.network.BackendRequest
 import com.thekeeperofpie.artistalleydatabase.inject.NavigatorScope
@@ -62,8 +62,8 @@ class RemoteArtistDataHistoryMergeViewModel(
                 if (artist == null) {
                     ArtistFormState(Uuid.random()) to entryInfo
                 } else {
-                    ArtistFormState(Uuid.parse(artist.id))
-                        .applyDatabaseEntry(
+                    ArtistFormState(artist.id)
+                        .applyBackendEntry(
                             artist = artist,
                             seriesById = tagAutocomplete.seriesByUuid.first(),
                             merchById = tagAutocomplete.merchByUuid.first(),
@@ -103,7 +103,7 @@ class RemoteArtistDataHistoryMergeViewModel(
 
     private data class SaveData(
         val capturedState: ArtistFormState.CapturedState,
-        val initial: ArtistDatabaseEntry.Impl?,
+        val initial: ArtistBackendEntry?,
         val entry: ArtistRemoteEntry,
     )
 

@@ -24,7 +24,6 @@ import com.thekeeperofpie.artistalleydatabase.alley.database.artistEntry.GetEntr
 import com.thekeeperofpie.artistalleydatabase.alley.models.AlleyCryptography
 import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistDatabaseEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistInferenceData
-import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistSummary
 import com.thekeeperofpie.artistalleydatabase.alley.models.SeriesRowId
 import com.thekeeperofpie.artistalleydatabase.alley.rallies.toStampRallyEntry
 import com.thekeeperofpie.artistalleydatabase.alley.user.ArtistUserEntry
@@ -530,23 +529,7 @@ class ArtistEntryDao(
 
     suspend fun getAllEntries(year: DataYear) =
         dao().getAllEntries(year).awaitAsList()
-            .map {
-                ArtistSummary(
-                    status = ArtistStatus.UNKNOWN,
-                    id = it.id,
-                    booth = it.booth,
-                    name = it.name,
-                    socialLinks = it.socialLinks,
-                    storeLinks = it.storeLinks,
-                    portfolioLinks = it.portfolioLinks,
-                    catalogLinks = it.catalogLinks,
-                    seriesInferred = it.seriesInferred,
-                    seriesConfirmed = it.seriesConfirmed,
-                    merchInferred = it.merchInferred,
-                    merchConfirmed = it.merchConfirmed,
-                    images = it.images,
-                )
-            }
+            .map { it.toArtistDatabaseEntry() }
 
     suspend fun getArtistInferenceData(dataYear: DataYear) =
         daoEdit().getArtistInferenceData(dataYear)

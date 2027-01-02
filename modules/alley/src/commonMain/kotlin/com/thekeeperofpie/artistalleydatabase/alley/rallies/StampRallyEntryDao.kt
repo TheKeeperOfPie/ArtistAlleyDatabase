@@ -20,7 +20,6 @@ import com.thekeeperofpie.artistalleydatabase.alley.database.StampRallyEntryQuer
 import com.thekeeperofpie.artistalleydatabase.alley.database.getBooleanFixed
 import com.thekeeperofpie.artistalleydatabase.alley.database.stampRallyEntry.GetEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyDatabaseEntry
-import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallySummary
 import com.thekeeperofpie.artistalleydatabase.alley.rallies.search.StampRallySearchQuery
 import com.thekeeperofpie.artistalleydatabase.alley.rallies.search.StampRallySearchSortOption
 import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesImageInfo
@@ -439,18 +438,6 @@ class StampRallyEntryDao(
             mapper = { cursor, _ -> cursor.toStampRallyWithUserData(year) },
         )
     }
-
-    suspend fun getAllEntries(year: DataYear) =
-        dao().getAllEntries(year).awaitAsList()
-            .map {
-                StampRallySummary(
-                    id = it.id,
-                    fandom = it.fandom,
-                    hostTable = it.tables.firstOrNull().orEmpty(),
-                    tables = it.tables,
-                    series = it.seriesIds,
-                )
-            }
 
     suspend fun getAllEntriesForChangelog(year: DataYear) =
         dao().getAllEntries(year).awaitAsList()

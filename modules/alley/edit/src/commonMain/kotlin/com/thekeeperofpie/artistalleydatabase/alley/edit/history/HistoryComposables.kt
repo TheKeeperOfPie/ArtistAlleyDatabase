@@ -180,6 +180,15 @@ internal fun HistorySingleChangeRow(label: StringResource, value: String?) {
 
 @Composable
 internal fun HistoryListChangeRow(label: StringResource, diff: ListDiff<String>?) {
+    HistoryListChangeRow(label, diff, { it })
+}
+
+@Composable
+internal fun <T> HistoryListChangeRow(
+    label: StringResource,
+    diff: ListDiff<T>?,
+    valueToText: (T) -> String,
+) {
     if (diff != null) {
         Column {
             Row(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
@@ -189,7 +198,7 @@ internal fun HistoryListChangeRow(label: StringResource, diff: ListDiff<String>?
                         Text(
                             text = stringResource(
                                 Res.string.alley_edit_artist_field_label_list_added,
-                                it
+                                valueToText(it)
                             ),
                             style = MaterialTheme.typography.bodyMedium,
                         )
@@ -199,7 +208,7 @@ internal fun HistoryListChangeRow(label: StringResource, diff: ListDiff<String>?
                         Text(
                             text = stringResource(
                                 Res.string.alley_edit_artist_field_label_list_deleted,
-                                it
+                                valueToText(it)
                             ),
                             style = MaterialTheme.typography.bodyMedium,
                             color = AlleyTheme.colorScheme.negative,

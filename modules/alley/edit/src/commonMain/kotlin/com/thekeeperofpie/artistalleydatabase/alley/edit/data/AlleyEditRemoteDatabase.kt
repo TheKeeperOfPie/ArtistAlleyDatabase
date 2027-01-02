@@ -1,6 +1,6 @@
 package com.thekeeperofpie.artistalleydatabase.alley.edit.data
 
-import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistDatabaseEntry
+import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistBackendEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistFormHistoryEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistFormQueueEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistHistoryEntry
@@ -10,7 +10,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistSummary
 import com.thekeeperofpie.artistalleydatabase.alley.models.ImageFileData
 import com.thekeeperofpie.artistalleydatabase.alley.models.MerchInfo
 import com.thekeeperofpie.artistalleydatabase.alley.models.SeriesInfo
-import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyDatabaseEntry
+import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyBackendEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyFormHistoryEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyFormQueueEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyHistoryEntry
@@ -32,7 +32,7 @@ expect class AlleyEditRemoteDatabase {
 
     suspend fun databaseCreate()
 
-    suspend fun loadArtist(dataYear: DataYear, artistId: Uuid): ArtistDatabaseEntry.Impl?
+    suspend fun loadArtist(dataYear: DataYear, artistId: Uuid): ArtistBackendEntry?
     suspend fun loadArtistWithFormMetadata(
         dataYear: DataYear,
         artistId: Uuid,
@@ -42,13 +42,13 @@ expect class AlleyEditRemoteDatabase {
     suspend fun loadArtists(dataYear: DataYear): List<ArtistSummary>
     suspend fun saveArtist(
         dataYear: DataYear,
-        initial: ArtistDatabaseEntry.Impl?,
-        updated: ArtistDatabaseEntry.Impl,
+        initial: ArtistBackendEntry?,
+        updated: ArtistBackendEntry,
     ): BackendRequest.ArtistSave.Response
 
     suspend fun deleteArtist(
         dataYear: DataYear,
-        expected: ArtistDatabaseEntry.Impl,
+        expected: ArtistBackendEntry,
     ): BackendRequest.ArtistDelete.Response
 
     suspend fun fetchUploadImageUrls(
@@ -95,8 +95,8 @@ expect class AlleyEditRemoteDatabase {
 
     suspend fun saveArtistAndClearFormEntry(
         dataYear: DataYear,
-        initial: ArtistDatabaseEntry.Impl,
-        updated: ArtistDatabaseEntry.Impl,
+        initial: ArtistBackendEntry,
+        updated: ArtistBackendEntry,
         formEntryTimestamp: Instant,
     ): BackendRequest.ArtistCommitForm.Response
 
@@ -104,7 +104,7 @@ expect class AlleyEditRemoteDatabase {
     suspend fun deleteFakeArtistData()
 
     suspend fun loadStampRallies(dataYear: DataYear): List<StampRallySummary>
-    suspend fun loadStampRally(dataYear: DataYear, stampRallyId: String): StampRallyDatabaseEntry?
+    suspend fun loadStampRally(dataYear: DataYear, stampRallyId: String): StampRallyBackendEntry?
     suspend fun loadStampRallyHistory(
         dataYear: DataYear,
         stampRallyId: String,
@@ -112,19 +112,19 @@ expect class AlleyEditRemoteDatabase {
 
     suspend fun saveStampRally(
         dataYear: DataYear,
-        initial: StampRallyDatabaseEntry?,
-        updated: StampRallyDatabaseEntry,
+        initial: StampRallyBackendEntry?,
+        updated: StampRallyBackendEntry,
     ): BackendRequest.StampRallySave.Response
 
     suspend fun deleteStampRally(
         dataYear: DataYear,
-        expected: StampRallyDatabaseEntry,
+        expected: StampRallyBackendEntry,
     ): BackendRequest.StampRallyDelete.Response
 
     suspend fun deleteStampRallyAndClearFormEntry(
         dataYear: DataYear,
         artistId: Uuid,
-        expected: StampRallyDatabaseEntry,
+        expected: StampRallyBackendEntry,
         formEntryTimestamp: Instant,
     ): BackendRequest.StampRallyDeleteFromForm.Response
 
@@ -147,8 +147,8 @@ expect class AlleyEditRemoteDatabase {
     suspend fun saveStampRallyAndClearFormEntry(
         dataYear: DataYear,
         artistId: Uuid,
-        initial: StampRallyDatabaseEntry?,
-        updated: StampRallyDatabaseEntry,
+        initial: StampRallyBackendEntry?,
+        updated: StampRallyBackendEntry,
         formEntryTimestamp: Instant,
     ): BackendRequest.StampRallyCommitForm.Response
 
@@ -169,8 +169,8 @@ expect class AlleyEditRemoteDatabase {
     suspend fun submitRemoteArtistData(dataYear: DataYear, data: List<ArtistRemoteEntry>)
     suspend fun saveRemoteArtistData(
         dataYear: DataYear,
-        initial: ArtistDatabaseEntry.Impl?,
-        updated: ArtistDatabaseEntry.Impl,
+        initial: ArtistBackendEntry?,
+        updated: ArtistBackendEntry,
         entry: ArtistRemoteEntry,
         isHistory: Boolean,
     ): BackendRequest.SaveRemoteArtistData.Response

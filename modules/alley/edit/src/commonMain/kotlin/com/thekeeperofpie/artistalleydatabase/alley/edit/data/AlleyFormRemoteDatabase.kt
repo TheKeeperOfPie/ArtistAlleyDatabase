@@ -1,8 +1,8 @@
 package com.thekeeperofpie.artistalleydatabase.alley.edit.data
 
-import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistDatabaseEntry
+import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistBackendEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.ImageFileData
-import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyDatabaseEntry
+import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyBackendEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.network.BackendFormRequest
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
 import kotlin.uuid.Uuid
@@ -13,10 +13,10 @@ expect class AlleyFormRemoteDatabase {
 
     suspend fun saveArtist(
         dataYear: DataYear,
-        beforeArtist: ArtistDatabaseEntry.Impl,
-        afterArtist: ArtistDatabaseEntry.Impl,
-        beforeStampRallies: List<StampRallyDatabaseEntry>,
-        afterStampRallies: List<StampRallyDatabaseEntry>,
+        beforeArtist: ArtistBackendEntry,
+        afterArtist: ArtistBackendEntry,
+        beforeStampRallies: List<StampRallyBackendEntry>,
+        afterStampRallies: List<StampRallyBackendEntry>,
         deletedRallyIds: List<String>,
         formNotes: String,
     ): BackendFormRequest.ArtistSave.Response

@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.saveable
 import com.thekeeperofpie.artistalleydatabase.alley.artist.ArtistEntryDao
+import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistDatabaseEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistSummary
 import com.thekeeperofpie.artistalleydatabase.inject.NavigatorScope
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
@@ -47,7 +48,7 @@ class ArtistListViewModel(
         it.filter { it.isMissingAllLinks || it.isMissingVerifiableLink }
     }.shareIn(viewModelScope, SharingStarted.Lazily, 1)
 
-    private val ArtistSummary.missingTags
+    private val ArtistDatabaseEntry.missingTags
         get() = (seriesInferred.isEmpty() || merchInferred.isEmpty()) &&
                 (seriesConfirmed.isEmpty() && merchConfirmed.isEmpty())
 
@@ -66,7 +67,7 @@ class ArtistListViewModel(
             },
         ) { remoteEntries, databaseEntries ->
             remoteEntries.filter { remoteEntry ->
-                val databaseEntry = databaseEntries[remoteEntry.id]
+                val databaseEntry = databaseEntries[remoteEntry.id.toString()]
                 databaseEntry == null || databaseEntry.missingTags
             }
         }.shareIn(viewModelScope, SharingStarted.Lazily, 1)

@@ -7,12 +7,8 @@ import com.thekeeperofpie.artistalleydatabase.alley.backend.data.ArtistCatalogQu
 import com.thekeeperofpie.artistalleydatabase.alley.backend.data.ArtistRemoteData
 import com.thekeeperofpie.artistalleydatabase.alley.backend.data.ArtistRemoteDataHistory
 import com.thekeeperofpie.artistalleydatabase.alley.data.MerchEntry
-import com.thekeeperofpie.artistalleydatabase.alley.data.toArtistDatabaseEntry
-import com.thekeeperofpie.artistalleydatabase.alley.data.toArtistEntry
 import com.thekeeperofpie.artistalleydatabase.alley.data.toMerchInfo
 import com.thekeeperofpie.artistalleydatabase.alley.data.toSeriesEntry
-import com.thekeeperofpie.artistalleydatabase.alley.data.toStampRallyDatabaseEntry
-import com.thekeeperofpie.artistalleydatabase.alley.data.toStampRallyEntry
 import com.thekeeperofpie.artistalleydatabase.alley.form.data.ArtistFormEntryHistory
 import com.thekeeperofpie.artistalleydatabase.alley.form.data.ArtistFormPublicKey
 import com.thekeeperofpie.artistalleydatabase.alley.form.data.StampRallyFormEntryHistory
@@ -20,7 +16,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.functions.aws4fetch.awsClien
 import com.thekeeperofpie.artistalleydatabase.alley.functions.secrets.BuildKonfig
 import com.thekeeperofpie.artistalleydatabase.alley.models.AlleyCryptography
 import com.thekeeperofpie.artistalleydatabase.alley.models.AniListType
-import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistDatabaseEntry
+import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistBackendEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistFormHistoryEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistFormQueueEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistHistoryEntry
@@ -32,7 +28,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.models.MerchInfo
 import com.thekeeperofpie.artistalleydatabase.alley.models.PresignedImageUrl
 import com.thekeeperofpie.artistalleydatabase.alley.models.SeriesInfo
 import com.thekeeperofpie.artistalleydatabase.alley.models.SeriesRowId
-import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyDatabaseEntry
+import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyBackendEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyFormHistoryEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyFormQueueEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyHistoryEntry
@@ -189,7 +185,7 @@ object AlleyEditBackend {
         context: EventContext,
         request: BackendRequest.Artists,
     ): List<ArtistSummary> =
-        BackendDatabases.editDatabase(context).artistEntryQueries
+        BackendDatabases.editDatabase(context).artistBackendEntryQueries
             .getArtistsByYear(request.dataYear)
             .awaitAsList()
             .map {
@@ -213,12 +209,12 @@ object AlleyEditBackend {
     private suspend fun loadArtist(
         context: EventContext,
         request: BackendRequest.Artist,
-    ): ArtistDatabaseEntry.Impl? =
+    ): ArtistBackendEntry? =
         BackendDatabases.editDatabase(context)
-            .artistEntryQueries
+            .artistBackendEntryQueries
             .getArtist(request.dataYear, request.artistId)
             .awaitAsOneOrNull()
-            ?.toArtistDatabaseEntry()
+            ?.toArtistBackendEntry()
             ?.fixForJs()
 
     private suspend fun loadArtistWithFormMetadata(
@@ -226,10 +222,10 @@ object AlleyEditBackend {
         request: BackendRequest.ArtistWithFormMetadata,
     ): BackendRequest.ArtistWithFormMetadata.Response? =
         BackendDatabases.editDatabase(context)
-            .artistEntryQueries
+            .artistBackendEntryQueries
             .getArtist(request.dataYear, request.artistId)
             .awaitAsOneOrNull()
-            ?.toArtistDatabaseEntry()
+            ?.toArtistBackendEntry()
             ?.fixForJs()
             ?.let {
                 val formDatabase = BackendDatabases.formDatabase(context)
@@ -339,7 +335,7 @@ object AlleyEditBackend {
         BackendDatabases.formDatabase(context).artistFormEntryQueries.run {
             // D1 only supports transactions in a batched statement, which is hard to set up
             // A single write and delete should be consistent enough that it shouldn't matter
-            val artistId = Uuid.parse(request.updated.id)
+            val artistId = request.updated.id
             val formEntry = getFormEntryWithTimestamp(
                 dataYear = request.dataYear,
                 artistId = artistId,
@@ -359,13 +355,9 @@ object AlleyEditBackend {
                     beforeNotes = formEntry.beforeNotes,
                     beforeCommissions = formEntry.beforeCommissions,
                     beforeSeriesInferred = formEntry.beforeSeriesInferred,
-                    beforeSeriesInferredIds = formEntry.beforeSeriesInferredIds,
                     beforeSeriesConfirmed = formEntry.beforeSeriesConfirmed,
-                    beforeSeriesConfirmedIds = formEntry.beforeSeriesConfirmedIds,
                     beforeMerchInferred = formEntry.beforeMerchInferred,
-                    beforeMerchInferredIds = formEntry.beforeMerchInferredIds,
                     beforeMerchConfirmed = formEntry.beforeMerchConfirmed,
-                    beforeMerchConfirmedIds = formEntry.beforeMerchConfirmedIds,
                     beforeImages = formEntry.beforeImages,
                     beforeProfileImage = formEntry.beforeProfileImage,
                     afterBooth = formEntry.afterBooth,
@@ -378,13 +370,9 @@ object AlleyEditBackend {
                     afterNotes = formEntry.afterNotes,
                     afterCommissions = formEntry.afterCommissions,
                     afterSeriesInferred = formEntry.afterSeriesInferred,
-                    afterSeriesInferredIds = formEntry.afterSeriesInferredIds,
                     afterSeriesConfirmed = formEntry.afterSeriesConfirmed,
-                    afterSeriesConfirmedIds = formEntry.afterSeriesConfirmedIds,
                     afterMerchInferred = formEntry.afterMerchInferred,
-                    afterMerchInferredIds = formEntry.afterMerchInferredIds,
                     afterMerchConfirmed = formEntry.afterMerchConfirmed,
-                    afterMerchConfirmedIds = formEntry.afterMerchConfirmedIds,
                     afterImages = formEntry.afterImages,
                     afterProfileImage = formEntry.afterProfileImage,
                     formNotes = formEntry.formNotes,
@@ -406,17 +394,17 @@ object AlleyEditBackend {
     ): BackendRequest.ArtistDelete.Response {
         val database = BackendDatabases.editDatabase(context)
         val currentArtist =
-            database.artistEntryQueries
-                .getArtist(request.dataYear, Uuid.parse(request.expected.id))
+            database.artistBackendEntryQueries
+                .getArtist(request.dataYear, request.expected.id)
                 .awaitAsOneOrNull()
-                ?.toArtistDatabaseEntry()
+                ?.toArtistBackendEntry()
                 ?.fixForJs()
         return if (currentArtist == null || currentArtist != request.expected) {
             BackendRequest.ArtistDelete.Response.Outdated(currentArtist)
         } else {
-            database.artistEntryQueries.deleteArtist(
+            database.artistBackendEntryQueries.deleteArtist(
                 request.dataYear,
-                Uuid.parse(request.expected.id)
+                request.expected.id
             )
             BackendRequest.ArtistDelete.Response.Success
         }
@@ -426,7 +414,7 @@ object AlleyEditBackend {
         context: EventContext,
         request: BackendRequest.ArtistHistory,
     ): List<ArtistHistoryEntry> =
-        BackendDatabases.editDatabase(context).artistEntryQueries
+        BackendDatabases.editDatabase(context).artistBackendEntryQueries
             .getHistory(request.dataYear, request.artistId.toString())
             .awaitAsList()
             .map { it.toHistoryEntry() }
@@ -439,12 +427,12 @@ object AlleyEditBackend {
     ): BackendRequest.ArtistSave.Response {
         val database = BackendDatabases.editDatabase(context)
         val currentArtist =
-            database.artistEntryQueries
-                .getArtist(request.dataYear, Uuid.parse(request.updated.id))
+            database.artistBackendEntryQueries
+                .getArtist(request.dataYear, request.updated.id)
                 .awaitAsOneOrNull()
-                ?.toArtistDatabaseEntry()
+                ?.toArtistBackendEntry()
                 ?.fixForJs()
-        return if (currentArtist != null && ArtistDatabaseEntry.hasChanged(
+        return if (currentArtist != null && ArtistBackendEntry.hasChanged(
                 before = currentArtist,
                 after = request.initial,
             )
@@ -455,15 +443,15 @@ object AlleyEditBackend {
                 lastEditor = context.data?.cloudflareAccess?.JWT?.payload?.email,
                 lastEditTime = Clock.System.now(),
             )
-            val artistId = Uuid.parse(updatedArtist.id)
+            val artistId = updatedArtist.id
             val historyEntry = ArtistHistoryEntry.create(
                 before = currentArtist,
                 after = updatedArtist,
                 formTimestamp = formTimestamp,
                 remoteTimestamp = remoteTimestamp,
             ).toDatabaseEntry(request.dataYear, artistId)
-            database.artistEntryQueries.insertHistory(historyEntry)
-            database.artistEntryQueries.insertArtist(updatedArtist.toArtistEntry(request.dataYear))
+            database.artistBackendEntryQueries.insertHistory(historyEntry)
+            database.artistBackendEntryQueries.insertArtist(updatedArtist.toArtistBackendEntry())
 
             consumeCatalogEntry(
                 database = database,
@@ -665,7 +653,7 @@ object AlleyEditBackend {
     private suspend fun loadStampRally(
         context: EventContext,
         request: BackendRequest.StampRally,
-    ): StampRallyDatabaseEntry? = BackendUtils.loadStampRally(context, request)
+    ): StampRallyBackendEntry? = BackendUtils.loadStampRally(context, request)
 
     private suspend fun saveStampRally(
         context: EventContext,
@@ -674,10 +662,10 @@ object AlleyEditBackend {
     ): BackendRequest.StampRallySave.Response {
         val database = BackendDatabases.editDatabase(context)
         val currentStampRally =
-            database.stampRallyEntryQueries
+            database.stampRallyBackendEntryQueries
                 .getStampRally(request.dataYear, request.updated.id)
                 .awaitAsOneOrNull()
-                ?.toStampRallyDatabaseEntry()
+                ?.toStampRallyBackendEntry()
                 ?.fixForJs()
         return if (currentStampRally != null && currentStampRally != request.initial) {
             BackendRequest.StampRallySave.Response.Outdated(currentStampRally)
@@ -691,11 +679,9 @@ object AlleyEditBackend {
                 after = updatedStampRally,
                 formTimestamp = formTimestamp
             ).toDatabaseEntry(request.dataYear, updatedStampRally.id)
-            database.stampRallyEntryQueries.insertHistory(historyEntry)
-            database.stampRallyEntryQueries.insertStampRally(
-                updatedStampRally.toStampRallyEntry(
-                    request.dataYear
-                )
+            database.stampRallyBackendEntryQueries.insertHistory(historyEntry)
+            database.stampRallyBackendEntryQueries.insertStampRally(
+                updatedStampRally.toStampRallyBackendEntry()
             )
             KeyValueCacher(context).invalidateStampRallies()
 
@@ -714,15 +700,15 @@ object AlleyEditBackend {
     ): BackendRequest.StampRallyDelete.Response {
         val database = BackendDatabases.editDatabase(context)
         val currentStampRally =
-            database.stampRallyEntryQueries
+            database.stampRallyBackendEntryQueries
                 .getStampRally(request.dataYear, request.expected.id)
                 .awaitAsOneOrNull()
-                ?.toStampRallyDatabaseEntry()
+                ?.toStampRallyBackendEntry()
                 ?.fixForJs()
         return if (currentStampRally == null || currentStampRally != request.expected) {
             BackendRequest.StampRallyDelete.Response.Outdated(currentStampRally)
         } else {
-            database.stampRallyEntryQueries
+            database.stampRallyBackendEntryQueries
                 .deleteStampRally(request.dataYear, request.expected.id)
             KeyValueCacher(context).invalidateStampRallies()
             BackendRequest.StampRallyDelete.Response.Success
@@ -735,15 +721,15 @@ object AlleyEditBackend {
     ): BackendRequest.StampRallyDeleteFromForm.Response {
         val database = BackendDatabases.editDatabase(context)
         val currentStampRally =
-            database.stampRallyEntryQueries
+            database.stampRallyBackendEntryQueries
                 .getStampRally(request.dataYear, request.expected.id)
                 .awaitAsOneOrNull()
-                ?.toStampRallyDatabaseEntry()
+                ?.toStampRallyBackendEntry()
                 ?.fixForJs()
         return if (currentStampRally == null || currentStampRally != request.expected) {
             BackendRequest.StampRallyDeleteFromForm.Response.Outdated(currentStampRally)
         } else {
-            database.stampRallyEntryQueries
+            database.stampRallyBackendEntryQueries
                 .deleteStampRally(request.dataYear, request.expected.id)
             KeyValueCacher(context).invalidateStampRallies()
 
@@ -763,7 +749,7 @@ object AlleyEditBackend {
         context: EventContext,
         request: BackendRequest.StampRallyHistory,
     ): List<StampRallyHistoryEntry> =
-        BackendDatabases.editDatabase(context).stampRallyEntryQueries
+        BackendDatabases.editDatabase(context).stampRallyBackendEntryQueries
             .getHistory(request.dataYear, request.stampRallyId)
             .awaitAsList()
             .map { it.toHistoryEntry() }
@@ -947,11 +933,8 @@ object AlleyEditBackend {
                     beforePrize = formEntry.beforePrize,
                     beforePrizeLimit = formEntry.beforePrizeLimit,
                     beforePrizeMerch = formEntry.beforePrizeMerch,
-                    beforePrizeMerchIds = formEntry.beforePrizeMerchIds,
                     beforeSeries = formEntry.beforeSeries,
-                    beforeSeriesIds = formEntry.beforeSeriesIds,
                     beforeMerch = formEntry.beforeMerch,
-                    beforeMerchIds = formEntry.beforeMerchIds,
                     beforeNotes = formEntry.beforeNotes,
                     beforeImages = formEntry.beforeImages,
                     afterFandom = formEntry.afterFandom,
@@ -963,11 +946,8 @@ object AlleyEditBackend {
                     afterPrize = formEntry.afterPrize,
                     afterPrizeLimit = formEntry.afterPrizeLimit,
                     afterPrizeMerch = formEntry.afterPrizeMerch,
-                    afterPrizeMerchIds = formEntry.afterPrizeMerchIds,
                     afterSeries = formEntry.afterSeries,
-                    afterSeriesIds = formEntry.afterSeriesIds,
                     afterMerch = formEntry.afterMerch,
-                    afterMerchIds = formEntry.afterMerchIds,
                     afterNotes = formEntry.afterNotes,
                     afterImages = formEntry.afterImages,
                     deleted = formEntry.deleted,
@@ -1188,7 +1168,7 @@ object AlleyEditBackend {
             }
             insertHistory(
                 ArtistRemoteDataHistory(
-                    confirmedId = Uuid.parse(request.updated.id),
+                    confirmedId = request.updated.id,
                     dataYear = currentEntry.dataYear,
                     booth = currentEntry.booth,
                     name = currentEntry.name,
@@ -1214,7 +1194,7 @@ object AlleyEditBackend {
         val errorMessage = when {
             request.artistImageData.size > ImageUploadUtils.maxArtistUploadCount(BuildKonfig.debug) ->
                 "Too many artist images"
-            request.stampRallyIdsToImageData.size > StampRallyDatabaseEntry.MAX_STAMP_RALLIES ->
+            request.stampRallyIdsToImageData.size > StampRallyBackendEntry.MAX_STAMP_RALLIES ->
                 "Too many stamp rallies"
             request.stampRallyIdsToImageData
                 .any { it.value.size > ImageUploadUtils.maxStampRallyUploadCount(BuildKonfig.debug) } ->

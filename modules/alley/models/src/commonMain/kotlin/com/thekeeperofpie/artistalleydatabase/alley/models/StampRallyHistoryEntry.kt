@@ -2,8 +2,8 @@ package com.thekeeperofpie.artistalleydatabase.alley.models
 
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DatabaseImage
-import com.thekeeperofpie.artistalleydatabase.shared.alley.data.MerchId
-import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SerializedMerch
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SerializedSeries
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.TableMin
 import kotlinx.serialization.Serializable
 import kotlin.time.Clock
@@ -20,9 +20,9 @@ data class StampRallyHistoryEntry(
     val totalCost: Long?,
     val prize: String?,
     val prizeLimit: Long?,
-    val prizeMerch: List<String>?,
-    val series: List<String>?,
-    val merch: List<String>?,
+    val prizeMerch: Set<SerializedMerch>?,
+    val series: Set<SerializedSeries>?,
+    val merch: Set<SerializedMerch>?,
     val notes: String?,
     val images: List<DatabaseImage>?,
     val editorNotes: String?,
@@ -32,8 +32,8 @@ data class StampRallyHistoryEntry(
 ) {
     companion object {
         fun create(
-            before: StampRallyDatabaseEntry?,
-            after: StampRallyDatabaseEntry,
+            before: StampRallyBackendEntry?,
+            after: StampRallyBackendEntry,
             formTimestamp: Instant?,
         ) = StampRallyHistoryEntry(
             fandom = after.fandom.takeIf { it != before?.fandom },
@@ -60,9 +60,7 @@ data class StampRallyHistoryEntry(
             dataYear: DataYear,
             stampRallyId: String,
             list: List<StampRallyHistoryEntry>,
-            seriesById: Map<String, SeriesInfo>,
-            merchById: Map<String, MerchInfo>,
-        ): StampRallyDatabaseEntry {
+        ): StampRallyBackendEntry {
             var fandom: String? = null
             var tables: List<String>? = null
             var startTables: Set<String>? = null
@@ -72,9 +70,9 @@ data class StampRallyHistoryEntry(
             var totalCost: Long? = null
             var prize: String? = null
             var prizeLimit: Long? = null
-            var prizeMerch: List<String>? = null
-            var series: List<String>? = null
-            var merch: List<String>? = null
+            var prizeMerch: Set<SerializedMerch>? = null
+            var series: Set<SerializedSeries>? = null
+            var merch: Set<SerializedMerch>? = null
             var notes: String? = null
             var images: List<DatabaseImage>? = null
             var editorNotes: String? = null
@@ -99,11 +97,10 @@ data class StampRallyHistoryEntry(
                 lastEditor = lastEditor ?: it.lastEditor
             }
 
-            return StampRallyDatabaseEntry(
-                year = dataYear,
+            return StampRallyBackendEntry(
+                dataYear = dataYear,
                 id = stampRallyId,
                 fandom = fandom.orEmpty(),
-                hostTable = tables?.firstOrNull().orEmpty(),
                 tables = tables.orEmpty(),
                 startTables = startTables.orEmpty(),
                 endTables = endTables.orEmpty(),
@@ -113,30 +110,17 @@ data class StampRallyHistoryEntry(
                 prize = prize,
                 prizeLimit = prizeLimit,
                 prizeMerch = prizeMerch.orEmpty(),
-                prizeMerchIds = prizeMerch?.mapNotNull {
-                    val merch = merchById[it] ?: return@mapNotNull null
-                    MerchId(merch.uuid, merch.name)
-                }.orEmpty(),
                 series = series.orEmpty(),
-                seriesIds = series?.mapNotNull {
-                    val series = seriesById[it] ?: return@mapNotNull null
-                    SeriesId(series.uuid, series.id)
-                }.orEmpty(),
                 merch = merch.orEmpty(),
-                merchIds = merch?.mapNotNull {
-                    val merch = merchById[it] ?: return@mapNotNull null
-                    MerchId(merch.uuid, merch.name)
-                }.orEmpty(),
                 notes = notes,
                 images = images.orEmpty(),
-                confirmed = !images.isNullOrEmpty() || !links.isNullOrEmpty(),
                 editorNotes = editorNotes,
                 lastEditor = lastEditor,
                 lastEditTime = Clock.System.now(),
             )
         }
 
-        fun applyOver(initial: StampRallyDatabaseEntry, entry: StampRallyHistoryEntry) =
+        fun applyOver(initial: StampRallyBackendEntry, entry: StampRallyHistoryEntry) =
             initial.copy(
                 fandom = entry.fandom ?: initial.fandom,
                 tables = entry.tables ?: initial.tables,

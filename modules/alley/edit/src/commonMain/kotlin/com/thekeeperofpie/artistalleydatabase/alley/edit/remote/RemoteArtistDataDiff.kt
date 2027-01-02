@@ -1,7 +1,7 @@
 package com.thekeeperofpie.artistalleydatabase.alley.edit.remote
 
 import com.thekeeperofpie.artistalleydatabase.alley.links.LinkModel
-import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistDatabaseEntry
+import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistBackendEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistRemoteEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.ListDiff
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.LinkCategory
@@ -29,7 +29,7 @@ data class RemoteArtistDataDiff(
          * - Diff between current artist entry and latest remote entry
          */
         fun diff(
-            artist: ArtistDatabaseEntry?,
+            artist: ArtistBackendEntry?,
             previousEntry: ArtistRemoteEntry?,
             currentEntry: ArtistRemoteEntry,
         ): RemoteArtistDataDiff {
@@ -68,10 +68,12 @@ data class RemoteArtistDataDiff(
                     next = currentLinkModels.filter { it.type.category == LinkCategory.COMMISSIONS },
                 ),
                 otherLinks = diffList(
-                    current = artistSocialLinks.orEmpty() +
-                            artistStoreLinks.orEmpty() +
-                            artistPortfolioLinks.orEmpty() +
-                            artistCommissions.orEmpty(),
+                    current = buildList {
+                        addAll(artistSocialLinks.orEmpty())
+                        addAll(artistStoreLinks.orEmpty())
+                        addAll(artistPortfolioLinks.orEmpty())
+                        addAll(artistCommissions.orEmpty())
+                    },
                     previous = previousLinkModels?.filter { it.type.category == LinkCategory.OTHER },
                     next = currentLinkModels.filter { it.type.category == LinkCategory.OTHER },
                 ),

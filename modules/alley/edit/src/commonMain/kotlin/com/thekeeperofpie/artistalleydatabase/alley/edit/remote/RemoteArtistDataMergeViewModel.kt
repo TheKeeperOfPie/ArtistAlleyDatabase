@@ -10,7 +10,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.edit.data.AlleyEditDatabase
 import com.thekeeperofpie.artistalleydatabase.alley.edit.form.FormMergeBehavior
 import com.thekeeperofpie.artistalleydatabase.alley.edit.tags.EditTagAutocomplete
 import com.thekeeperofpie.artistalleydatabase.alley.links.LinkModel
-import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistDatabaseEntry
+import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistBackendEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistRemoteEntry
 import com.thekeeperofpie.artistalleydatabase.inject.NavigatorScope
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
@@ -97,8 +97,8 @@ class RemoteArtistDataMergeViewModel(
                     if (artist == null) {
                         ArtistFormState(artistId ?: Uuid.random()) to entryInfo
                     } else {
-                        ArtistFormState(Uuid.parse(artist.id))
-                            .applyDatabaseEntry(
+                        ArtistFormState(artist.id)
+                            .applyBackendEntry(
                                 artist = artist,
                                 seriesById = tagAutocomplete.seriesByUuid.first(),
                                 merchById = tagAutocomplete.merchByUuid.first(),
@@ -136,16 +136,16 @@ class RemoteArtistDataMergeViewModel(
                 initial = data.initial,
                 updated = data.capturedState.artist.copy(
                     // TODO: Unify this logic
-                    _images = data.initial?.images.orEmpty(),
+                    images = data.initial?.images.orEmpty(),
                 ),
                 entry = data.entry,
                 isHistory = false,
-            ) to data.capturedState.artist.id.takeIf { data.openArtistEditAfter }?.let(Uuid::parse)
+            ) to data.capturedState.artist.id.takeIf { data.openArtistEditAfter }
         }
 
     private data class SaveData(
         val capturedState: ArtistFormState.CapturedState,
-        val initial: ArtistDatabaseEntry.Impl?,
+        val initial: ArtistBackendEntry?,
         val entry: ArtistRemoteEntry,
         val openArtistEditAfter: Boolean,
     )

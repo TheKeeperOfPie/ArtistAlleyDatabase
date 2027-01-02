@@ -46,7 +46,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.images.rememberImagePagerSta
 import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchInput
 import com.thekeeperofpie.artistalleydatabase.alley.models.MerchInfo
 import com.thekeeperofpie.artistalleydatabase.alley.models.SeriesInfo
-import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyDatabaseEntry
+import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyBackendEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.network.BackendRequest
 import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesInput
 import com.thekeeperofpie.artistalleydatabase.alley.shortName
@@ -358,7 +358,7 @@ object StampRallyEditScreen {
     private fun Form(
         state: State,
         stampRallyFormState: StampRallyFormState,
-        initialStampRally: () -> StampRallyDatabaseEntry?,
+        initialStampRally: () -> StampRallyBackendEntry?,
         errorState: StampRallyErrorState,
         seriesById: () -> Map<SeriesId, SeriesInfo>,
         seriesPredictions: suspend (String) -> Flow<List<SeriesInput>>,
@@ -420,7 +420,7 @@ object StampRallyEditScreen {
     @Stable
     class State(
         val stampRallyProgress: StateFlow<JobProgress<Unit>>,
-        val initialStampRally: StateFlow<StampRallyDatabaseEntry?>,
+        val initialStampRally: StateFlow<StampRallyBackendEntry?>,
         val stampRallyFormState: StampRallyFormState,
         val saveTaskState: TaskState<BackendRequest.StampRallySave.Response>,
         val deleteProgress: StateFlow<JobProgress<BackendRequest.StampRallyDelete.Response>>,

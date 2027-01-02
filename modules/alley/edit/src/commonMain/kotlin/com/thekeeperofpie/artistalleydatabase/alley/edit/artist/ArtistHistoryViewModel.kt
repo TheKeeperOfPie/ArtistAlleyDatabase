@@ -4,7 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.thekeeperofpie.artistalleydatabase.alley.edit.data.AlleyEditDatabase
 import com.thekeeperofpie.artistalleydatabase.alley.edit.tags.EditTagAutocomplete
-import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistDatabaseEntry
+import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistBackendEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistHistoryEntry
 import com.thekeeperofpie.artistalleydatabase.inject.NavigatorScope
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
@@ -62,7 +62,7 @@ class ArtistHistoryViewModel(
                 seriesConfirmed = entry.seriesConfirmed ?: initial.seriesConfirmed,
                 merchInferred = entry.merchInferred ?: initial.merchInferred,
                 merchConfirmed = entry.merchConfirmed ?: initial.merchConfirmed,
-                _images = entry.images ?: initial.images,
+                images = entry.images ?: initial.images,
                 profileImage = entry.profileImage ?: initial.profileImage,
                 editorNotes = entry.editorNotes ?: initial.editorNotes,
                 lastEditor = null,
@@ -71,7 +71,7 @@ class ArtistHistoryViewModel(
         }
     }
 
-    private suspend fun save(artist: ArtistDatabaseEntry.Impl) =
+    private suspend fun save(artist: ArtistBackendEntry) =
         database.saveArtist(dataYear, initial.value, artist)
 
     @AssistedFactory

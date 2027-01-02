@@ -11,6 +11,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.edit.tags.EditTagAutocomplet
 import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesEntryCache
 import com.thekeeperofpie.artistalleydatabase.inject.NavigatorScope
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SerializedSeries
 import com.thekeeperofpie.artistalleydatabase.utils_compose.state.Fixed
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
@@ -60,7 +61,8 @@ class StampRallyListViewModel(
                         (MicroFuzz.ratio(query, it.fandom) > 10) ||
                         it.tables.any { MicroFuzz.ratio(query, it) > 10 } ||
                         it.series.any {
-                            val info = allSeries[it] ?: return@any false
+                            val seriesId = (it as? SerializedSeries.Series)?.id ?: return@any false
+                            val info = allSeries[seriesId] ?: return@any false
                             MicroFuzz.ratio(query, info.titleRomaji) > 10 ||
                                     MicroFuzz.ratio(query, info.titleEnglish) > 10 ||
                                     MicroFuzz.ratio(query, info.titleNative) > 10

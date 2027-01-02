@@ -8,7 +8,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.edit.ArtistTableAutocomplete
 import com.thekeeperofpie.artistalleydatabase.alley.edit.data.AlleyEditDatabase
 import com.thekeeperofpie.artistalleydatabase.alley.edit.images.EditImage
 import com.thekeeperofpie.artistalleydatabase.alley.edit.tags.EditTagAutocomplete
-import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyDatabaseEntry
+import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyBackendEntry
 import com.thekeeperofpie.artistalleydatabase.inject.NavigatorScope
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
 import com.thekeeperofpie.artistalleydatabase.utils.kotlin.CustomDispatchers
@@ -53,7 +53,7 @@ class StampRallyFormHistoryViewModel(
 
     fun onClickSave(
         images: List<EditImage>,
-        updated: StampRallyDatabaseEntry,
+        updated: StampRallyBackendEntry,
         openEditAfter: Boolean,
     ) {
         val entry = entry.value ?: return
@@ -83,8 +83,8 @@ class StampRallyFormHistoryViewModel(
 
     private data class SaveData(
         val images: List<EditImage>,
-        val initial: StampRallyDatabaseEntry,
-        val updated: StampRallyDatabaseEntry,
+        val initial: StampRallyBackendEntry,
+        val updated: StampRallyBackendEntry,
         val formEntryTimestamp: Instant,
         val openEditAfter: Boolean,
     )

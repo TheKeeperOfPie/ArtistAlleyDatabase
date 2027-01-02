@@ -3,7 +3,7 @@ package com.thekeeperofpie.artistalleydatabase.alley.edit.data
 import com.thekeeperofpie.artistalleydatabase.alley.artist.ArtistEntryDao
 import com.thekeeperofpie.artistalleydatabase.alley.models.AlleyCryptography
 import com.thekeeperofpie.artistalleydatabase.alley.models.AlleyCryptographyKeys
-import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistDatabaseEntry
+import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistBackendEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistEntryDiff
 import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistFormHistoryEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistFormQueueEntry
@@ -14,7 +14,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.models.ImageFileData
 import com.thekeeperofpie.artistalleydatabase.alley.models.ListDiff
 import com.thekeeperofpie.artistalleydatabase.alley.models.MerchInfo
 import com.thekeeperofpie.artistalleydatabase.alley.models.SeriesInfo
-import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyDatabaseEntry
+import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyBackendEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyEntryDiff
 import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyFormHistoryEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyFormQueueEntry
@@ -31,7 +31,6 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.firstOrNull
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -44,15 +43,15 @@ actual class AlleyEditRemoteDatabase(
     private val stampRallyEntryDao: StampRallyEntryDao,
 ) {
     private val artistsByDataYearAndId =
-        mutableMapOf<DataYear, MutableMap<String, ArtistDatabaseEntry.Impl>>()
+        mutableMapOf<DataYear, MutableMap<Uuid, ArtistBackendEntry>>()
     private val artistHistoryByDataYearAndId =
-        mutableMapOf<DataYear, MutableMap<String, MutableList<ArtistHistoryEntry>>>()
+        mutableMapOf<DataYear, MutableMap<Uuid, MutableList<ArtistHistoryEntry>>>()
 
     private val series = mutableMapOf<Uuid, SeriesInfo>()
     private val merch = mutableMapOf<Uuid, MerchInfo>()
 
     private val stampRalliesByDataYearAndId =
-        mutableMapOf<DataYear, MutableMap<String, StampRallyDatabaseEntry>>()
+        mutableMapOf<DataYear, MutableMap<String, StampRallyBackendEntry>>()
     private val stampRallyHistoryByDataYearAndId =
         mutableMapOf<DataYear, MutableMap<String, MutableList<StampRallyHistoryEntry>>>()
 
@@ -84,13 +83,9 @@ actual class AlleyEditRemoteDatabase(
 
     actual suspend fun databaseCreate(): Unit = Unit
 
-    actual suspend fun loadArtist(dataYear: DataYear, artistId: Uuid): ArtistDatabaseEntry.Impl? {
+    actual suspend fun loadArtist(dataYear: DataYear, artistId: Uuid): ArtistBackendEntry? {
         simulateLatency()
-        return artistsByDataYearAndId[dataYear]?.get(artistId.toString())
-            ?: artistEntryDao.getEntry(dataYear, artistId.toString())
-                .firstOrNull()
-                ?.artist
-                ?.databaseEntry
+        return artistsByDataYearAndId[dataYear]?.get(artistId)
     }
 
     actual suspend fun loadArtistWithFormMetadata(
@@ -98,7 +93,7 @@ actual class AlleyEditRemoteDatabase(
         artistId: Uuid,
     ): BackendRequest.ArtistWithFormMetadata.Response? {
         simulateLatency()
-        return artistsByDataYearAndId[dataYear]?.get(artistId.toString())?.let {
+        return artistsByDataYearAndId[dataYear]?.get(artistId)?.let {
             BackendRequest.ArtistWithFormMetadata.Response(
                 artist = it,
                 hasPendingFormSubmission = artistFormQueue[artistId] != null,
@@ -111,7 +106,7 @@ actual class AlleyEditRemoteDatabase(
         dataYear: DataYear,
         artistId: Uuid,
     ): List<ArtistHistoryEntry> =
-        artistHistoryByDataYearAndId[dataYear]?.get(artistId.toString()).orEmpty()
+        artistHistoryByDataYearAndId[dataYear]?.get(artistId).orEmpty()
             .sortedByDescending { it.timestamp }
 
     actual suspend fun loadArtists(dataYear: DataYear) =
@@ -119,19 +114,19 @@ actual class AlleyEditRemoteDatabase(
 
     actual suspend fun saveArtist(
         dataYear: DataYear,
-        initial: ArtistDatabaseEntry.Impl?,
-        updated: ArtistDatabaseEntry.Impl,
+        initial: ArtistBackendEntry?,
+        updated: ArtistBackendEntry,
     ): BackendRequest.ArtistSave.Response = saveArtist(dataYear, initial, updated, null, null)
 
     private suspend fun saveArtist(
         dataYear: DataYear,
-        initial: ArtistDatabaseEntry.Impl?,
-        updated: ArtistDatabaseEntry.Impl,
+        initial: ArtistBackendEntry?,
+        updated: ArtistBackendEntry,
         formTimestamp: Instant?,
         remoteTimestamp: Instant?,
     ): BackendRequest.ArtistSave.Response {
         simulateLatency()
-        val oldArtist = loadArtist(dataYear, Uuid.parse(updated.id))
+        val oldArtist = loadArtist(dataYear, updated.id)
         if (oldArtist != null && oldArtist != initial) {
             return BackendRequest.ArtistSave.Response.Outdated(oldArtist)
         }
@@ -150,9 +145,9 @@ actual class AlleyEditRemoteDatabase(
 
     actual suspend fun deleteArtist(
         dataYear: DataYear,
-        expected: ArtistDatabaseEntry.Impl,
+        expected: ArtistBackendEntry,
     ): BackendRequest.ArtistDelete.Response {
-        val artistId = Uuid.parse(expected.id)
+        val artistId = expected.id
         val currentArtist = loadArtist(dataYear, artistId)
         if (expected != currentArtist) {
             return BackendRequest.ArtistDelete.Response.Outdated(currentArtist)
@@ -240,7 +235,7 @@ actual class AlleyEditRemoteDatabase(
     actual suspend fun loadArtistFormQueue(dataYear: DataYear): List<ArtistFormQueueEntry> =
         artistFormQueue.values.map {
             ArtistFormQueueEntry(
-                artistId = Uuid.parse(it.after.id),
+                artistId = it.after.id,
                 booth = it.after.booth?.ifBlank { null } ?: it.before.booth,
                 name = it.after.name.ifBlank { null } ?: it.before.name,
             )
@@ -249,7 +244,7 @@ actual class AlleyEditRemoteDatabase(
     actual suspend fun loadArtistFormHistory(dataYear: DataYear): List<ArtistFormHistoryEntry> =
         artistFormHistory.map {
             ArtistFormHistoryEntry(
-                artistId = Uuid.parse(it.after.id),
+                artistId = it.after.id,
                 booth = it.after.booth?.ifBlank { null } ?: it.before.booth,
                 name = it.after.name.ifBlank { null } ?: it.before.name,
                 timestamp = it.timestamp,
@@ -282,11 +277,11 @@ actual class AlleyEditRemoteDatabase(
 
     actual suspend fun saveArtistAndClearFormEntry(
         dataYear: DataYear,
-        initial: ArtistDatabaseEntry.Impl,
-        updated: ArtistDatabaseEntry.Impl,
+        initial: ArtistBackendEntry,
+        updated: ArtistBackendEntry,
         formEntryTimestamp: Instant,
     ): BackendRequest.ArtistCommitForm.Response {
-        val artistId = Uuid.parse(updated.id)
+        val artistId = updated.id
         if (artistFormQueue[artistId]?.timestamp == formEntryTimestamp ||
             findArtistFormHistoryEntry(dataYear, artistId, formEntryTimestamp) != null
         ) {
@@ -310,7 +305,7 @@ actual class AlleyEditRemoteDatabase(
     actual suspend fun deleteFakeArtistData() {
         fakeArtistPrivateKey = null
         artistKeys.remove(AlleyCryptography.FAKE_ARTIST_ID)
-        artistFormHistory.removeIf { it.before.id == AlleyCryptography.FAKE_ARTIST_ID.toString() }
+        artistFormHistory.removeIf { it.before.id == AlleyCryptography.FAKE_ARTIST_ID }
         artistFormQueue.remove(AlleyCryptography.FAKE_ARTIST_ID)
     }
 
@@ -321,11 +316,9 @@ actual class AlleyEditRemoteDatabase(
     actual suspend fun loadStampRally(
         dataYear: DataYear,
         stampRallyId: String,
-    ): StampRallyDatabaseEntry? {
+    ): StampRallyBackendEntry? {
         simulateLatency()
         return stampRalliesByDataYearAndId[dataYear]?.get(stampRallyId)
-            ?: stampRallyEntryDao.getEntry(dataYear, stampRallyId)
-                ?.stampRally
     }
 
     actual suspend fun loadStampRallyHistory(
@@ -337,13 +330,13 @@ actual class AlleyEditRemoteDatabase(
 
     actual suspend fun saveStampRally(
         dataYear: DataYear,
-        initial: StampRallyDatabaseEntry?,
-        updated: StampRallyDatabaseEntry,
+        initial: StampRallyBackendEntry?,
+        updated: StampRallyBackendEntry,
     ): BackendRequest.StampRallySave.Response = saveStampRally(dataYear, initial, updated, null)
 
     actual suspend fun deleteStampRally(
         dataYear: DataYear,
-        expected: StampRallyDatabaseEntry,
+        expected: StampRallyBackendEntry,
     ): BackendRequest.StampRallyDelete.Response {
         val stampRallyId = expected.id
         val currentStampRally = loadStampRally(dataYear, stampRallyId)
@@ -358,7 +351,7 @@ actual class AlleyEditRemoteDatabase(
     actual suspend fun deleteStampRallyAndClearFormEntry(
         dataYear: DataYear,
         artistId: Uuid,
-        expected: StampRallyDatabaseEntry,
+        expected: StampRallyBackendEntry,
         formEntryTimestamp: Instant,
     ): BackendRequest.StampRallyDeleteFromForm.Response {
         val stampRallyId = expected.id
@@ -407,8 +400,8 @@ actual class AlleyEditRemoteDatabase(
 
     private suspend fun saveStampRally(
         dataYear: DataYear,
-        initial: StampRallyDatabaseEntry?,
-        updated: StampRallyDatabaseEntry,
+        initial: StampRallyBackendEntry?,
+        updated: StampRallyBackendEntry,
         formTimestamp: Instant?,
     ): BackendRequest.StampRallySave.Response {
         simulateLatency()
@@ -456,8 +449,8 @@ actual class AlleyEditRemoteDatabase(
     actual suspend fun saveStampRallyAndClearFormEntry(
         dataYear: DataYear,
         artistId: Uuid,
-        initial: StampRallyDatabaseEntry?,
-        updated: StampRallyDatabaseEntry,
+        initial: StampRallyBackendEntry?,
+        updated: StampRallyBackendEntry,
         formEntryTimestamp: Instant,
     ): BackendRequest.StampRallyCommitForm.Response {
         val stampRallyId = updated.id
@@ -547,8 +540,8 @@ actual class AlleyEditRemoteDatabase(
 
     actual suspend fun saveRemoteArtistData(
         dataYear: DataYear,
-        initial: ArtistDatabaseEntry.Impl?,
-        updated: ArtistDatabaseEntry.Impl,
+        initial: ArtistBackendEntry?,
+        updated: ArtistBackendEntry,
         entry: ArtistRemoteEntry,
         isHistory: Boolean,
     ): BackendRequest.SaveRemoteArtistData.Response {
@@ -576,7 +569,7 @@ actual class AlleyEditRemoteDatabase(
         if (!isHistory) {
             remoteArtistDataHistory[dataYear] =
                 remoteArtistDataHistory[dataYear].orEmpty() +
-                        entry.copy(confirmedId = Uuid.parse(updated.id))
+                        entry.copy(confirmedId = updated.id)
         }
 
         return BackendRequest.SaveRemoteArtistData.Response.Success
@@ -620,8 +613,8 @@ actual class AlleyEditRemoteDatabase(
         formTimestamp: Instant,
     ) =
         artistFormHistory.find {
-            it.after.year == dataYear &&
-                    it.after.id == artistId.toString() &&
+            it.after.dataYear == dataYear &&
+                    it.after.id == artistId &&
                     it.timestamp == formTimestamp
         }
 
@@ -631,15 +624,15 @@ actual class AlleyEditRemoteDatabase(
         stampRallyId: String,
         formTimestamp: Instant,
     ) = stampRallyFormHistory.find {
-        it.after?.year == dataYear &&
+        it.after?.dataYear == dataYear &&
                 it.artistId == artistId &&
                 it.after.id == stampRallyId &&
                 it.timestamp == formTimestamp
     }
 
     internal data class ArtistFormSubmission(
-        val before: ArtistDatabaseEntry.Impl,
-        val after: ArtistDatabaseEntry.Impl,
+        val before: ArtistBackendEntry,
+        val after: ArtistBackendEntry,
         val formNotes: String,
         val timestamp: Instant = Clock.System.now(),
     ) {
@@ -662,29 +655,16 @@ actual class AlleyEditRemoteDatabase(
             ),
             catalogLinks = ListDiff.diffList(before.catalogLinks, after.catalogLinks),
             commissions = ListDiff.diffList(before.commissions, after.commissions),
-            seriesInferred = ListDiff.diffList(
+            seriesInferred = ListDiff.diffSet(
                 before.seriesInferred,
                 after.seriesInferred,
             ),
-            seriesInferredIds = ListDiff.diffList(
-                before.seriesInferredIds,
-                after.seriesInferredIds,
-            ),
             seriesConfirmed =
-                ListDiff.diffList(before.seriesConfirmed, after.seriesConfirmed),
-            seriesConfirmedIds = ListDiff.diffList(
-                before.seriesConfirmedIds,
-                after.seriesConfirmedIds,
-            ),
-            merchInferred = ListDiff.diffList(before.merchInferred, after.merchInferred),
-            merchInferredIds = ListDiff.diffList(before.merchInferredIds, after.merchInferredIds),
-            merchConfirmed = ListDiff.diffList(
+                ListDiff.diffSet(before.seriesConfirmed, after.seriesConfirmed),
+            merchInferred = ListDiff.diffSet(before.merchInferred, after.merchInferred),
+            merchConfirmed = ListDiff.diffSet(
                 before.merchConfirmed,
                 after.merchConfirmed,
-            ),
-            merchConfirmedIds = ListDiff.diffList(
-                before.merchConfirmedIds,
-                after.merchConfirmedIds,
             ),
             formNotes = formNotes,
             timestamp = timestamp,
@@ -694,8 +674,8 @@ actual class AlleyEditRemoteDatabase(
     internal data class StampRallyFormSubmission(
         val artistId: Uuid,
         val stampRallyId: String,
-        val before: StampRallyDatabaseEntry?,
-        val after: StampRallyDatabaseEntry?,
+        val before: StampRallyBackendEntry?,
+        val after: StampRallyBackendEntry?,
         val timestamp: Instant = Clock.System.now(),
     ) {
         fun toStampRallyEntryDiff(): StampRallyEntryDiff {

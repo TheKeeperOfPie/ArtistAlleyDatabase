@@ -41,9 +41,7 @@ object ArtistFormHistoryScreen {
     ) {
         val artistWithFormEntry by viewModel.entry.collectAsStateWithLifecycle()
         val seriesById by viewModel.tagAutocomplete.seriesByUuid.collectAsStateWithLifecycle()
-        val seriesByLegacyId by viewModel.tagAutocomplete.seriesById.collectAsStateWithLifecycle()
         val merchById by viewModel.tagAutocomplete.merchByUuid.collectAsStateWithLifecycle()
-        val merchByLegacyId by viewModel.tagAutocomplete.merchById.collectAsStateWithLifecycle()
         val snackbarHostState = remember { SnackbarHostState() }
         val saveTaskState = viewModel.saveTaskState
         ArtistFormMergeScreen(
@@ -53,9 +51,7 @@ object ArtistFormHistoryScreen {
             entry = { artistWithFormEntry?.run { artist to formDiff } },
             saving = { saveTaskState.showBlockingLoadingIndicator },
             seriesById = { seriesById },
-            seriesByLegacyId = { seriesByLegacyId },
             merchById = { merchById },
-            merchByLegacyId = { merchByLegacyId },
             onClickBack = onClickBack,
             onClickSave = {
                 viewModel.onClickSave(

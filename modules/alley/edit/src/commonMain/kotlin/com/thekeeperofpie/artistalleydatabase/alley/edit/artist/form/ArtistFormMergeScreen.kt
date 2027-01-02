@@ -59,7 +59,6 @@ import artistalleydatabase.modules.alley.edit.generated.resources.alley_edit_art
 import artistalleydatabase.modules.alley.edit.generated.resources.alley_edit_artist_form_merge_timestamp_prefix
 import artistalleydatabase.modules.alley.edit.generated.resources.alley_edit_artist_form_merge_title_booth_name
 import artistalleydatabase.modules.alley.edit.generated.resources.alley_edit_artist_form_merge_title_name
-import com.thekeeperofpie.artistalleydatabase.alley.edit.ArtistAlleyEditGraph
 import com.thekeeperofpie.artistalleydatabase.alley.edit.artist.ArtistForm
 import com.thekeeperofpie.artistalleydatabase.alley.edit.artist.ArtistFormState
 import com.thekeeperofpie.artistalleydatabase.alley.edit.artist.rememberErrorState
@@ -67,7 +66,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.edit.form.FormMergeBehavior
 import com.thekeeperofpie.artistalleydatabase.alley.edit.images.ImageUtils
 import com.thekeeperofpie.artistalleydatabase.alley.edit.ui.ContentSavingBox
 import com.thekeeperofpie.artistalleydatabase.alley.edit.ui.ScrollableSideBySide
-import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistDatabaseEntry
+import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistBackendEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistEntryDiff
 import com.thekeeperofpie.artistalleydatabase.alley.models.ListDiff
 import com.thekeeperofpie.artistalleydatabase.alley.models.MerchInfo
@@ -75,7 +74,6 @@ import com.thekeeperofpie.artistalleydatabase.alley.models.SeriesInfo
 import com.thekeeperofpie.artistalleydatabase.alley.models.network.BackendRequest
 import com.thekeeperofpie.artistalleydatabase.alley.shortName
 import com.thekeeperofpie.artistalleydatabase.alley.ui.InfiniteProgressIndicator
-import com.thekeeperofpie.artistalleydatabase.alley.ui.theme.AlleyTheme
 import com.thekeeperofpie.artistalleydatabase.icons.Icons
 import com.thekeeperofpie.artistalleydatabase.icons.filled.Save
 import com.thekeeperofpie.artistalleydatabase.icons.filled.SaveAs
@@ -118,9 +116,7 @@ internal object ArtistFormMergeScreen {
     ) {
         val artistWithFormEntry by viewModel.entry.collectAsStateWithLifecycle()
         val seriesById by viewModel.tagAutocomplete.seriesByUuid.collectAsStateWithLifecycle()
-        val seriesByLegacyId by viewModel.tagAutocomplete.seriesById.collectAsStateWithLifecycle()
         val merchById by viewModel.tagAutocomplete.merchByUuid.collectAsStateWithLifecycle()
-        val merchByLegacyId by viewModel.tagAutocomplete.merchById.collectAsStateWithLifecycle()
         val snackbarHostState = remember { SnackbarHostState() }
         val saveTaskState = viewModel.saveTaskState
         ArtistFormMergeScreen(
@@ -130,9 +126,7 @@ internal object ArtistFormMergeScreen {
             entry = { artistWithFormEntry?.run { artist to formDiff } },
             saving = { saveTaskState.showBlockingLoadingIndicator },
             seriesById = { seriesById },
-            seriesByLegacyId = { seriesByLegacyId },
             merchById = { merchById },
-            merchByLegacyId = { merchByLegacyId },
             onClickBack = onClickBack,
             onClickSave = {
                 viewModel.onClickSave(
@@ -184,12 +178,10 @@ internal object ArtistFormMergeScreen {
         dataYear: DataYear,
         artistId: Uuid,
         snackbarHostState: SnackbarHostState,
-        entry: () -> Pair<ArtistDatabaseEntry.Impl, ArtistEntryDiff>?,
+        entry: () -> Pair<ArtistBackendEntry, ArtistEntryDiff>?,
         saving: () -> Boolean,
         seriesById: () -> Map<SeriesId, SeriesInfo>,
-        seriesByLegacyId: () -> Map<String, SeriesInfo>,
         merchById: () -> Map<MerchId, MerchInfo>,
-        merchByLegacyId: () -> Map<String, MerchInfo>,
         onClickBack: (force: Boolean) -> Unit,
         onClickSave: (ArtistFormState.CapturedState) -> Unit,
         onClickSaveAndEdit: (ArtistFormState.CapturedState) -> Unit?,
@@ -198,10 +190,8 @@ internal object ArtistFormMergeScreen {
         val entry = entry()
         val fieldState = rememberFieldState(entry()?.second)
         val seriesById = seriesById()
-        val seriesByLegacyId = seriesByLegacyId()
         val merchById = merchById()
-        val merchByLegacyId = merchByLegacyId()
-        val artistFormState by remember(buildConfig, entry, fieldState, seriesById, merchById, seriesByLegacyId, merchByLegacyId) {
+        val artistFormState by remember(buildConfig, entry, fieldState, seriesById, merchById) {
             derivedStateOf {
                 val entry = entry() ?: return@derivedStateOf null
                 val [initialArtist, formDiff] = entry
@@ -209,9 +199,7 @@ internal object ArtistFormMergeScreen {
                     isDebug = buildConfig.isDebug,
                     base = initialArtist,
                     seriesById = seriesById,
-                    seriesByLegacyId = seriesByLegacyId,
                     merchById = merchById,
-                    merchByLegacyId = merchByLegacyId,
                     diff = formDiff,
                 )
             }
@@ -222,7 +210,7 @@ internal object ArtistFormMergeScreen {
                 TopAppBar(
                     title = {
                         val conventionName = stringResource(dataYear.shortName)
-                        val name = initialArtist?.name ?: initialArtist?.id.orEmpty()
+                        val name = initialArtist?.name ?: initialArtist?.id?.toString().orEmpty()
                         val booth = initialArtist?.booth.orEmpty()
                         val text = if (booth.isEmpty()) {
                             stringResource(
@@ -246,7 +234,7 @@ internal object ArtistFormMergeScreen {
                             icon = Icons.Default.SaveAs,
                             tooltipText = stringResource(Res.string.alley_edit_artist_form_merge_action_save_and_edit),
                             onClick = {
-                                artistFormState?.captureDatabaseEntry(dataYear, true)?.let {
+                                artistFormState?.captureBackendEntry(dataYear, true)?.let {
                                     onClickSaveAndEdit(it)
                                 }
                             },
@@ -255,7 +243,7 @@ internal object ArtistFormMergeScreen {
                             icon = Icons.Default.Save,
                             tooltipText = stringResource(Res.string.alley_edit_artist_form_merge_action_save),
                             onClick = {
-                                artistFormState?.captureDatabaseEntry(dataYear, true)?.let {
+                                artistFormState?.captureBackendEntry(dataYear, true)?.let {
                                     onClickSave(it)
                                 }
                             },
@@ -308,7 +296,7 @@ internal object ArtistFormMergeScreen {
 
     @Composable
     private fun ArtistPreview(
-        initialArtist: () -> ArtistDatabaseEntry.Impl?,
+        initialArtist: () -> ArtistBackendEntry?,
         artistFormState: ArtistFormState?,
         formTimestamp: Instant?,
         seriesById: () -> Map<SeriesId, SeriesInfo>,
@@ -467,11 +455,9 @@ internal object ArtistFormMergeScreen {
 
         fun applyChanges(
             isDebug: Boolean,
-            base: ArtistDatabaseEntry.Impl,
+            base: ArtistBackendEntry,
             seriesById: Map<SeriesId, SeriesInfo>,
-            seriesByLegacyId: Map<String, SeriesInfo>,
             merchById: Map<MerchId, MerchInfo>,
-            merchByLegacyId: Map<String, MerchInfo>,
             diff: ArtistEntryDiff,
         ): ArtistFormState {
             fun <T> applyDiff(
@@ -494,6 +480,18 @@ internal object ArtistFormMergeScreen {
                 if (this[deleted]) base.removeAll(diff?.deleted.orEmpty().toSet())
                 if (this[added]) base.addAll(diff?.added.orEmpty().toSet())
                 return base.sortedBy { diff?.after?.indexOf(it) }
+            }
+
+            fun <T> applyDiff(
+                base: Set<T>,
+                diff: ListDiff<T>?,
+                added: ArtistField,
+                deleted: ArtistField,
+            ): Set<T> {
+                val base = base.toMutableSet()
+                if (this[deleted]) base.removeAll(diff?.deleted.orEmpty().toSet())
+                if (this[added]) base.addAll(diff?.added.orEmpty().toSet())
+                return base
             }
 
             val seriesInferred = applyDiff(
@@ -521,7 +519,7 @@ internal object ArtistFormMergeScreen {
                 ArtistField.MERCH_CONFIRMED_REMOVED,
             )
             val artist = base.copy(
-                _images = applyDiff(
+                images = applyDiff(
                     base.images,
                     diff.images,
                     ArtistField.IMAGES_ADDED,
@@ -567,16 +565,12 @@ internal object ArtistFormMergeScreen {
                     ArtistField.COMMISSIONS_REMOVED,
                 ),
                 seriesInferred = seriesInferred,
-                seriesInferredIds = seriesInferred.mapNotNull { seriesByLegacyId[it]?.seriesId },
                 seriesConfirmed = seriesConfirmed,
-                seriesConfirmedIds = seriesConfirmed.mapNotNull { seriesByLegacyId[it]?.seriesId },
                 merchInferred = merchInferred,
-                merchInferredIds = merchInferred.mapNotNull { merchByLegacyId[it]?.merchId },
                 merchConfirmed = merchConfirmed,
-                merchConfirmedIds = merchConfirmed.mapNotNull { merchByLegacyId[it]?.merchId },
             )
             return ArtistFormState()
-                .applyDatabaseEntry(
+                .applyBackendEntry(
                     artist = artist,
                     seriesById = seriesById,
                     merchById = merchById,

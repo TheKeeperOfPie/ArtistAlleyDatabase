@@ -2,6 +2,8 @@ package com.thekeeperofpie.artistalleydatabase.alley.models
 
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.ArtistStatus
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DatabaseImage
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SerializedMerch
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SerializedSeries
 import kotlinx.serialization.Serializable
 import kotlin.uuid.Uuid
 
@@ -15,9 +17,9 @@ data class ArtistSummary(
     val storeLinks: List<String>,
     val portfolioLinks: List<String>,
     val catalogLinks: List<String>,
-    val seriesInferred: List<String>,
-    val seriesConfirmed: List<String>,
-    val merchInferred: List<String>,
-    val merchConfirmed: List<String>,
+    val seriesInferred: Set<SerializedSeries>,
+    val seriesConfirmed: Set<SerializedSeries>,
+    val merchInferred: Set<SerializedMerch>,
+    val merchConfirmed: Set<SerializedMerch>,
     val images: List<DatabaseImage>,
 )

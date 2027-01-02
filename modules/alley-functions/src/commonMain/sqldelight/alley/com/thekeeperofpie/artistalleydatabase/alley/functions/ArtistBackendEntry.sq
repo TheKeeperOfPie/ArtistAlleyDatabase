@@ -1,0 +1,30 @@
+getArtistsByYear:
+SELECT *
+FROM artistBackendEntry
+WHERE dataYear = :dataYear;
+
+insertArtist:
+INSERT OR REPLACE INTO artistBackendEntry
+VALUES ?;
+
+getArtist:
+SELECT * FROM artistBackendEntry
+WHERE dataYear = :dataYear AND id = :id;
+
+getHistory:
+SELECT * FROM artistHistoryEntry
+WHERE dataYear = :dataYear AND id = :id
+ORDER BY lastEditTime DESC;
+
+insertHistory:
+INSERT INTO artistHistoryEntry
+VALUES ?;
+
+markArtistHasSubmittedForm:
+UPDATE artistBackendEntry
+SET verifiedArtist = 1
+WHERE dataYear = :dataYear AND id = :artistId;
+
+deleteArtist:
+DELETE FROM artistBackendEntry
+WHERE dataYear = :dataYear AND id = :artistId;

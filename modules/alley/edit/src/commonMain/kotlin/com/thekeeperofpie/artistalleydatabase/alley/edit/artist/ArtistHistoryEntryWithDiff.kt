@@ -3,6 +3,8 @@ package com.thekeeperofpie.artistalleydatabase.alley.edit.artist
 import androidx.compose.ui.util.fastForEachReversed
 import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistHistoryEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.ListDiff
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SerializedMerch
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SerializedSeries
 
 data class ArtistHistoryEntryWithDiff(
     val entry: ArtistHistoryEntry,
@@ -11,10 +13,10 @@ data class ArtistHistoryEntryWithDiff(
     val portfolioLinksDiff: ListDiff<String>?,
     val catalogLinksDiff: ListDiff<String>?,
     val commissionsDiff: ListDiff<String>?,
-    val seriesInferredDiff: ListDiff<String>?,
-    val seriesConfirmedDiff: ListDiff<String>?,
-    val merchInferredDiff: ListDiff<String>?,
-    val merchConfirmedDiff: ListDiff<String>?,
+    val seriesInferredDiff: ListDiff<SerializedSeries>?,
+    val seriesConfirmedDiff: ListDiff<SerializedSeries>?,
+    val merchInferredDiff: ListDiff<SerializedMerch>?,
+    val merchConfirmedDiff: ListDiff<SerializedMerch>?,
 ) {
     companion object {
         fun calculateDiffs(entries: List<ArtistHistoryEntry>): List<ArtistHistoryEntryWithDiff> {
@@ -35,10 +37,10 @@ data class ArtistHistoryEntryWithDiff(
                 val portfolioLinksDiff = ListDiff.diffList(lastPortfolioLinks, it.portfolioLinks)
                 val catalogLinksDiff = ListDiff.diffList(lastCatalogLinks, it.catalogLinks)
                 val commissionsDiff = ListDiff.diffList(lastCommissions, it.commissions)
-                val seriesInferredDiff = ListDiff.diffList(lastSeriesInferred, it.seriesInferred)
-                val seriesConfirmedDiff = ListDiff.diffList(lastSeriesConfirmed, it.seriesConfirmed)
-                val merchInferredDiff = ListDiff.diffList(lastMerchInferred, it.merchInferred)
-                val merchConfirmedDiff = ListDiff.diffList(lastMerchConfirmed, it.merchConfirmed)
+                val seriesInferredDiff = ListDiff.diffSet(lastSeriesInferred, it.seriesInferred)
+                val seriesConfirmedDiff = ListDiff.diffSet(lastSeriesConfirmed, it.seriesConfirmed)
+                val merchInferredDiff = ListDiff.diffSet(lastMerchInferred, it.merchInferred)
+                val merchConfirmedDiff = ListDiff.diffSet(lastMerchConfirmed, it.merchConfirmed)
                 results += ArtistHistoryEntryWithDiff(
                     entry = it,
                     socialLinksDiff = socialLinksDiff,

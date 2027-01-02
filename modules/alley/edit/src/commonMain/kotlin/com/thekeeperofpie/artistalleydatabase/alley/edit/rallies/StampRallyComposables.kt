@@ -36,6 +36,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.models.SeriesInfo
 import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallySummary
 import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesInput
 import com.thekeeperofpie.artistalleydatabase.alley.series.name
+import com.thekeeperofpie.artistalleydatabase.alley.series.toInput
 import com.thekeeperofpie.artistalleydatabase.anilist.data.LocalLanguageOptionMedia
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
 import com.thekeeperofpie.artistalleydatabase.utils_compose.TrailingDropdownIconButton
@@ -57,7 +58,7 @@ fun StampRallySummaryRow(
     fandom = stampRally.fandom,
     hostTable = stampRally.hostTable,
     tables = stampRally.tables,
-    series = stampRally.series.mapNotNull { seriesById()[it]?.let(SeriesInput::Series) },
+    series = stampRally.series.map { it.toInput(seriesById()) },
     modifier = modifier,
 )
 

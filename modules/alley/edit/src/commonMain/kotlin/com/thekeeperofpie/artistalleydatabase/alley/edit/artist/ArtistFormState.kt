@@ -14,15 +14,19 @@ import com.thekeeperofpie.artistalleydatabase.alley.edit.images.EditImage
 import com.thekeeperofpie.artistalleydatabase.alley.links.CommissionModel
 import com.thekeeperofpie.artistalleydatabase.alley.links.LinkModel
 import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchInput
-import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistDatabaseEntry
+import com.thekeeperofpie.artistalleydatabase.alley.merch.toInput
+import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistBackendEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.MerchInfo
 import com.thekeeperofpie.artistalleydatabase.alley.models.SeriesInfo
 import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesInput
+import com.thekeeperofpie.artistalleydatabase.alley.series.toInput
 import com.thekeeperofpie.artistalleydatabase.entry.EntryLockState
 import com.thekeeperofpie.artistalleydatabase.entry.form.EntryForm2
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.ArtistStatus
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.MerchId
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SerializedMerch
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SerializedSeries
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
 import com.thekeeperofpie.artistalleydatabase.utils_compose.state.ComposeSaver
 import com.thekeeperofpie.artistalleydatabase.utils_compose.state.StateUtils
@@ -72,16 +76,16 @@ class ArtistFormState(
         editorState.id.value.setTextAndPlaceCursorAtEnd(artistId.toString())
     }
 
-    fun applyDatabaseEntry(
-        artist: ArtistDatabaseEntry,
+    fun applyBackendEntry(
+        artist: ArtistBackendEntry,
         seriesById: Map<SeriesId, SeriesInfo>,
         merchById: Map<MerchId, MerchInfo>,
         mergeBehavior: FormMergeBehavior = FormMergeBehavior.IGNORE,
     ) = apply {
         val status = artist.status
         editorState.applyValues(
-            id = artist.id,
-            status = status,
+            id = artist.id.toString(),
+            status = status ?: ArtistStatus.UNKNOWN,
             editorNotes = artist.editorNotes,
             mergeBehavior = mergeBehavior,
         )
@@ -105,17 +109,13 @@ class ArtistFormState(
 
         series.applyValues(
             inferred = artist.seriesInferred,
-            inferredIds = artist.seriesInferredIds,
             confirmed = artist.seriesConfirmed,
-            confirmedIds = artist.seriesConfirmedIds,
             seriesById = seriesById,
             mergeBehavior = mergeBehavior,
         )
         merch.applyValues(
             inferred = artist.merchInferred,
-            inferredIds = artist.merchInferredIds,
             confirmed = artist.merchConfirmed,
-            confirmedIds = artist.merchConfirmedIds,
             merchById = merchById,
             mergeBehavior = mergeBehavior,
         )
@@ -124,7 +124,7 @@ class ArtistFormState(
         metadata.lastEditTime = artist.lastEditTime
     }
 
-    fun captureDatabaseEntry(
+    fun captureBackendEntry(
         dataYear: DataYear,
         verifiedArtist: Boolean,
     ): CapturedState {
@@ -132,16 +132,16 @@ class ArtistFormState(
         val (booth, name, summary, notes) = info.captureValues()
         val (socialLinks, storeLinks, portfolioLinks, catalogLinks, commissions) = links.captureValues()
 
-        val (seriesInferred, seriesConfirmed) = series.captureValues()
-        val (merchInferred, merchConfirmed) = merch.captureValues()
+        val [seriesInferred, seriesConfirmed] = series.captureValues()
+        val [merchInferred, merchConfirmed] = merch.captureValues()
 
         val images = images.toList()
         return CapturedState(
             profileImage = profileImage,
             images = images,
-            artist = ArtistDatabaseEntry.Impl(
-                year = dataYear,
-                id = id.toString(),
+            artist = ArtistBackendEntry(
+                dataYear = dataYear,
+                id = id,
                 status = status,
                 booth = booth,
                 name = name,
@@ -150,51 +150,19 @@ class ArtistFormState(
                 storeLinks = storeLinks,
                 portfolioLinks = portfolioLinks,
                 catalogLinks = catalogLinks,
-                driveLink = null,
                 notes = notes,
                 commissions = commissions,
-                seriesInferred = seriesInferred.map {
-                    when (it) {
-                        is SeriesInput.Custom -> it.value
-                        is SeriesInput.Series -> it.info.id
-                    }
-                },
-                seriesInferredIds = seriesInferred.filterIsInstance<SeriesInput.Series>()
-                    .map { it.info.seriesId },
-                seriesConfirmed = seriesConfirmed.map {
-                    when (it) {
-                        is SeriesInput.Custom -> it.value
-                        is SeriesInput.Series -> it.info.id
-                    }
-                },
-                seriesConfirmedIds = seriesConfirmed.filterIsInstance<SeriesInput.Series>()
-                    .map { it.info.seriesId },
-                merchInferred = merchInferred.map {
-                    when (it) {
-                        is MerchInput.Custom -> it.value
-                        is MerchInput.Merch -> it.info.name
-                    }
-                },
-                merchInferredIds = merchInferred.filterIsInstance<MerchInput.Merch>()
-                    .map { it.info.merchId },
-                merchConfirmed = merchConfirmed.map {
-                    when (it) {
-                        is MerchInput.Custom -> it.value
-                        is MerchInput.Merch -> it.info.name
-                    }
-                },
-                merchConfirmedIds = merchConfirmed.filterIsInstance<MerchInput.Merch>()
-                    .map { it.info.merchId },
-                _images = emptyList(),
-                fallbackImageYear = null,
+                seriesInferred = seriesInferred.mapTo(mutableSetOf()) { it.toSerialized() },
+                seriesConfirmed = seriesConfirmed.mapTo(mutableSetOf()) { it.toSerialized() },
+                merchInferred = merchInferred.mapTo(mutableSetOf()) { it.toSerialized() },
+                merchConfirmed = merchConfirmed.mapTo(mutableSetOf()) { it.toSerialized() },
+                images = emptyList(),
                 profileImage = null,
                 tempImages = emptyList(),
-                embeds = emptyMap(),
                 editorNotes = editorNotes,
                 lastEditor = null, // This is filled on the backend
                 lastEditTime = Clock.System.now(),
                 verifiedArtist = verifiedArtist,
-                newArtist = false,
             )
         )
     }
@@ -435,24 +403,14 @@ class ArtistFormState(
 
 
         fun applyValues(
-            inferred: List<String>,
-            inferredIds: List<SeriesId>,
-            confirmed: List<String>,
-            confirmedIds: List<SeriesId>,
+            inferred: Set<SerializedSeries>,
+            confirmed: Set<SerializedSeries>,
             seriesById: Map<SeriesId, SeriesInfo>,
             mergeBehavior: FormMergeBehavior,
         ) {
-            val inferredSeries = inferredIds.mapNotNull { seriesById[it] }.map(SeriesInput::Series)
-            val inferredCustom = inferred.toMutableList().apply {
-                removeAll { legacyId -> inferredSeries.any { series -> series.info.seriesId.legacyId == legacyId } }
-            }.map(SeriesInput::Custom)
-            val confirmedSeries = confirmedIds.mapNotNull { seriesById[it] }.map(SeriesInput::Series)
-            val confirmedCustom = confirmed.toMutableList().apply {
-                removeAll { legacyId -> confirmedSeries.any { series -> series.info.seriesId.legacyId == legacyId } }
-            }.map(SeriesInput::Custom)
             applyValues(
-                inferred = inferredSeries + inferredCustom,
-                confirmed = confirmedSeries + confirmedCustom,
+                inferred = inferred.map { it.toInput(seriesById) },
+                confirmed = confirmed.map { it.toInput(seriesById) },
                 mergeBehavior = mergeBehavior,
             )
         }
@@ -498,24 +456,14 @@ class ArtistFormState(
         }
 
         fun applyValues(
-            inferred: List<String>,
-            inferredIds: List<MerchId>,
-            confirmed: List<String>,
-            confirmedIds: List<MerchId>,
+            inferred: Set<SerializedMerch>,
+            confirmed: Set<SerializedMerch>,
             merchById: Map<MerchId, MerchInfo>,
             mergeBehavior: FormMergeBehavior,
         ) {
-            val inferredMerch = inferredIds.mapNotNull { merchById[it] }.map(MerchInput::Merch)
-            val inferredCustom = inferred.toMutableList().apply {
-                removeAll { legacyId -> inferredMerch.any { merch -> merch.info.merchId.legacyId == legacyId } }
-            }.map(MerchInput::Custom)
-            val confirmedMerch = confirmedIds.mapNotNull { merchById[it] }.map(MerchInput::Merch)
-            val confirmedCustom = confirmed.toMutableList().apply {
-                removeAll { legacyId -> confirmedMerch.any { merch -> merch.info.merchId.legacyId == legacyId } }
-            }.map(MerchInput::Custom)
             applyValues(
-                inferred = inferredMerch + inferredCustom,
-                confirmed = confirmedMerch + confirmedCustom,
+                inferred = inferred.map { it.toInput(merchById) },
+                confirmed = confirmed.map { it.toInput(merchById) },
                 mergeBehavior = mergeBehavior,
             )
         }
@@ -549,6 +497,6 @@ class ArtistFormState(
     data class CapturedState(
         val profileImage: EditImage?,
         val images: List<EditImage>,
-        val artist: ArtistDatabaseEntry.Impl,
+        val artist: ArtistBackendEntry,
     )
 }

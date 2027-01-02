@@ -7,6 +7,8 @@ import com.thekeeperofpie.artistalleydatabase.alley.edit.artist.ArtistCache
 import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistSummary
 import com.thekeeperofpie.artistalleydatabase.inject.NavigatorScope
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SerializedMerch
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SerializedSeries
 import com.thekeeperofpie.artistalleydatabase.utils.kotlin.CustomDispatchers
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
@@ -16,7 +18,6 @@ import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
@@ -30,15 +31,15 @@ class TagResolutionViewModel(
 ) : ViewModel() {
 
     val unknownSeriesAndArtists: StateFlow<List<Pair<String, List<ArtistSummary>>>> =
-        combine(tagAutocomplete.seriesById, artistCache.artists(DataYear.LATEST), ::Pair)
-            .mapLatest { (seriesById, artists) ->
+        artistCache.artists(DataYear.LATEST)
+            .mapLatest {
                 val unknown = mutableMapOf<String, MutableList<ArtistSummary>>()
-                artists.forEach { artist ->
+                it.forEach { artist ->
                     val unknownSeries =
-                        artist.seriesInferred.filterNot { seriesById.contains(it) } +
-                                artist.seriesConfirmed.filterNot { seriesById.contains(it) }
+                        artist.seriesInferred.filterIsInstance<SerializedSeries.Custom>() +
+                                artist.seriesConfirmed.filterIsInstance<SerializedSeries.Custom>()
                     unknownSeries.forEach {
-                        unknown.getOrPut(it) { mutableListOf() }.add(artist)
+                        unknown.getOrPut(it.value) { mutableListOf() }.add(artist)
                     }
                 }
                 unknown.entries.map { it.toPair() }
@@ -48,15 +49,15 @@ class TagResolutionViewModel(
             .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
     val unknownMerchAndArtists: StateFlow<List<Pair<String, List<ArtistSummary>>>> =
-        combine(tagAutocomplete.merchById, artistCache.artists(DataYear.LATEST), ::Pair)
-            .mapLatest { (merchById, artists) ->
+        artistCache.artists(DataYear.LATEST)
+            .mapLatest {
                 val unknown = mutableMapOf<String, MutableList<ArtistSummary>>()
-                artists.forEach { artist ->
+                it.forEach { artist ->
                     val unknownMerch =
-                        artist.merchInferred.filterNot { merchById.contains(it) } +
-                                artist.merchConfirmed.filterNot { merchById.contains(it) }
+                        artist.merchInferred.filterIsInstance<SerializedMerch.Custom>() +
+                                artist.merchConfirmed.filterIsInstance<SerializedMerch.Custom>()
                     unknownMerch.forEach {
-                        unknown.getOrPut(it) { mutableListOf() }.add(artist)
+                        unknown.getOrPut(it.value) { mutableListOf() }.add(artist)
                     }
                 }
                 unknown.entries.map { it.toPair() }

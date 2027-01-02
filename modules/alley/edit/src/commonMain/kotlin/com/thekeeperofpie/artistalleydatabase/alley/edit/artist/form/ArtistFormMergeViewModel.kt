@@ -7,7 +7,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.edit.artist.ArtistFormState
 import com.thekeeperofpie.artistalleydatabase.alley.edit.data.AlleyEditDatabase
 import com.thekeeperofpie.artistalleydatabase.alley.edit.images.EditImage
 import com.thekeeperofpie.artistalleydatabase.alley.edit.tags.EditTagAutocomplete
-import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistDatabaseEntry
+import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistBackendEntry
 import com.thekeeperofpie.artistalleydatabase.inject.NavigatorScope
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
 import com.thekeeperofpie.artistalleydatabase.utils.kotlin.CustomDispatchers
@@ -58,16 +58,16 @@ class ArtistFormMergeViewModel(
                 dataYear = dataYear,
                 initial = data.initial,
                 updated = data.capturedState.artist.copy(
-                    _images = data.capturedState.images.map(EditImage::toCatalogImage),
+                    images = data.capturedState.images.map(EditImage::toCatalogImage),
                     profileImage = data.capturedState.profileImage?.let(EditImage::toCatalogImage),
                 ),
                 formEntryTimestamp = data.formEntryTimestamp,
-            ) to data.capturedState.artist.id.takeIf { data.openArtistEditAfter }?.let(Uuid::parse)
+            ) to data.capturedState.artist.id.takeIf { data.openArtistEditAfter }
         }
 
     private data class SaveData(
         val capturedState: ArtistFormState.CapturedState,
-        val initial: ArtistDatabaseEntry.Impl,
+        val initial: ArtistBackendEntry,
         val formEntryTimestamp: Instant,
         val openArtistEditAfter: Boolean,
     )

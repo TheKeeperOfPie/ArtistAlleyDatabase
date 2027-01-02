@@ -9,10 +9,10 @@ import com.thekeeperofpie.artistalleydatabase.alley.functions.aws4fetch.awsClien
 import com.thekeeperofpie.artistalleydatabase.alley.functions.form.AlleyFormDatabase
 import com.thekeeperofpie.artistalleydatabase.alley.functions.secrets.BuildKonfig
 import com.thekeeperofpie.artistalleydatabase.alley.models.AlleyCryptography
-import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistDatabaseEntry
+import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistBackendEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.ImageUploadUtils
 import com.thekeeperofpie.artistalleydatabase.alley.models.PresignedImageUrl
-import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyDatabaseEntry
+import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyBackendEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallySummary
 import com.thekeeperofpie.artistalleydatabase.alley.models.makeArtistKey
 import com.thekeeperofpie.artistalleydatabase.alley.models.makeStampRallyKey
@@ -115,7 +115,7 @@ internal object AlleyFormBackend {
                     )
                 )
                 is BackendFormRequest.ArtistSave ->
-                    if (Uuid.parse(this.afterArtist.id) != expectedArtistId) {
+                    if (this.afterArtist.id != expectedArtistId) {
                         Utils.unauthorizedResponse
                     } else {
                         makeResponse(saveArtist(context, this, expectedArtistId))
@@ -166,7 +166,7 @@ internal object AlleyFormBackend {
             ))
                 .filter { it.hostTable == booth || it.tables.contains(booth) }
                 .mapNotNull {
-                    val request = BackendRequest.StampRally(artist.year, it.id)
+                    val request = BackendRequest.StampRally(artist.dataYear, it.id)
                     BackendUtils.loadStampRally(context, request)
                 }
 
@@ -200,7 +200,7 @@ internal object AlleyFormBackend {
         val beforeArtist = request.beforeArtist
         val afterArtist = request.afterArtist
         val timestamp = Clock.System.now()
-        val artistFormEntry = if (!ArtistDatabaseEntry.hasChanged(beforeArtist, afterArtist)) {
+        val artistFormEntry = if (!ArtistBackendEntry.hasChanged(beforeArtist, afterArtist)) {
             null
         } else {
             ArtistFormEntry(
@@ -216,13 +216,9 @@ internal object AlleyFormBackend {
                 beforeNotes = beforeArtist.notes,
                 beforeCommissions = beforeArtist.commissions,
                 beforeSeriesInferred = beforeArtist.seriesInferred,
-                beforeSeriesInferredIds = beforeArtist.seriesInferredIds,
                 beforeSeriesConfirmed = beforeArtist.seriesConfirmed,
-                beforeSeriesConfirmedIds = beforeArtist.seriesConfirmedIds,
                 beforeMerchInferred = beforeArtist.merchInferred,
-                beforeMerchInferredIds = beforeArtist.merchInferredIds,
                 beforeMerchConfirmed = beforeArtist.merchConfirmed,
-                beforeMerchConfirmedIds = beforeArtist.merchConfirmedIds,
                 beforeImages = beforeArtist.images,
                 beforeProfileImage = beforeArtist.profileImage,
                 afterBooth = afterArtist.booth,
@@ -235,13 +231,9 @@ internal object AlleyFormBackend {
                 afterNotes = afterArtist.notes,
                 afterCommissions = afterArtist.commissions,
                 afterSeriesInferred = afterArtist.seriesInferred,
-                afterSeriesInferredIds = afterArtist.seriesInferredIds,
                 afterSeriesConfirmed = afterArtist.seriesConfirmed,
-                afterSeriesConfirmedIds = afterArtist.seriesConfirmedIds,
                 afterMerchInferred = afterArtist.merchInferred,
-                afterMerchInferredIds = afterArtist.merchInferredIds,
                 afterMerchConfirmed = afterArtist.merchConfirmed,
-                afterMerchConfirmedIds = afterArtist.merchConfirmedIds,
                 afterImages = afterArtist.images,
                 afterProfileImage = afterArtist.profileImage,
                 formNotes = request.formNotes,
@@ -273,7 +265,7 @@ internal object AlleyFormBackend {
 
         val updatedStampRallyFormEntries = finalizedStampRallies.mapNotNull { after ->
             val before = request.beforeStampRallies.find { it.id == after.id }
-            if (!StampRallyDatabaseEntry.hasChanged(before, after)) return@mapNotNull null
+            if (!StampRallyBackendEntry.hasChanged(before, after)) return@mapNotNull null
             StampRallyFormEntry(
                 dataYear = request.dataYear,
                 artistId = artistId,
@@ -287,11 +279,8 @@ internal object AlleyFormBackend {
                 beforePrize = before?.prize,
                 beforePrizeLimit = before?.prizeLimit,
                 beforePrizeMerch = before?.prizeMerch,
-                beforePrizeMerchIds = before?.prizeMerchIds,
                 beforeSeries = before?.series,
-                beforeSeriesIds = before?.seriesIds,
                 beforeMerch = before?.merch,
-                beforeMerchIds = before?.merchIds,
                 beforeNotes = before?.notes,
                 beforeImages = before?.images,
                 afterFandom = after.fandom,
@@ -303,11 +292,8 @@ internal object AlleyFormBackend {
                 afterPrize = after.prize,
                 afterPrizeLimit = after.prizeLimit,
                 afterPrizeMerch = after.prizeMerch,
-                afterPrizeMerchIds = after.prizeMerchIds,
                 afterSeries = after.series,
-                afterSeriesIds = after.seriesIds,
                 afterMerch = after.merch,
-                afterMerchIds = after.merchIds,
                 afterNotes = after.notes,
                 afterImages = after.images,
                 deleted = false,
@@ -330,11 +316,8 @@ internal object AlleyFormBackend {
                     beforePrize = null,
                     beforePrizeLimit = null,
                     beforePrizeMerch = null,
-                    beforePrizeMerchIds = null,
                     beforeSeries = null,
-                    beforeSeriesIds = null,
                     beforeMerch = null,
-                    beforeMerchIds = null,
                     beforeNotes = null,
                     beforeImages = null,
                     afterFandom = null,
@@ -346,11 +329,8 @@ internal object AlleyFormBackend {
                     afterPrize = null,
                     afterPrizeLimit = null,
                     afterPrizeMerch = null,
-                    afterPrizeMerchIds = null,
                     afterSeries = null,
-                    afterSeriesIds = null,
                     afterMerch = null,
-                    afterMerchIds = null,
                     afterNotes = null,
                     afterImages = null,
                     deleted = true,
@@ -383,7 +363,7 @@ internal object AlleyFormBackend {
         val errorMessage = when {
             request.artistImageData.size > ImageUploadUtils.maxArtistUploadCount(BuildKonfig.debug) ->
                 "Too many artist images"
-            request.stampRallyIdsToImageData.size > StampRallyDatabaseEntry.MAX_STAMP_RALLIES ->
+            request.stampRallyIdsToImageData.size > StampRallyBackendEntry.MAX_STAMP_RALLIES ->
                 "Too many stamp rallies"
             request.stampRallyIdsToImageData
                 .any { it.value.size > ImageUploadUtils.maxStampRallyUploadCount(BuildKonfig.debug) } ->

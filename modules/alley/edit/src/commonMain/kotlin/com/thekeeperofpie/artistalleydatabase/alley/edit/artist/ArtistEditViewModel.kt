@@ -20,7 +20,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.edit.lastviewed.LastViewedCo
 import com.thekeeperofpie.artistalleydatabase.alley.edit.tags.EditTagAutocomplete
 import com.thekeeperofpie.artistalleydatabase.alley.links.LinkModel
 import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchInput
-import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistDatabaseEntry
+import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistBackendEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.network.BackendRequest
 import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesInput
 import com.thekeeperofpie.artistalleydatabase.inject.NavigatorScope
@@ -67,7 +67,7 @@ class ArtistEditViewModel(
         ExclusiveTask(viewModelScope, ::save)
     private val formLink = savedStateHandle.getMutableStateFlow<String?>("formLink", null)
     private val artist =
-        savedStateHandle.getMutableStateFlow<ArtistDatabaseEntry.Impl?>(Json, "artist", null)
+        savedStateHandle.getMutableStateFlow<ArtistBackendEntry?>(Json, "artist", null)
     private val formMetadata =
         savedStateHandle.getMutableStateFlow<ArtistEditScreen.State.FormMetadata?>(
             key = "formMetadata",
@@ -134,7 +134,7 @@ class ArtistEditViewModel(
         withContext(dispatchers.main) {
             Snapshot.withMutableSnapshot {
                 this@ArtistEditViewModel.artist.value = artist
-                state.artistFormState.applyDatabaseEntry(
+                state.artistFormState.applyBackendEntry(
                     artist = artist,
                     seriesById = tagAutocomplete.seriesByUuid.first(),
                     merchById = tagAutocomplete.merchByUuid.first(),
@@ -166,9 +166,9 @@ class ArtistEditViewModel(
     fun onClickDone() = saveTask.triggerManual { captureDatabaseEntry(true) }
 
     fun hasPendingChanges(): Boolean = artist.value.let {
-        it != null && ArtistDatabaseEntry.hasChanged(
+        it != null && ArtistBackendEntry.hasChanged(
             before = it,
-            after = state.artistFormState.captureDatabaseEntry(dataYear, it.verifiedArtist).artist
+            after = state.artistFormState.captureBackendEntry(dataYear, it.verifiedArtist).artist
         )
     }
 
@@ -193,7 +193,7 @@ class ArtistEditViewModel(
             tagAutocomplete.merchByUuid.replayCache.firstOrNull()?.takeIf { it.isNotEmpty() }
                 ?: return
 
-        val formEntry = artistFormState.captureDatabaseEntry(
+        val formEntry = artistFormState.captureBackendEntry(
             dataYear = dataYear,
             verifiedArtist = false, // Shouldn't be used
         ).artist
@@ -203,7 +203,7 @@ class ArtistEditViewModel(
             previousYearData = previousYearData,
             fieldState = fieldState,
         )
-        artistFormState.applyDatabaseEntry(
+        artistFormState.applyBackendEntry(
             artist = mergeEntry,
             seriesById = seriesById,
             merchById = merchById,
@@ -220,25 +220,25 @@ class ArtistEditViewModel(
         formLink.value = database.generateFormLink(dataYear, artistId, forceRegenerate)
     }
 
-    private suspend fun delete(artist: ArtistDatabaseEntry.Impl) = withContext(dispatchers.io) {
+    private suspend fun delete(artist: ArtistBackendEntry) = withContext(dispatchers.io) {
         database.deleteArtist(dataYear, artist)
     }
 
     private fun captureDatabaseEntry(
         isManual: Boolean,
     ): Pair<ArtistFormState.CapturedState, Boolean> = state.artistFormState
-        .captureDatabaseEntry(
+        .captureBackendEntry(
             dataYear = dataYear,
             verifiedArtist = artist.value?.verifiedArtist == true,
         ) to isManual
 
     private suspend fun save(pair: Pair<ArtistFormState.CapturedState, Boolean>) =
         withContext(dispatchers.io) {
-            val (capturedState, isManual) = pair
-            val (profileImage, images, databaseEntry) = capturedState
+            val [capturedState, isManual] = pair
+            (val profileImage, val images, val backendEntry = artist) = capturedState
 
             val initialArtist = artist.value
-            val hasChanged = ArtistDatabaseEntry.hasChanged(initialArtist, databaseEntry)
+            val hasChanged = ArtistBackendEntry.hasChanged(initialArtist, backendEntry)
             if (!isManual && !hasChanged && images.none { it is EditImage.LocalImage }) {
                 // Don't save if no data has changed
                 return@withContext BackendRequest.ArtistSave.Response.Success
@@ -246,13 +246,13 @@ class ArtistEditViewModel(
 
             val imagesResult = imageUploader.uploadImages(
                 dataYear = dataYear,
-                artistId = Uuid.parse(databaseEntry.id),
+                artistId = backendEntry.id,
                 profileImage = profileImage,
                 artistImages = images,
                 stampRallyImages = emptyMap(),
             )
 
-            val (artistProfileImage, artistCatalogImages, uploadedImages) = when (imagesResult) {
+            val [artistProfileImage, artistCatalogImages, uploadedImages] = when (imagesResult) {
                 ImageUploader.UploadResult.Empty -> Triple(null, emptyList(), emptyMap())
                 is ImageUploader.UploadResult.Error ->
                     return@withContext BackendRequest.ArtistSave.Response.Failed(imagesResult.message)
@@ -268,8 +268,8 @@ class ArtistEditViewModel(
                 .map { uploadedImages[it] ?: it }
             state.artistFormState.images.replaceAll(newArtistImages)
 
-            val updatedArtist = databaseEntry.copy(
-                _images = artistCatalogImages,
+            val updatedArtist = backendEntry.copy(
+                images = artistCatalogImages,
                 profileImage = artistProfileImage,
             )
             database.saveArtist(
@@ -282,7 +282,7 @@ class ArtistEditViewModel(
                         hasLoaded = false
                         artist.value = updatedArtist
                         if (!isManual) {
-                            state.artistFormState.applyDatabaseEntry(
+                            state.artistFormState.applyBackendEntry(
                                 artist = updatedArtist,
                                 seriesById = tagAutocomplete.seriesByUuid.first(),
                                 merchById = tagAutocomplete.merchByUuid.first(),

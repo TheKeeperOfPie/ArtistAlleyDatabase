@@ -320,10 +320,10 @@ private fun HomeScreenPreview() {
                 storeLinks = emptyList(),
                 portfolioLinks = emptyList(),
                 catalogLinks = emptyList(),
-                seriesInferred = emptyList(),
-                seriesConfirmed = emptyList(),
-                merchInferred = emptyList(),
-                merchConfirmed = emptyList(),
+                seriesInferred = emptySet(),
+                seriesConfirmed = emptySet(),
+                merchInferred = emptySet(),
+                merchConfirmed = emptySet(),
                 images = emptyList(),
             )
             ArtistListScreen.State(

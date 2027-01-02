@@ -245,7 +245,7 @@ class ArtistInference(
             return animeNyc2025.getCompleted()
         }
 
-        private suspend fun cascadeLists(value: ArtistEntry.() -> List<String>): Pair<DataYear, List<String>>? =
+        private suspend fun <T> cascadeLists(value: ArtistEntry.() -> List<T>): Pair<DataYear, List<T>>? =
             // In order of data quality
             animeExpo2026()?.value()?.takeWithDataYear(DataYear.ANIME_EXPO_2026)
                 .ifEmpty { animeExpo2025()?.value()?.takeWithDataYear(DataYear.ANIME_EXPO_2025) }
@@ -263,11 +263,11 @@ class ArtistInference(
                 .ifEmpty { animeNyc2024()?.value()?.takeWithDataYear(DataYear.ANIME_NYC_2024) }
                 .ifEmpty { animeExpo2023()?.value()?.takeWithDataYear(DataYear.ANIME_EXPO_2023) }
 
-        private fun List<String>.takeWithDataYear(year: DataYear) =
+        private fun <T> List<T>.takeWithDataYear(year: DataYear) =
             takeIf { it.isNotEmpty() }?.let { year to it }
 
         @JvmName("ifEmptyListString")
-        private inline fun Pair<DataYear, List<String>>?.ifEmpty(block: () -> Pair<DataYear, List<String>>?) =
+        private inline fun <T> Pair<DataYear, List<T>>?.ifEmpty(block: () -> Pair<DataYear, List<T>>?) =
             this?.takeIf { this.second.isNotEmpty() } ?: block()
 
         private fun String.takeWithDataYear(year: DataYear) =
@@ -282,8 +282,8 @@ class ArtistInference(
             summary = cascadeString { summary },
             socialLinks = cascadeLists { socialLinks },
             storeLinks = cascadeLists { storeLinks },
-            series = cascadeLists { seriesConfirmed.ifEmpty { seriesInferred } },
-            merch = cascadeLists { merchConfirmed.ifEmpty { merchInferred } },
+            series = cascadeLists { seriesConfirmedIds.ifEmpty { seriesInferredIds } },
+            merch = cascadeLists { merchConfirmedIds.ifEmpty { merchInferredIds } },
         )
     }
 }

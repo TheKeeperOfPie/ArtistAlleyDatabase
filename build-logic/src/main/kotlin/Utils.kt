@@ -37,6 +37,8 @@ import com.thekeeperofpie.artistalleydatabase.shared.alley.data.ArtistStatus
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DatabaseImage
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.MerchId
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SerializedMerch
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SerializedSeries
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesSource
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.TableMin
@@ -140,6 +142,20 @@ internal object Utils {
         override fun encode(value: Map<String, DatabaseImage>) = Json.encodeToString(value)
     }
 
+    private val setSerializedSeriesAdapter = object : ColumnAdapter<Set<SerializedSeries>, String> {
+        override fun decode(databaseValue: String) =
+            Json.decodeFromString<Set<SerializedSeries>>(databaseValue)
+
+        override fun encode(value: Set<SerializedSeries>) = Json.encodeToString(value)
+    }
+
+    private val setSerializedMerchAdapter = object : ColumnAdapter<Set<SerializedMerch>, String> {
+        override fun decode(databaseValue: String) =
+            Json.decodeFromString<Set<SerializedMerch>>(databaseValue)
+
+        override fun encode(value: Set<SerializedMerch>) = Json.encodeToString(value)
+    }
+
     private val listSeriesIdAdapter = object : ColumnAdapter<List<SeriesId>, String> {
         override fun decode(databaseValue: String) =
             Json.decodeFromString<List<SeriesId>>(databaseValue)
@@ -233,6 +249,7 @@ internal object Utils {
         try {
             driver.execute(null, "ROLLBACK TRANSACTION", 0).await()
         } catch (_: Throwable) {
+            currentCoroutineContext().ensureActive()
         }
         task.logger.error("Failed to read $filePath", throwable)
         false
@@ -507,14 +524,10 @@ internal object Utils {
                 beforePortfolioLinksAdapter = listStringAdapter,
                 beforeCatalogLinksAdapter = listStringAdapter,
                 beforeCommissionsAdapter = listStringAdapter,
-                beforeSeriesInferredAdapter = listStringAdapter,
-                beforeSeriesInferredIdsAdapter = listSeriesIdAdapter,
-                beforeSeriesConfirmedAdapter = listStringAdapter,
-                beforeSeriesConfirmedIdsAdapter = listSeriesIdAdapter,
-                beforeMerchInferredAdapter = listStringAdapter,
-                beforeMerchInferredIdsAdapter = listMerchIdAdapter,
-                beforeMerchConfirmedAdapter = listStringAdapter,
-                beforeMerchConfirmedIdsAdapter = listMerchIdAdapter,
+                beforeSeriesInferredAdapter = setSerializedSeriesAdapter,
+                beforeSeriesConfirmedAdapter = setSerializedSeriesAdapter,
+                beforeMerchInferredAdapter = setSerializedMerchAdapter,
+                beforeMerchConfirmedAdapter = setSerializedMerchAdapter,
                 beforeImagesAdapter = listDatabaseImageAdapter,
                 beforeProfileImageAdapter = databaseImageAdapter,
                 afterSocialLinksAdapter = listStringAdapter,
@@ -522,14 +535,10 @@ internal object Utils {
                 afterPortfolioLinksAdapter = listStringAdapter,
                 afterCatalogLinksAdapter = listStringAdapter,
                 afterCommissionsAdapter = listStringAdapter,
-                afterSeriesInferredAdapter = listStringAdapter,
-                afterSeriesInferredIdsAdapter = listSeriesIdAdapter,
-                afterSeriesConfirmedAdapter = listStringAdapter,
-                afterSeriesConfirmedIdsAdapter = listSeriesIdAdapter,
-                afterMerchInferredAdapter = listStringAdapter,
-                afterMerchInferredIdsAdapter = listMerchIdAdapter,
-                afterMerchConfirmedAdapter = listStringAdapter,
-                afterMerchConfirmedIdsAdapter = listMerchIdAdapter,
+                afterSeriesInferredAdapter = setSerializedSeriesAdapter,
+                afterSeriesConfirmedAdapter = setSerializedSeriesAdapter,
+                afterMerchInferredAdapter = setSerializedMerchAdapter,
+                afterMerchConfirmedAdapter = setSerializedMerchAdapter,
                 afterImagesAdapter = listDatabaseImageAdapter,
                 afterProfileImageAdapter = databaseImageAdapter,
                 timestampAdapter = instantAdapter,

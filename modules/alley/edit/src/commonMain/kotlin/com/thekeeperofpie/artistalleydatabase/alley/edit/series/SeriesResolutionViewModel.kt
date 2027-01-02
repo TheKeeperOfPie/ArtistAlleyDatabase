@@ -11,6 +11,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.models.SeriesInfo
 import com.thekeeperofpie.artistalleydatabase.alley.models.network.BackendRequest
 import com.thekeeperofpie.artistalleydatabase.inject.NavigatorScope
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SerializedSeries
 import com.thekeeperofpie.artistalleydatabase.utils.ExclusiveProgressJob
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
@@ -27,6 +28,7 @@ class SeriesResolutionViewModel(
     private val artistCache: ArtistCache,
     private val editDatabase: AlleyEditDatabase,
     private val tagAutocomplete: EditTagAutocomplete,
+    // TODO: Rename since this is custom value instead of ID
     @Assisted private val seriesId: String,
     @Assisted savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
@@ -43,8 +45,8 @@ class SeriesResolutionViewModel(
     fun onClickDone(series: SeriesInfo) = commitJob.launch { series }
 
     private suspend fun loadArtists() = artistCache.artists(DataYear.LATEST).first().filter {
-        it.seriesInferred.contains(seriesId) ||
-                it.seriesConfirmed.contains(seriesId)
+        it.seriesInferred.any { it is SerializedSeries.Custom && it.value == seriesId } ||
+                it.seriesConfirmed.any { it is SerializedSeries.Custom && it.value == seriesId }
     }
 
     private suspend fun commit(series: SeriesInfo): BackendRequest.ArtistSave.Response {
@@ -54,8 +56,20 @@ class SeriesResolutionViewModel(
                 dataYear = DataYear.LATEST,
                 initial = artist,
                 updated = artist.copy(
-                    seriesInferred = artist.seriesInferred.map { if (it == seriesId) series.id else it },
-                    seriesConfirmed = artist.seriesConfirmed.map { if (it == seriesId) series.id else it },
+                    seriesInferred = artist.seriesInferred.mapTo(mutableSetOf()) {
+                        if (it is SerializedSeries.Custom && it.value == seriesId) {
+                            SerializedSeries.Series(series.seriesId)
+                        } else {
+                            it
+                        }
+                    },
+                    seriesConfirmed = artist.seriesConfirmed.mapTo(mutableSetOf()) {
+                        if (it is SerializedSeries.Custom && it.value == seriesId) {
+                            SerializedSeries.Series(series.seriesId)
+                        } else {
+                            it
+                        }
+                    },
                 )
             )
             if (response != BackendRequest.ArtistSave.Response.Success) {

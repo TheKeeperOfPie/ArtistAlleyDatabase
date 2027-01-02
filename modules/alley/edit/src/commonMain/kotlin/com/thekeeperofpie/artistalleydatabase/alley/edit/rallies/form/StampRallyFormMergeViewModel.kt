@@ -9,7 +9,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.edit.data.AlleyEditDatabase
 import com.thekeeperofpie.artistalleydatabase.alley.edit.images.EditImage
 import com.thekeeperofpie.artistalleydatabase.alley.edit.rallies.StampRallyInference
 import com.thekeeperofpie.artistalleydatabase.alley.edit.tags.EditTagAutocomplete
-import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyDatabaseEntry
+import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyBackendEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.network.BackendRequest
 import com.thekeeperofpie.artistalleydatabase.inject.NavigatorScope
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
@@ -63,7 +63,7 @@ class StampRallyFormMergeViewModel(
 
     fun onClickSave(
         images: List<EditImage>,
-        updated: StampRallyDatabaseEntry,
+        updated: StampRallyBackendEntry,
         openEditAfter: Boolean,
     ) {
         val entry = entry.value ?: return
@@ -114,14 +114,14 @@ class StampRallyFormMergeViewModel(
 
     private data class SaveData(
         val images: List<EditImage>,
-        val initial: StampRallyDatabaseEntry?,
-        val updated: StampRallyDatabaseEntry,
+        val initial: StampRallyBackendEntry?,
+        val updated: StampRallyBackendEntry,
         val formEntryTimestamp: Instant,
         val openEditAfter: Boolean,
     )
 
     private data class DeleteData(
-        val initial: StampRallyDatabaseEntry,
+        val initial: StampRallyBackendEntry,
         val formEntryTimestamp: Instant,
     )
 

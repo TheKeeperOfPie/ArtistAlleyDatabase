@@ -12,7 +12,7 @@ import com.thekeeperofpie.artistalleydatabase.alley.edit.images.ImageUploader
 import com.thekeeperofpie.artistalleydatabase.alley.edit.tags.EditTagAutocomplete
 import com.thekeeperofpie.artistalleydatabase.alley.links.LinkModel
 import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchInput
-import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyDatabaseEntry
+import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyBackendEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.network.BackendRequest
 import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesInput
 import com.thekeeperofpie.artistalleydatabase.inject.NavigatorScope
@@ -46,7 +46,7 @@ class StampRallyAddViewModel(
     @Assisted link: String?,
     @Assisted savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
-    private val saveTask: ExclusiveTask<Triple<List<EditImage>, StampRallyDatabaseEntry, Boolean>, BackendRequest.StampRallySave.Response> =
+    private val saveTask: ExclusiveTask<Triple<List<EditImage>, StampRallyBackendEntry, Boolean>, BackendRequest.StampRallySave.Response> =
         ExclusiveTask(viewModelScope, ::save)
 
     private val stampRallyFormState = savedStateHandle.saveable(
@@ -87,17 +87,17 @@ class StampRallyAddViewModel(
 
     private fun captureDatabaseEntry(
         isManual: Boolean,
-    ): Triple<List<EditImage>, StampRallyDatabaseEntry, Boolean> {
+    ): Triple<List<EditImage>, StampRallyBackendEntry, Boolean> {
         val [images, databaseEntry] = state.stampRallyFormState
-            .captureDatabaseEntry(dataYear = dataYear)
+            .captureBackendEntry(dataYear = dataYear)
         return Triple(images, databaseEntry, isManual)
     }
 
-    private suspend fun save(triple: Triple<List<EditImage>, StampRallyDatabaseEntry, Boolean>) =
+    private suspend fun save(triple: Triple<List<EditImage>, StampRallyBackendEntry, Boolean>) =
         withContext(dispatchers.io) {
             val [images, databaseEntry, isManual] = triple
 
-            val hasChanged = StampRallyDatabaseEntry.hasChanged(null, databaseEntry)
+            val hasChanged = StampRallyBackendEntry.hasChanged(null, databaseEntry)
             if (!isManual && !hasChanged && images.none { it is EditImage.LocalImage }) {
                 // Don't save if no data has changed
                 return@withContext BackendRequest.StampRallySave.Response.Success
@@ -132,7 +132,7 @@ class StampRallyAddViewModel(
             ).also {
                 if (it is BackendRequest.StampRallySave.Response.Success) {
                     if (!isManual) {
-                        state.stampRallyFormState.applyDatabaseEntry(
+                        state.stampRallyFormState.applyBackendEntry(
                             stampRally = databaseEntry,
                             seriesById = tagAutocomplete.seriesByUuid.first(),
                             merchById = tagAutocomplete.merchByUuid.first(),

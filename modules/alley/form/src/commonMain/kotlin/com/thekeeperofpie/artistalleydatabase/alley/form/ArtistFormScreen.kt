@@ -127,13 +127,13 @@ import com.thekeeperofpie.artistalleydatabase.alley.edit.utils.PreventUnloadEffe
 import com.thekeeperofpie.artistalleydatabase.alley.form.ArtistFormScreen.State.ErrorState
 import com.thekeeperofpie.artistalleydatabase.alley.fullName
 import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchInput
-import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistDatabaseEntry
+import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistBackendEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.ArtistEntryDiff
 import com.thekeeperofpie.artistalleydatabase.alley.models.Booth
 import com.thekeeperofpie.artistalleydatabase.alley.models.ImageUploadUtils
 import com.thekeeperofpie.artistalleydatabase.alley.models.MerchInfo
 import com.thekeeperofpie.artistalleydatabase.alley.models.SeriesInfo
-import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyDatabaseEntry
+import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyBackendEntry
 import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesInput
 import com.thekeeperofpie.artistalleydatabase.alley.shortName
 import com.thekeeperofpie.artistalleydatabase.alley.ui.InfiniteProgressIndicator
@@ -368,8 +368,8 @@ object ArtistFormScreen {
         dataYear: DataYear,
         state: State,
         errorState: ErrorState,
-        initialArtist: () -> ArtistDatabaseEntry.Impl?,
-        initialRallies: () -> List<StampRallyDatabaseEntry>,
+        initialArtist: () -> ArtistBackendEntry?,
+        initialRallies: () -> List<StampRallyBackendEntry>,
         initialFormDiff: () -> ArtistEntryDiff?,
         previousYearData: () -> ArtistPreviousYearData?,
         saveTaskState: TaskState<State.SaveResult>,
@@ -494,7 +494,7 @@ object ArtistFormScreen {
     private fun ArtistForm(
         formState: State.FormState,
         errorState: ErrorState,
-        initialArtist: () -> ArtistDatabaseEntry.Impl?,
+        initialArtist: () -> ArtistBackendEntry?,
         initialFormDiff: () -> ArtistEntryDiff?,
         seriesById: () -> Map<SeriesId, SeriesInfo>,
         seriesPredictions: (String) -> Flow<List<SeriesInput>>,
@@ -614,7 +614,7 @@ object ArtistFormScreen {
     private fun StampRallySection(
         dataYear: DataYear,
         state: State,
-        initialRallies: () -> List<StampRallyDatabaseEntry>,
+        initialRallies: () -> List<StampRallyBackendEntry>,
         seriesById: () -> Map<SeriesId, SeriesInfo>,
         seriesPredictions: suspend (String) -> Flow<List<SeriesInput>>,
         merchById: () -> Map<MerchId, MerchInfo>,
@@ -634,7 +634,7 @@ object ArtistFormScreen {
                     modifier = Modifier.weight(1f)
                 )
 
-                if (state.stampRallyStates.size < StampRallyDatabaseEntry.MAX_STAMP_RALLIES) {
+                if (state.stampRallyStates.size < StampRallyBackendEntry.MAX_STAMP_RALLIES) {
                     FilledTonalButton(
                         onClick = {
                             state.stampRallyStates += newStampRallyFormState(
@@ -671,7 +671,7 @@ object ArtistFormScreen {
     private fun StampRallyForms(
         dataYear: DataYear,
         state: State,
-        initialRallies: () -> List<StampRallyDatabaseEntry>,
+        initialRallies: () -> List<StampRallyBackendEntry>,
         seriesById: () -> Map<SeriesId, SeriesInfo>,
         seriesPredictions: suspend (String) -> Flow<List<SeriesInput>>,
         merchById: () -> Map<MerchId, MerchInfo>,
@@ -713,11 +713,11 @@ object ArtistFormScreen {
                                     val before = initialRallies().find {
                                         it.id == formState.editorState.id.value.text.toString()
                                     }
-                                    val captured = formState.captureDatabaseEntry(dataYear)
+                                    val captured = formState.captureBackendEntry(dataYear)
                                     val after = captured.second.copy(
                                         images = captured.first.map { it.toCatalogImage() }
                                     )
-                                    StampRallyDatabaseEntry.hasChanged(before, after)
+                                    StampRallyBackendEntry.hasChanged(before, after)
                                 }
                             }
 
@@ -767,11 +767,11 @@ object ArtistFormScreen {
                                         formState.editorState.deleted = false
                                     } else {
                                         val [images, entry] =
-                                            formState.captureDatabaseEntry(dataYear)
+                                            formState.captureBackendEntry(dataYear)
                                         // If deleting an empty rally, just remove from list
                                         if (images.isEmpty() &&
                                             entry == newStampRallyFormState(state)
-                                                .captureDatabaseEntry(dataYear)
+                                                .captureBackendEntry(dataYear)
                                                 .second
                                         ) {
                                             state.stampRallyStates -= formState
@@ -948,7 +948,7 @@ object ArtistFormScreen {
 
                         Spacer(Modifier.height(16.dp))
 
-                        ArtistVerificationDialogContent(state.artistFormState.info.booth,)
+                        ArtistVerificationDialogContent(state.artistFormState.info.booth)
                     }
                     Box(modifier = Modifier.matchParentSize()) {
                         PrimaryVerticalScrollbar(
@@ -1106,7 +1106,7 @@ object ArtistFormScreen {
         dataYear: DataYear,
         state: State.FormState,
         errorState: ErrorState,
-        initialArtist: () -> ArtistDatabaseEntry.Impl?,
+        initialArtist: () -> ArtistBackendEntry?,
         seriesById: () -> Map<SeriesId, SeriesInfo>,
         seriesPredictions: (String) -> Flow<List<SeriesInput>>,
         merchById: () -> Map<MerchId, MerchInfo>,
@@ -1243,8 +1243,8 @@ object ArtistFormScreen {
 
     @Stable
     class State(
-        val initialArtist: StateFlow<ArtistDatabaseEntry.Impl?>,
-        val initialRallies: StateFlow<List<StampRallyDatabaseEntry>>,
+        val initialArtist: StateFlow<ArtistBackendEntry?>,
+        val initialRallies: StateFlow<List<StampRallyBackendEntry>>,
         val initialFormDiff: StateFlow<ArtistEntryDiff?>,
         val previousYearData: StateFlow<ArtistPreviousYearData?>,
         val progress: StateFlow<Progress>,
@@ -1253,7 +1253,7 @@ object ArtistFormScreen {
         val saveTaskState: TaskState<SaveResult>,
     ) {
         fun applyDatabaseEntry(
-            artist: ArtistDatabaseEntry.Impl,
+            artist: ArtistBackendEntry,
             seriesById: Map<SeriesId, SeriesInfo>,
             merchById: Map<MerchId, MerchInfo>,
             mergeBehavior: FormMergeBehavior,
@@ -1277,24 +1277,20 @@ object ArtistFormScreen {
 
             artistFormState.series.applyValues(
                 inferred = artist.seriesInferred,
-                inferredIds = artist.seriesInferredIds,
                 confirmed = artist.seriesConfirmed,
-                confirmedIds = artist.seriesConfirmedIds,
                 seriesById = seriesById,
                 mergeBehavior = mergeBehavior,
             )
             artistFormState.merch.applyValues(
                 inferred = artist.merchInferred,
-                inferredIds = artist.merchInferredIds,
                 confirmed = artist.merchConfirmed,
-                confirmedIds = artist.merchConfirmedIds,
                 merchById = merchById,
                 mergeBehavior = mergeBehavior,
             )
         }
 
         fun captureDatabaseEntry(
-            artist: ArtistDatabaseEntry.Impl,
+            artist: ArtistBackendEntry,
         ): ArtistFormState.CapturedState {
             val (booth, name, summary, notes) = artistFormState.info.captureValues()
             val (socialLinks, storeLinks, portfolioLinks, catalogLinks, commissions) = artistFormState.links.captureValues()
@@ -1317,38 +1313,10 @@ object ArtistFormScreen {
                     catalogLinks = catalogLinks,
                     notes = notes,
                     commissions = commissions,
-                    seriesInferred = seriesInferred.map {
-                        when (it) {
-                            is SeriesInput.Custom -> it.value
-                            is SeriesInput.Series -> it.info.seriesId.legacyId
-                        }
-                    },
-                    seriesInferredIds = seriesInferred.filterIsInstance<SeriesInput.Series>()
-                        .map { it.info.seriesId },
-                    seriesConfirmed = seriesConfirmed.map {
-                        when (it) {
-                            is SeriesInput.Custom -> it.value
-                            is SeriesInput.Series -> it.info.seriesId.legacyId
-                        }
-                    },
-                    seriesConfirmedIds = seriesConfirmed.filterIsInstance<SeriesInput.Series>()
-                        .map { it.info.seriesId },
-                    merchInferred = merchInferred.map {
-                        when (it) {
-                            is MerchInput.Custom -> it.value
-                            is MerchInput.Merch -> it.info.merchId.legacyId
-                        }
-                    },
-                    merchInferredIds = merchInferred.filterIsInstance<MerchInput.Merch>()
-                        .map { it.info.merchId },
-                    merchConfirmed = merchConfirmed.map {
-                        when (it) {
-                            is MerchInput.Custom -> it.value
-                            is MerchInput.Merch -> it.info.merchId.legacyId
-                        }
-                    },
-                    merchConfirmedIds = merchConfirmed.filterIsInstance<MerchInput.Merch>()
-                        .map { it.info.merchId },
+                    seriesInferred = seriesInferred.mapTo(mutableSetOf()) { it.toSerialized() },
+                    seriesConfirmed = seriesConfirmed.mapTo(mutableSetOf()) { it.toSerialized() },
+                    merchInferred = merchInferred.mapTo(mutableSetOf()) { it.toSerialized() },
+                    merchConfirmed = merchConfirmed.mapTo(mutableSetOf()) { it.toSerialized() },
                 ),
             )
         }

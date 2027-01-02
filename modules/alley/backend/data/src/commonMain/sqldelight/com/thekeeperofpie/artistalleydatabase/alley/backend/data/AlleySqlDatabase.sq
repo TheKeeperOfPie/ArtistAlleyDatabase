@@ -1,13 +1,15 @@
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.ArtistStatus;
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear;
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DatabaseImage;
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SerializedMerch;
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SerializedSeries;
+import com.thekeeperofpie.artistalleydatabase.shared.alley.data.TableMin;
 import kotlin.Boolean;
 import kotlin.String;
 import kotlin.collections.List;
 import kotlin.collections.Set;
 import kotlin.time.Instant;
 import kotlin.uuid.Uuid;
-import com.thekeeperofpie.artistalleydatabase.shared.alley.data.ArtistStatus;
-import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DatabaseImage;
-import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear;
-import com.thekeeperofpie.artistalleydatabase.shared.alley.data.TableMin;
 
 DROP TABLE IF EXISTS artistEntry2023_fts;
 DROP TABLE IF EXISTS artistEntry2024_fts;
@@ -22,6 +24,34 @@ DROP TABLE IF EXISTS stampRallyEntryAnimeExpo2026_fts;
 DROP TABLE IF EXISTS seriesEntry_fts;
 DROP TABLE IF EXISTS merchEntry_fts;
 
+CREATE TABLE
+    IF NOT EXISTS artistBackendEntry (
+        id TEXT AS Uuid NOT NULL,
+        dataYear TEXT AS DataYear NOT NULL,
+        status TEXT AS ArtistStatus,
+        booth TEXT COLLATE NOCASE,
+        name TEXT NOT NULL COLLATE NOCASE,
+        summary TEXT,
+        socialLinks TEXT AS List<String> NOT NULL,
+        storeLinks TEXT AS List<String> NOT NULL,
+        portfolioLinks TEXT AS List<String> NOT NULL,
+        catalogLinks TEXT AS List<String> NOT NULL,
+        notes TEXT,
+        commissions TEXT AS List<String> NOT NULL,
+        seriesInferred TEXT AS Set<SerializedSeries> NOT NULL,
+        seriesConfirmed TEXT AS Set<SerializedSeries> NOT NULL,
+        merchInferred TEXT AS Set<SerializedMerch> NOT NULL,
+        merchConfirmed TEXT AS Set<SerializedMerch> NOT NULL,
+        images TEXT AS List<DatabaseImage> NOT NULL,
+        tempImages TEXT AS List<DatabaseImage> DEFAULT NULL,
+        profileImage TEXT AS DatabaseImage DEFAULT NULL,
+        editorNotes TEXT,
+        lastEditor TEXT,
+        lastEditTime TEXT AS Instant,
+        verifiedArtist INTEGER AS Boolean NOT NULL DEFAULT 0,
+        PRIMARY KEY (id, dataYear)
+    );
+
 CREATE TABLE IF NOT EXISTS artistHistoryEntry (
     id TEXT,
     dataYear TEXT AS DataYear NOT NULL,
@@ -35,10 +65,10 @@ CREATE TABLE IF NOT EXISTS artistHistoryEntry (
     catalogLinks TEXT AS List<String>,
     notes TEXT,
     commissions TEXT AS List<String>,
-    seriesInferred TEXT AS List<String>,
-    seriesConfirmed TEXT AS List<String>,
-    merchInferred TEXT AS List<String>,
-    merchConfirmed TEXT AS List<String>,
+    seriesInferred TEXT AS Set<SerializedSeries>,
+    seriesConfirmed TEXT AS Set<SerializedSeries>,
+    merchInferred TEXT AS Set<SerializedMerch>,
+    merchConfirmed TEXT AS Set<SerializedMerch>,
     images TEXT AS List<DatabaseImage>,
     profileImage TEXT AS DatabaseImage DEFAULT NULL,
     editorNotes TEXT,
@@ -49,6 +79,30 @@ CREATE TABLE IF NOT EXISTS artistHistoryEntry (
 );
 
 CREATE INDEX IF NOT EXISTS index_artistHistoryEntry_id ON artistHistoryEntry (id);
+
+CREATE TABLE
+    IF NOT EXISTS stampRallyBackendEntry (
+        id TEXT NOT NULL,
+        dataYear TEXT AS DataYear NOT NULL,
+        fandom TEXT NOT NULL COLLATE NOCASE,
+        tables TEXT AS List<String> NOT NULL,
+        startTables TEXT AS Set<String> DEFAULT NULL,
+        endTables TEXT AS Set<String> DEFAULT NULL,
+        links TEXT AS List<String> NOT NULL,
+        tableMin INTEGER AS TableMin,
+        totalCost INTEGER,
+        prize TEXT,
+        prizeLimit INTEGER,
+        prizeMerch TEXT AS Set<SerializedMerch> DEFAULT NULL,
+        series TEXT AS Set<SerializedSeries> NOT NULL,
+        merch TEXT AS Set<SerializedMerch> NOT NULL,
+        notes TEXT,
+        images TEXT AS List<DatabaseImage> NOT NULL,
+        editorNotes TEXT,
+        lastEditor TEXT,
+        lastEditTime TEXT AS Instant,
+        PRIMARY KEY (id, dataYear)
+    );
 
 CREATE TABLE IF NOT EXISTS stampRallyHistoryEntry (
     id TEXT,
@@ -62,9 +116,9 @@ CREATE TABLE IF NOT EXISTS stampRallyHistoryEntry (
     totalCost INTEGER,
     prize TEXT,
     prizeLimit INTEGER,
-    prizeMerch TEXT AS List<String> DEFAULT NULL,
-    series TEXT AS List<String>,
-    merch TEXT AS List<String>,
+    prizeMerch TEXT AS Set<SerializedMerch> DEFAULT NULL,
+    series TEXT AS Set<SerializedSeries>,
+    merch TEXT AS Set<SerializedMerch>,
     notes TEXT,
     images TEXT AS List<DatabaseImage>,
     editorNotes TEXT,

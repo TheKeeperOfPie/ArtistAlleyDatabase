@@ -7,7 +7,6 @@ import com.thekeeperofpie.artistalleydatabase.shared.alley.data.MerchId
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.SeriesId
 import kotlinx.serialization.Serializable
 import kotlin.time.Instant
-import kotlin.uuid.Uuid
 
 interface ArtistDatabaseEntry {
     val year: DataYear
@@ -130,19 +129,3 @@ val ArtistDatabaseEntry.isAdult: Boolean
         DataYear.ANIME_NYC_2025,
         DataYear.ANIME_NYC_2026 -> false
     }
-
-fun ArtistDatabaseEntry.toArtistSummary() = ArtistSummary(
-    status = status,
-    id = Uuid.parse(id),
-    booth = booth,
-    name = name,
-    socialLinks = socialLinks,
-    storeLinks = storeLinks,
-    portfolioLinks = portfolioLinks,
-    catalogLinks = catalogLinks,
-    seriesInferred = seriesInferred,
-    seriesConfirmed = seriesConfirmed,
-    merchInferred = merchInferred,
-    merchConfirmed = merchConfirmed,
-    images = images,
-)

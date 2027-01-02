@@ -15,13 +15,12 @@ import com.thekeeperofpie.artistalleydatabase.alley.edit.form.FormUtils
 import com.thekeeperofpie.artistalleydatabase.alley.edit.images.EditImage
 import com.thekeeperofpie.artistalleydatabase.alley.links.LinkModel
 import com.thekeeperofpie.artistalleydatabase.alley.merch.MerchInput
-import com.thekeeperofpie.artistalleydatabase.alley.merch.merchInputs
-import com.thekeeperofpie.artistalleydatabase.alley.merch.prizeMerchInputs
+import com.thekeeperofpie.artistalleydatabase.alley.merch.toInput
 import com.thekeeperofpie.artistalleydatabase.alley.models.MerchInfo
 import com.thekeeperofpie.artistalleydatabase.alley.models.SeriesInfo
-import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyDatabaseEntry
+import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyBackendEntry
 import com.thekeeperofpie.artistalleydatabase.alley.series.SeriesInput
-import com.thekeeperofpie.artistalleydatabase.alley.series.seriesInputs
+import com.thekeeperofpie.artistalleydatabase.alley.series.toInput
 import com.thekeeperofpie.artistalleydatabase.entry.EntryLockState
 import com.thekeeperofpie.artistalleydatabase.entry.form.EntryForm2
 import com.thekeeperofpie.artistalleydatabase.shared.alley.data.DataYear
@@ -115,8 +114,8 @@ class StampRallyFormState(
         editorState.id.value.setTextAndPlaceCursorAtEnd(stampRallyId)
     }
 
-    fun applyDatabaseEntry(
-        stampRally: StampRallyDatabaseEntry,
+    fun applyBackendEntry(
+        stampRally: StampRallyBackendEntry,
         seriesById: Map<SeriesId, SeriesInfo>,
         merchById: Map<MerchId, MerchInfo>,
         tablesByBooth: Map<String, ArtistTable>,
@@ -162,13 +161,13 @@ class StampRallyFormState(
         FormUtils.applyValue(this.prize, stampRally.prize, mergeBehavior)
         FormUtils.applyValue(this.prizeLimit, stampRally.prizeLimit?.toString(), mergeBehavior)
 
-        val prizeMerch = stampRally.prizeMerchInputs(merchById)
+        val prizeMerch = stampRally.prizeMerch.map { it.toInput(merchById) }
         FormUtils.applyValue(this.statePrizeMerch, this.prizeMerch, prizeMerch, mergeBehavior)
 
-        val series = stampRally.seriesInputs(seriesById)
+        val series = stampRally.series.map { it.toInput(seriesById) }
         FormUtils.applyValue(this.stateSeries, this.series, series, mergeBehavior)
 
-        val merch = stampRally.merchInputs(merchById)
+        val merch = stampRally.merch.map { it.toInput(merchById) }
         FormUtils.applyValue(this.stateMerch, this.merch, merch, mergeBehavior)
 
         FormUtils.applyValue(this.notes, stampRally.notes, mergeBehavior)
@@ -177,7 +176,7 @@ class StampRallyFormState(
         metadata.lastEditTime = stampRally.lastEditTime
     }
 
-    fun captureDatabaseEntry(dataYear: DataYear): Pair<List<EditImage>, StampRallyDatabaseEntry> {
+    fun captureBackendEntry(dataYear: DataYear): Pair<List<EditImage>, StampRallyBackendEntry> {
         val (id, editorNotes) = editorState.captureValues()
         val links = links.toList().map { it.link }
             .plus(stateLinks.value.text.toString().takeIf { it.isNotBlank() })
@@ -186,11 +185,10 @@ class StampRallyFormState(
         val tableMin = tableMin.value.text.toString().toIntOrNull()?.let(TableMin::parseFromValue)
         val images = images.toList()
         val booths = tables.map { it.booth }
-        return images to StampRallyDatabaseEntry(
-            year = dataYear,
+        return images to StampRallyBackendEntry(
+            dataYear = dataYear,
             id = id,
             fandom = fandom.value.text.toString(),
-            hostTable = booths.firstOrNull().orEmpty(),
             tables = booths,
             links = links,
             tableMin = tableMin,
@@ -204,22 +202,13 @@ class StampRallyFormState(
             },
             prize = prize.value.text.toString(),
             prizeLimit = prizeLimit.value.text.toString().toLongOrNull(),
-            prizeMerch = prizeMerch.toList().map { it.name },
-            prizeMerchIds = prizeMerch.filterIsInstance<MerchInput.Merch>().map { it.info.merchId },
+            prizeMerch = prizeMerch.mapTo(mutableSetOf()) { it.toSerialized() },
             startTables = startTables.toMutableSet().apply { retainAll(booths) },
             endTables = endTables.toMutableSet().apply { retainAll(booths) },
-            series = series.toList().map {
-                when (it) {
-                    is SeriesInput.Custom -> it.value
-                    is SeriesInput.Series -> it.info.seriesId.legacyId
-                }
-            },
-            seriesIds = series.filterIsInstance<SeriesInput.Series>().map { it.info.seriesId },
-            merch = merch.toList().map { it.name },
-            merchIds = merch.filterIsInstance<MerchInput.Merch>().map { it.info.merchId },
+            series = series.mapTo(mutableSetOf()) { it.toSerialized() },
+            merch = merch.mapTo(mutableSetOf()) { it.toSerialized() },
             notes = notes.value.text.toString(),
             images = emptyList(),
-            confirmed = false, // TODO: Is tracking confirmed still useful?
             editorNotes = editorNotes,
             lastEditor = null, // This is filled on the backend
             lastEditTime = Clock.System.now(),

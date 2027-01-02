@@ -93,11 +93,3 @@ data class StampRallyDatabaseEntry(
         )
     }
 }
-
-fun StampRallyDatabaseEntry.toStampRallySummary() = StampRallySummary(
-    id = id,
-    fandom = fandom,
-    hostTable = hostTable,
-    tables = tables,
-    series = seriesIds,
-)

@@ -74,12 +74,11 @@ import com.thekeeperofpie.artistalleydatabase.alley.edit.ui.ScrollableSideBySide
 import com.thekeeperofpie.artistalleydatabase.alley.models.ListDiff
 import com.thekeeperofpie.artistalleydatabase.alley.models.MerchInfo
 import com.thekeeperofpie.artistalleydatabase.alley.models.SeriesInfo
-import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyDatabaseEntry
+import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyBackendEntry
 import com.thekeeperofpie.artistalleydatabase.alley.models.StampRallyEntryDiff
 import com.thekeeperofpie.artistalleydatabase.alley.models.network.BackendRequest
 import com.thekeeperofpie.artistalleydatabase.alley.shortName
 import com.thekeeperofpie.artistalleydatabase.alley.ui.InfiniteProgressIndicator
-import com.thekeeperofpie.artistalleydatabase.alley.ui.theme.AlleyTheme
 import com.thekeeperofpie.artistalleydatabase.icons.Icons
 import com.thekeeperofpie.artistalleydatabase.icons.filled.Save
 import com.thekeeperofpie.artistalleydatabase.icons.filled.SaveAs
@@ -224,15 +223,15 @@ internal object StampRallyFormMergeScreen {
         dataYear: DataYear,
         stampRallyId: String,
         snackbarHostState: SnackbarHostState,
-        entry: () -> Pair<StampRallyDatabaseEntry?, StampRallyEntryDiff>?,
+        entry: () -> Pair<StampRallyBackendEntry?, StampRallyEntryDiff>?,
         saving: () -> Boolean,
         seriesById: () -> Map<SeriesId, SeriesInfo>,
         merchById: () -> Map<MerchId, MerchInfo>,
         tablesByBooth: () -> Map<String, ArtistTable>,
         inferRallies: (List<String>, List<SeriesId>) -> Flow<StampRallyInference.Output>,
         onClickBack: (force: Boolean) -> Unit,
-        onClickSave: (List<EditImage>, StampRallyDatabaseEntry) -> Unit,
-        onClickSaveAndEdit: (List<EditImage>, StampRallyDatabaseEntry) -> Unit,
+        onClickSave: (List<EditImage>, StampRallyBackendEntry) -> Unit,
+        onClickSaveAndEdit: (List<EditImage>, StampRallyBackendEntry) -> Unit,
         onConfirmDelete: (() -> Unit)?,
     ) {
         val buildConfig = LocalBuildConfig.current
@@ -248,7 +247,7 @@ internal object StampRallyFormMergeScreen {
                 formDiff ?: return@derivedStateOf null
                 fieldState.applyChanges(
                     isDebug = buildConfig.isDebug,
-                    base = initialStampRally ?: StampRallyDatabaseEntry.empty(
+                    base = initialStampRally ?: StampRallyBackendEntry.empty(
                         dataYear,
                         stampRallyId
                     ),
@@ -265,7 +264,7 @@ internal object StampRallyFormMergeScreen {
                     title = {
                         val conventionName = stringResource(dataYear.shortName)
                         val fandom = initialStampRally?.fandom ?: initialStampRally?.id.orEmpty()
-                        val hostTable = initialStampRally?.hostTable.orEmpty()
+                        val hostTable = initialStampRally?.tables?.firstOrNull().orEmpty()
                         val text = if (hostTable.isEmpty()) {
                             stringResource(
                                 Res.string.alley_edit_stamp_rally_form_merge_title_fandom,
@@ -289,7 +288,7 @@ internal object StampRallyFormMergeScreen {
                                 icon = Icons.Default.SaveAs,
                                 tooltipText = stringResource(Res.string.alley_edit_artist_form_merge_action_save_and_edit),
                                 onClick = {
-                                    stampRallyFormState?.captureDatabaseEntry(dataYear)?.let {
+                                    stampRallyFormState?.captureBackendEntry(dataYear)?.let {
                                         onClickSaveAndEdit(it.first, it.second)
                                     }
                                 },
@@ -298,7 +297,7 @@ internal object StampRallyFormMergeScreen {
                                 icon = Icons.Default.Save,
                                 tooltipText = stringResource(Res.string.alley_edit_stamp_rally_form_merge_action_save),
                                 onClick = {
-                                    stampRallyFormState?.captureDatabaseEntry(dataYear)?.let {
+                                    stampRallyFormState?.captureBackendEntry(dataYear)?.let {
                                         onClickSave(it.first, it.second)
                                     }
                                 },
@@ -354,7 +353,7 @@ internal object StampRallyFormMergeScreen {
 
     @Composable
     private fun StampRallyPreview(
-        initialStampRally: () -> StampRallyDatabaseEntry?,
+        initialStampRally: () -> StampRallyBackendEntry?,
         stampRallyFormState: StampRallyFormState?,
         formTimestamp: Instant?,
         seriesById: () -> Map<SeriesId, SeriesInfo>,
@@ -518,7 +517,7 @@ internal object StampRallyFormMergeScreen {
 
         fun applyChanges(
             isDebug: Boolean,
-            base: StampRallyDatabaseEntry,
+            base: StampRallyBackendEntry,
             seriesById: Map<SeriesId, SeriesInfo>,
             merchById: Map<MerchId, MerchInfo>,
             tablesByBooth: Map<String, ArtistTable>,
@@ -628,7 +627,7 @@ internal object StampRallyFormMergeScreen {
                 ),
                 notes = applyDiff(base.notes, diff.notes, StampRallyField.NOTES),
             )
-            return StampRallyFormState().applyDatabaseEntry(
+            return StampRallyFormState().applyBackendEntry(
                 stampRally = stampRally,
                 seriesById = seriesById,
                 merchById = merchById,
